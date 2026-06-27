@@ -1,0 +1,42 @@
+export function toHexAlpha(color: string): string {
+  if (!color || color === 'transparent') return '#00000000'
+
+  if (color.startsWith('#')) {
+    if (color.length === 9) return color
+    if (color.length === 7) return color + 'FF'
+    if (color.length === 4) {
+      const r = color[1], g = color[2], b = color[3]
+      return `#${r}${r}${g}${g}${b}${b}FF`
+    }
+    return '#000000FF'
+  }
+
+  const rgba = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/)
+  if (rgba) {
+    const r = parseInt(rgba[1]).toString(16).padStart(2, '0')
+    const g = parseInt(rgba[2]).toString(16).padStart(2, '0')
+    const b = parseInt(rgba[3]).toString(16).padStart(2, '0')
+    const a = rgba[4] !== undefined ? Math.round(parseFloat(rgba[4]) * 255).toString(16).padStart(2, '0') : 'FF'
+    return `#${r}${g}${b}${a}`
+  }
+
+  return '#000000FF'
+}
+
+export function fromHexAlpha(hexAlpha: string): string {
+  if (!hexAlpha || hexAlpha.length < 7) return '#000000'
+
+  const r = parseInt(hexAlpha.slice(1, 3), 16)
+  const g = parseInt(hexAlpha.slice(3, 5), 16)
+  const b = parseInt(hexAlpha.slice(5, 7), 16)
+  const a = hexAlpha.length >= 9 ? parseInt(hexAlpha.slice(7, 9), 16) : 255
+
+  if (a === 0) return 'transparent'
+  if (a === 255) {
+    const rr = r.toString(16).padStart(2, '0')
+    const gg = g.toString(16).padStart(2, '0')
+    const bb = b.toString(16).padStart(2, '0')
+    return `#${rr}${gg}${bb}`
+  }
+  return `rgba(${r},${g},${b},${(a / 255).toFixed(2)})`
+}

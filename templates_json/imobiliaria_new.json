@@ -1,0 +1,310 @@
+{
+  "id": "proj_imobiliaria_glass_advanced",
+  "name": "Imobiliária Premium Glass - Advanced Conversion",
+  "canvas": {
+    "width": 1080,
+    "height": 1350
+  },
+
+  "elements": [
+    {
+      "id": "container_clip",
+      "type": "container",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": 0,
+      "zIndex": 0,
+      "opacity": 1,
+      "visible": true,
+      "locked": true,
+      "children": [
+        "img_bg",
+        "shape_overlay",
+        "badge_top",
+        "container_glass",
+        "container_stats",
+        "container_trust",
+        "txt_title",
+        "txt_sub",
+        "btn_cta",
+        "btn_secondary",
+        "txt_location",
+        "txt_urgency"
+      ],
+      "overflowHidden": true,
+      "backgroundColor": "transparent",
+      "borderRadius": 0,
+      "borderWidth": 0,
+      "borderColor": "#000000",
+      "borderStyle": "solid",
+      "padding": 0
+    },
+
+    {
+      "id": "img_bg",
+      "type": "image",
+      "src": "https://images.unsplash.com/photo-1560518883-ce09059eeffa",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": 0,
+      "zIndex": 1,
+      "opacity": 1,
+      "visible": true,
+      "locked": true
+    },
+
+    {
+      "id": "shape_overlay",
+      "type": "shape",
+      "shapeType": "rect",
+      "backgroundColor": "linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.88) 100%)",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": 0,
+      "zIndex": 2,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "borderRadius": 0
+    },
+
+    {
+      "id": "badge_top",
+      "type": "shape",
+      "shapeType": "rect",
+      "backgroundColor": "linear-gradient(135deg, #38BDF8, #A78BFA)",
+      "x": 380,
+      "y": 80,
+      "width": 320,
+      "height": 40,
+      "rotation": 0,
+      "zIndex": 5,
+      "opacity": 1,
+      "visible": true,
+      "borderRadius": 20
+    },
+
+    {
+      "id": "txt_badge",
+      "type": "text",
+      "content": "IMÓVEIS SELECIONADOS • ALTA DEMANDA",
+      "x": 380,
+      "y": 90,
+      "width": 320,
+      "height": 30,
+      "rotation": 0,
+      "zIndex": 6,
+      "opacity": 1,
+      "fontSize": 12,
+      "fontWeight": 700,
+      "color": "#0B1220",
+      "textAlign": "center"
+    },
+
+    {
+      "id": "container_glass",
+      "type": "container",
+      "x": 120,
+      "y": 220,
+      "width": 840,
+      "height": 560,
+      "rotation": 0,
+      "zIndex": 3,
+      "opacity": 1,
+      "visible": true,
+      "overflowHidden": false,
+      "backgroundColor": "rgba(255,255,255,0.10)",
+      "borderRadius": 28,
+      "borderWidth": 1,
+      "borderColor": "rgba(255,255,255,0.25)",
+      "padding": 40,
+      "backdropFilter": {
+        "blur": 14
+      }
+    },
+
+    {
+      "id": "txt_title",
+      "type": "text",
+      "content": "ENCONTRE SEU IMÓVEL IDEAL",
+      "x": 120,
+      "y": 300,
+      "width": 840,
+      "height": 120,
+      "fontSize": 60,
+      "fontWeight": 900,
+      "color": "#FFFFFF",
+      "textAlign": "center",
+      "zIndex": 5
+    },
+
+    {
+      "id": "txt_sub",
+      "type": "text",
+      "content": "Casas e apartamentos com localização estratégica, documentação segura e condições especiais de financiamento.",
+      "x": 160,
+      "y": 460,
+      "width": 760,
+      "height": 100,
+      "fontSize": 20,
+      "fontWeight": 400,
+      "color": "#E5E7EB",
+      "textAlign": "center",
+      "zIndex": 5
+    },
+
+    {
+      "id": "btn_cta",
+      "type": "button",
+      "content": "AGENDAR VISITA AGORA",
+      "x": 320,
+      "y": 600,
+      "width": 440,
+      "height": 64,
+      "fontSize": 18,
+      "fontWeight": 800,
+      "color": "#0F172A",
+      "backgroundColor": "linear-gradient(135deg, #38BDF8, #A78BFA)",
+      "borderRadius": 50,
+      "zIndex": 6,
+      "shadowColor": "rgba(56,189,248,0.35)",
+      "shadowBlur": 24
+    },
+
+    {
+      "id": "btn_secondary",
+      "type": "button",
+      "content": "Ver Mais Opções",
+      "x": 360,
+      "y": 680,
+      "width": 360,
+      "height": 48,
+      "fontSize": 14,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "backgroundColor": "transparent",
+      "borderRadius": 30,
+      "borderWidth": 2,
+      "borderColor": "#FFFFFF",
+      "zIndex": 6
+    },
+
+    {
+      "id": "container_stats",
+      "type": "container",
+      "x": 120,
+      "y": 850,
+      "width": 840,
+      "height": 140,
+      "backgroundColor": "rgba(255,255,255,0.06)",
+      "borderRadius": 20,
+      "borderWidth": 1,
+      "borderColor": "rgba(255,255,255,0.15)",
+      "zIndex": 4,
+      "padding": 20
+    },
+
+    {
+      "id": "txt_stat1",
+      "type": "text",
+      "content": "+500 imóveis",
+      "x": 160,
+      "y": 900,
+      "width": 220,
+      "fontSize": 18,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "textAlign": "center"
+    },
+
+    {
+      "id": "txt_stat2",
+      "type": "text",
+      "content": "100% financiável",
+      "x": 430,
+      "y": 900,
+      "width": 220,
+      "fontSize": 18,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "textAlign": "center"
+    },
+
+    {
+      "id": "txt_stat3",
+      "type": "text",
+      "content": "Atendimento VIP",
+      "x": 700,
+      "y": 900,
+      "width": 220,
+      "fontSize": 18,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "textAlign": "center"
+    },
+
+    {
+      "id": "container_trust",
+      "type": "container",
+      "x": 120,
+      "y": 1020,
+      "width": 840,
+      "height": 80,
+      "backgroundColor": "transparent",
+      "zIndex": 4
+    },
+
+    {
+      "id": "txt_trust",
+      "type": "text",
+      "content": "✔ Escritório especializado • ✔ Atendimento humanizado • ✔ Negociação segura",
+      "x": 120,
+      "y": 1040,
+      "width": 840,
+      "fontSize": 14,
+      "fontWeight": 500,
+      "color": "#CBD5E1",
+      "textAlign": "center"
+    },
+
+    {
+      "id": "txt_location",
+      "type": "text",
+      "content": "Atendimento em toda a região • Visitas imediatas",
+      "x": 120,
+      "y": 1140,
+      "width": 840,
+      "fontSize": 14,
+      "fontWeight": 500,
+      "color": "#94A3B8",
+      "textAlign": "center"
+    },
+
+    {
+      "id": "txt_urgency",
+      "type": "text",
+      "content": "⚡ Últimas unidades disponíveis nesta semana",
+      "x": 120,
+      "y": 1180,
+      "width": 840,
+      "fontSize": 16,
+      "fontWeight": 700,
+      "color": "#FBBF24",
+      "textAlign": "center"
+    }
+  ],
+
+  "palette": {
+    "primary": "#38BDF8",
+    "secondary": "#A78BFA",
+    "accent": "#FBBF24",
+    "text": "#FFFFFF",
+    "background": "#0B1220"
+  }
+}

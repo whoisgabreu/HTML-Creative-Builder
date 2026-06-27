@@ -1,0 +1,902 @@
+import { create } from 'zustand'
+import { v4 as uuidv4 } from 'uuid'
+import type {
+  Project,
+  Element,
+  ProjectElement,
+  TextElement,
+  ImageElement,
+  ShapeElement,
+  ContainerElement,
+  ButtonElement,
+  GroupElement,
+  PathElement,
+  CanvasPreset,
+  CanvasPresetOption,
+  Palette,
+  CustomFont,
+  Preset,
+  TextPreset,
+  ButtonPreset,
+  ShadowPreset,
+  BorderPreset,
+  Template,
+  Component,
+  Vertex,
+} from '@/types'
+import type { GuideLine } from '@/lib/utils'
+import { shapeToPath, rectToPath } from '@/lib/pathUtils'
+import { CANVAS_PRESETS } from '@/types'
+
+function migrateElementShadows(el: Record<string, unknown>): Record<string, unknown> {
+  if (el.shadowColor !== undefined || el.shadowBlur !== undefined) {
+    return {
+      ...el,
+      shadows: [{
+        color: (el.shadowColor as string) ?? '#000000',
+        blur: (el.shadowBlur as number) ?? 0,
+        offsetX: (el.shadowOffsetX as number) ?? 0,
+        offsetY: (el.shadowOffsetY as number) ?? 0,
+        inset: (el.shadowInset as boolean) ?? false,
+        spread: (el.shadowSpread as number) ?? 0,
+      }],
+    }
+  }
+  return el
+}
+
+const API = 'http://localhost:8000'
+
+interface EditorState {
+  project: Project
+  selectedElementId: string | null
+  selectedElementIds: string[]
+  dragMode: boolean
+  snapToGrid: boolean
+  gridSize: number
+  alignmentGuides: GuideLine[]
+  customFonts: CustomFont[]
+  multiSelectMode: boolean
+  projects: Project[]
+  templates: Template[]
+  components: Component[]
+
+  setProject: (project: Project) => void
+  setCanvasSize: (preset: CanvasPreset, customWidth?: number, customHeight?: number) => void
+  setProjectName: (name: string) => void
+
+  addElement: (element: Element) => void
+  addElements: (elements: Element[]) => void
+  updateElement: (id: string, updates: Partial<Element>) => void
+  removeElement: (id: string) => void
+
+  moveElement: (id: string, x: number, y: number) => void
+  resizeElement: (id: string, width: number, height: number) => void
+  rotateElement: (id: string, rotation: number) => void
+
+  reorderLayer: (id: string, newZIndex: number) => void
+  bringToFront: (id: string) => void
+  sendToBack: (id: string) => void
+
+  selectElement: (id: string | null) => void
+  toggleMultiSelect: (id: string) => void
+  clearMultiSelect: () => void
+  setDragMode: (mode: boolean) => void
+  setSnapToGrid: (enabled: boolean) => void
+  setGridSize: (size: number) => void
+  setAlignmentGuides: (guides: GuideLine[]) => void
+
+  // Group actions
+  groupElements: (childIds: string[]) => string
+  ungroupElements: (groupId: string) => void
+  addToGroup: (groupId: string, elementId: string) => void
+  removeFromGroup: (groupId: string, elementId: string) => void
+
+  reorderLayers: (orderedIds: string[]) => void
+
+  // Container actions
+  addToContainer: (containerId: string, elementId: string) => void
+  removeFromContainer: (containerId: string, elementId: string) => void
+
+  // Path actions
+  convertToPath: (id: string) => void
+
+  // Palette
+  setProjectPalette: (palette: Palette) => void
+  applyPaletteToElement: (elementId: string, palette: Palette) => void
+  applyPaletteToProject: (palette: Palette) => void
+
+  // Presets
+  applyTextPreset: (elementId: string, preset: TextPreset) => void
+  applyButtonPreset: (elementId: string, preset: ButtonPreset) => void
+  applyShadowPreset: (elementId: string, preset: ShadowPreset) => void
+  applyBorderPreset: (elementId: string, preset: BorderPreset) => void
+
+  // Fonts
+  addCustomFont: (font: CustomFont) => void
+  removeCustomFont: (fontId: string) => void
+
+  // API actions
+  loadProjects: () => Promise<void>
+  loadProject: (id: string) => Promise<void>
+  saveProject: () => Promise<void>
+  createProject: () => Promise<string>
+  deleteProject: (id: string) => Promise<void>
+  loadTemplates: () => Promise<void>
+  saveAsTemplate: (name: string, category: string) => Promise<void>
+  applyTemplate: (template: Template) => void
+  deleteTemplate: (id: string) => Promise<void>
+  loadComponents: () => Promise<void>
+  saveAsComponent: (name: string, category: string, elementIds: string[]) => Promise<void>
+  addComponentToCanvas: (component: Component, x: number, y: number) => void
+
+  // Getters
+  getElement: (id: string) => Element | undefined
+  getSelectedElement: () => Element | undefined
+  getSelectedElements: () => Element[]
+  getSortedElements: () => Element[]
+}
+
+function getNextZIndex(elements: Element[]): number {
+  if (elements.length === 0) return 1
+  return Math.max(...elements.map((e) => e.zIndex)) + 1
+}
+
+function getGroupChildren(elements: Element[], groupId: string): string[] {
+  const group = elements.find((e) => e.id === groupId)
+  if (group?.type === 'group') {
+    return (group as GroupElement).children
+  }
+  return []
+}
+
+function getContainerChildren(elements: Element[], containerId: string): string[] {
+  const container = elements.find((e) => e.id === containerId)
+  if (container?.type === 'container') {
+    return (container as any).children ?? []
+  }
+  return []
+}
+
+function getAllChildIds(elements: Element[], parentId: string): string[] {
+  const groupChildren = getGroupChildren(elements, parentId)
+  const containerChildren = getContainerChildren(elements, parentId)
+  return [...groupChildren, ...containerChildren]
+}
+
+function generateDefaultName(type: ElementType, elements: Element[]): string {
+  const typeNames: Record<string, string> = {
+    text: 'Texto',
+    image: 'Imagem',
+    shape: 'Forma',
+    container: 'Container',
+    button: 'Botão',
+    group: 'Grupo',
+    path: 'Path',
+  }
+  const base = typeNames[type] || type
+  const count = elements.filter((el) => el.type === type).length + 1
+  return `${base} ${count}`
+}
+
+export const useEditorStore = create<EditorState>((set, get) => ({
+  project: {
+    id: uuidv4(),
+    name: 'Meu Criativo',
+    canvas: { width: 1080, height: 1080 },
+    elements: [],
+  },
+  selectedElementId: null,
+  selectedElementIds: [],
+  dragMode: false,
+  snapToGrid: false,
+  gridSize: 10,
+  alignmentGuides: [],
+  customFonts: [],
+  multiSelectMode: false,
+  projects: [],
+  templates: [],
+  components: [],
+
+  setProject: (project) => set({
+    project: {
+      ...project,
+      elements: project.elements.map((el: any) => migrateElementShadows(el) as Element),
+    },
+  }),
+
+  setCanvasSize: (preset, customWidth, customHeight) => {
+    const option = CANVAS_PRESETS.find((p) => p.value === preset)
+    if (preset === 'custom' && customWidth && customHeight) {
+      set((state) => ({
+        project: {
+          ...state.project,
+          canvas: { width: customWidth, height: customHeight },
+        },
+      }))
+    } else if (option) {
+      set((state) => ({
+        project: {
+          ...state.project,
+          canvas: { width: option.width, height: option.height },
+        },
+      }))
+    }
+  },
+
+  setProjectName: (name) =>
+    set((state) => ({
+      project: { ...state.project, name },
+    })),
+
+  addElement: (element) =>
+    set((state) => {
+      const newElement = {
+        ...element,
+        id: element.id || uuidv4(),
+        name: element.name || generateDefaultName(element.type, state.project.elements),
+        zIndex: getNextZIndex(state.project.elements),
+      }
+      return {
+        project: {
+          ...state.project,
+          elements: [...state.project.elements, newElement],
+        },
+        selectedElementId: newElement.id,
+        selectedElementIds: [newElement.id],
+      }
+    }),
+
+  addElements: (elements) =>
+    set((state) => {
+      let maxZ = getNextZIndex(state.project.elements)
+      const counters: Record<string, number> = {}
+      const newElements = elements.map((el) => {
+        if (el.name) return { ...el, id: el.id || uuidv4(), zIndex: maxZ++ }
+        const type = el.type
+        const base = (generateDefaultName(type, state.project.elements) + ' ').replace(/[\d\s]+$/, '')
+        counters[type] = (counters[type] || 0) + 1
+        const existing = state.project.elements.filter((e) => e.type === type).length
+        return {
+          ...el,
+          id: el.id || uuidv4(),
+          name: `${base}${existing + counters[type]}`,
+          zIndex: maxZ++,
+        }
+      })
+      return {
+        project: {
+          ...state.project,
+          elements: [...state.project.elements, ...newElements],
+        },
+        selectedElementId: newElements.length === 1 ? newElements[0].id : null,
+        selectedElementIds: newElements.map((e) => e.id),
+      }
+    }),
+
+  updateElement: (id, updates) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) =>
+          el.id === id ? ({ ...el, ...updates } as Element) : el
+        ),
+      },
+    })),
+
+  removeElement: (id) =>
+    set((state) => {
+      const childIds = id ? getAllChildIds(state.project.elements, id) : []
+      const idsToRemove = new Set([id, ...childIds])
+      const remaining = state.project.elements.filter((el) => !idsToRemove.has(el.id))
+      return {
+        project: {
+          ...state.project,
+          elements: remaining.map((el) => {
+            if (el.type === 'container') {
+              const c = el as any
+              return { ...c, children: (c.children ?? []).filter((cid: string) => !idsToRemove.has(cid)) }
+            }
+            if (el.type === 'group') {
+              const g = el as GroupElement
+              return { ...g, children: g.children.filter((cid) => !idsToRemove.has(cid)) }
+            }
+            return el
+          }),
+        },
+        selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
+        selectedElementIds: state.selectedElementIds.filter((eid) => eid !== id),
+      }
+    }),
+
+  moveElement: (id, x, y) =>
+    set((state) => {
+      const childIds = getAllChildIds(state.project.elements, id)
+      const idsToMove = new Set([id, ...childIds])
+      const element = state.project.elements.find((e) => e.id === id)
+      if (!element) return state
+      const dx = x - element.x
+      const dy = y - element.y
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            idsToMove.has(el.id) ? { ...el, x: el.x + dx, y: el.y + dy } : el
+          ),
+        },
+      }
+    }),
+
+  resizeElement: (id, width, height) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) =>
+          el.id === id ? { ...el, width, height } : el
+        ),
+      },
+    })),
+
+  rotateElement: (id, rotation) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) =>
+          el.id === id ? { ...el, rotation } : el
+        ),
+      },
+    })),
+
+  reorderLayer: (id, newZIndex) =>
+    set((state) => {
+      const maxZ = Math.max(...state.project.elements.map((e) => e.zIndex))
+      const clampedZ = Math.max(1, Math.min(newZIndex, maxZ))
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            el.id === id ? { ...el, zIndex: clampedZ } : el
+          ),
+        },
+      }
+    }),
+
+  bringToFront: (id) =>
+    set((state) => {
+      const maxZ = Math.max(...state.project.elements.map((e) => e.zIndex))
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            el.id === id ? { ...el, zIndex: maxZ + 1 } : el
+          ),
+        },
+      }
+    }),
+
+  sendToBack: (id) =>
+    set((state) => {
+      const minZ = Math.min(...state.project.elements.map((e) => e.zIndex))
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            el.id === id ? { ...el, zIndex: minZ - 1 } : el
+          ),
+        },
+      }
+    }),
+
+  reorderLayers: (orderedIds) =>
+    set((state) => {
+      const count = orderedIds.length
+      const zMap = new Map(orderedIds.map((id, i) => [id, count - i]))
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el
+          ),
+        },
+      }
+    }),
+
+  selectElement: (id) => set({ selectedElementId: id, selectedElementIds: id ? [id] : [] }),
+
+  toggleMultiSelect: (id) =>
+    set((state) => {
+      const ids = state.selectedElementIds.includes(id)
+        ? state.selectedElementIds.filter((eid) => eid !== id)
+        : [...state.selectedElementIds, id]
+      return {
+        selectedElementIds: ids,
+        selectedElementId: ids.length === 1 ? ids[0] : ids.length > 1 ? null : null,
+        multiSelectMode: ids.length > 1,
+      }
+    }),
+
+  clearMultiSelect: () => set({ selectedElementIds: [], multiSelectMode: false }),
+
+  setDragMode: (mode) => set({ dragMode: mode }),
+  setSnapToGrid: (enabled) => set({ snapToGrid: enabled }),
+  setGridSize: (size) => set({ gridSize: size }),
+  setAlignmentGuides: (guides) => set({ alignmentGuides: guides }),
+
+  // === GROUP ACTIONS ===
+
+  groupElements: (childIds) => {
+    const state = get()
+    const maxZ = getNextZIndex(state.project.elements)
+    const groupId = uuidv4()
+    const group: GroupElement = {
+      id: groupId,
+      type: 'group',
+      name: generateDefaultName('group', state.project.elements),
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      rotation: 0,
+      zIndex: maxZ,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      children: childIds,
+      scale: 1,
+      skewX: 0,
+      skewY: 0,
+      blendMode: 'normal',
+    }
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: [...state.project.elements, group],
+      },
+      selectedElementId: groupId,
+      selectedElementIds: [groupId],
+    }))
+    return groupId
+  },
+
+  ungroupElements: (groupId) =>
+    set((state) => {
+      const group = state.project.elements.find((e) => e.id === groupId)
+      if (group?.type !== 'group') return state
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.filter((e) => e.id !== groupId),
+        },
+        selectedElementId: null,
+        selectedElementIds: [],
+      }
+    }),
+
+  addToGroup: (groupId, elementId) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === groupId && el.type === 'group') {
+            const g = el as GroupElement
+            if (!g.children.includes(elementId)) {
+              return { ...g, children: [...g.children, elementId] }
+            }
+          }
+          return el
+        }),
+      },
+    })),
+
+  removeFromGroup: (groupId, elementId) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === groupId && el.type === 'group') {
+            const g = el as GroupElement
+            return { ...g, children: g.children.filter((c) => c !== elementId) }
+          }
+          return el
+        }),
+      },
+    })),
+
+  addToContainer: (containerId, elementId) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === containerId && el.type === 'container') {
+            const c = el as any
+            const children = c.children ?? []
+            if (!children.includes(elementId)) {
+              return { ...c, children: [...children, elementId] }
+            }
+          }
+          return el
+        }),
+      },
+    })),
+
+  removeFromContainer: (containerId, elementId) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === containerId && el.type === 'container') {
+            const c = el as any
+            return { ...c, children: (c.children ?? []).filter((ch: string) => ch !== elementId) }
+          }
+          return el
+        }),
+      },
+    })),
+
+  convertToPath: (id) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id !== id) return el
+          let pathData: string
+          let vertices: Vertex[]
+          if (el.type === 'shape') {
+            const r = shapeToPath(el as ShapeElement)
+            pathData = r.pathData
+            vertices = r.vertices
+          } else if (el.type === 'container') {
+            const r = rectToPath(el.width, el.height, (el as ContainerElement).borderRadius)
+            pathData = r.pathData
+            vertices = r.vertices
+          } else {
+            const r = rectToPath(el.width, el.height, 0)
+            pathData = r.pathData
+            vertices = r.vertices
+          }
+          const pathEl: PathElement = {
+            id: el.id, type: 'path',
+            x: el.x, y: el.y, width: el.width, height: el.height,
+            rotation: el.rotation, zIndex: el.zIndex, opacity: el.opacity,
+            visible: el.visible, locked: el.locked,
+            shadows: el.shadows,
+            filter: el.filter, backdropFilter: el.backdropFilter,
+            scale: el.scale, skewX: el.skewX, skewY: el.skewY,
+            blendMode: el.blendMode, customCSS: el.customCSS, description: el.description, name: el.name,
+            pathData,
+            vertices,
+            fillColor: (el as any).backgroundColor ?? '#3b82f6',
+            strokeColor: (el as any).borderColor ?? '#000000',
+            strokeWidth: (el as any).borderWidth ?? 0,
+          }
+          return pathEl
+        }),
+      },
+    })),
+
+  // === PALETTE ===
+
+  setProjectPalette: (palette) =>
+    set((state) => ({
+      project: { ...state.project, palette },
+    })),
+
+  applyPaletteToElement: (elementId, palette) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id !== elementId) return el
+          switch (el.type) {
+            case 'text':
+              return { ...el, color: palette.text } as Element
+            case 'shape':
+              return { ...el, backgroundColor: palette.accent } as Element
+            case 'container':
+              return { ...el, backgroundColor: palette.background } as Element
+            case 'button':
+              return { ...el, backgroundColor: palette.primary, color: palette.text } as Element
+            default:
+              return el
+          }
+        }),
+      },
+    })),
+
+  applyPaletteToProject: (palette) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        palette,
+        elements: state.project.elements.map((el) => {
+          switch (el.type) {
+            case 'text':
+              return { ...el, color: palette.text }
+            case 'shape':
+              return { ...el, backgroundColor: palette.accent }
+            case 'container':
+              return { ...el, backgroundColor: palette.background }
+            case 'button':
+              return { ...el, backgroundColor: palette.primary, color: palette.text }
+            default:
+              return el
+          }
+        }) as Element[],
+      },
+    })),
+
+  // === PRESETS ===
+
+  applyTextPreset: (elementId, preset) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id !== elementId || (el.type !== 'text' && el.type !== 'button')) return el
+          if (el.type === 'text') {
+            return {
+              ...el,
+              fontFamily: preset.fontFamily,
+              fontSize: preset.fontSize,
+              fontWeight: preset.fontWeight,
+              lineHeight: preset.lineHeight,
+              letterSpacing: preset.letterSpacing,
+            } as Element
+          }
+          return {
+            ...el,
+            fontFamily: preset.fontFamily,
+            fontSize: preset.fontSize,
+            fontWeight: preset.fontWeight,
+          } as Element
+        }),
+      },
+    })),
+
+  applyButtonPreset: (elementId, preset) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id !== elementId || el.type !== 'button') return el
+          return {
+            ...el,
+            fontFamily: preset.fontFamily,
+            fontSize: preset.fontSize,
+            fontWeight: preset.fontWeight,
+            color: preset.color,
+            backgroundColor: preset.backgroundColor,
+            borderRadius: preset.borderRadius,
+            borderWidth: preset.borderWidth,
+            borderColor: preset.borderColor,
+          } as Element
+        }),
+      },
+    })),
+
+  applyShadowPreset: (elementId, preset) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id !== elementId) return el
+          return {
+            ...el,
+            shadows: preset.shadows,
+          } as Element
+        }),
+      },
+    })),
+
+  applyBorderPreset: (elementId, preset) =>
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id !== elementId) return el
+          if (el.type === 'shape' || el.type === 'container' || el.type === 'button') {
+            return {
+              ...el,
+              borderRadius: preset.borderRadius,
+              borderWidth: preset.borderWidth,
+              borderStyle: preset.borderStyle,
+            } as Element
+          }
+          if (el.type === 'image') {
+            return { ...el, borderRadius: preset.borderRadius } as Element
+          }
+          return el
+        }),
+      },
+    })),
+
+  // === FONTS ===
+
+  addCustomFont: (font) =>
+    set((state) => ({
+      customFonts: [...state.customFonts, font],
+    })),
+
+  removeCustomFont: (fontId) =>
+    set((state) => ({
+      customFonts: state.customFonts.filter((f) => f.id !== fontId),
+    })),
+
+  // === API ACTIONS ===
+
+  loadProjects: async () => {
+    const res = await fetch(`${API}/api/projects`)
+    const data = await res.json()
+    set({ projects: data })
+  },
+
+  loadProject: async (id) => {
+    const res = await fetch(`${API}/api/projects/${id}`)
+    if (!res.ok) return
+    const data = await res.json()
+    set({ project: data })
+  },
+
+  saveProject: async () => {
+    const state = get()
+    const existing = state.projects.find((p) => p.id === state.project.id)
+    if (existing) {
+      await fetch(`${API}/api/projects/${state.project.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: state.project.name,
+          canvas: state.project.canvas,
+          elements: state.project.elements,
+        }),
+      })
+    } else {
+      await fetch(`${API}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: state.project.name,
+          canvas: state.project.canvas,
+          elements: state.project.elements,
+        }),
+      })
+    }
+  },
+
+  createProject: async () => {
+    const res = await fetch(`${API}/api/projects`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Novo Criativo' }),
+    })
+    const data = await res.json()
+    set({
+      project: {
+        id: data.id,
+        name: 'Novo Criativo',
+        canvas: { width: 1080, height: 1080 },
+        elements: [],
+      },
+    })
+    return data.id
+  },
+
+  deleteProject: async (id: string) => {
+    await fetch(`${API}/api/projects/${id}`, { method: 'DELETE' })
+    set((state) => ({ projects: state.projects.filter((p) => p.id !== id) }))
+  },
+
+  loadTemplates: async () => {
+    const res = await fetch(`${API}/api/templates`)
+    const data = await res.json()
+    set({ templates: data })
+  },
+
+  saveAsTemplate: async (name, category) => {
+    const state = get()
+    await fetch(`${API}/api/templates`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        category,
+        projectData: {
+          canvas: state.project.canvas,
+          elements: state.project.elements,
+          palette: state.project.palette,
+        },
+      }),
+    })
+  },
+
+  applyTemplate: (template) => {
+    const newId = uuidv4()
+    const idMap: Record<string, string> = {}
+    const elements = template.projectData.elements.map((el: Element) => {
+      const migrated = migrateElementShadows(el as any)
+      const newElId = uuidv4()
+      idMap[migrated.id as string] = newElId
+      return { ...migrated, id: newElId } as Element
+    })
+    const remapped = elements.map((el) => {
+      if (el.type === 'container' || el.type === 'group') {
+        return { ...el, children: (el.children ?? []).map((childId: string) => idMap[childId] || childId) }
+      }
+      return el
+    })
+    set({
+      project: {
+        id: newId,
+        name: template.name,
+        canvas: { ...template.projectData.canvas },
+        elements: remapped,
+        palette: template.projectData.palette,
+      },
+      selectedElementId: null,
+      selectedElementIds: [],
+    })
+  },
+
+  deleteTemplate: async (id: string) => {
+    await fetch(`${API}/api/templates/${id}`, { method: 'DELETE' })
+    set((state) => ({ templates: state.templates.filter((t) => t.id !== id) }))
+  },
+
+  loadComponents: async () => {
+    const res = await fetch(`${API}/api/components`)
+    const data = await res.json()
+    set({ components: data })
+  },
+
+  saveAsComponent: async (name, category, elementIds) => {
+    const state = get()
+    const elements = state.project.elements.filter((el) => elementIds.includes(el.id))
+    await fetch(`${API}/api/components`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        category,
+        elementData: elements,
+      }),
+    })
+  },
+
+  addComponentToCanvas: (component, x, y) => {
+    const elements = Array.isArray(component.elementData) ? component.elementData : [component.elementData]
+    const minX = Math.min(...elements.map((el: Element) => el.x))
+    const minY = Math.min(...elements.map((el: Element) => el.y))
+    const idMap: Record<string, string> = {}
+    const newElements = elements.map((el: Element) => {
+      const newId = uuidv4()
+      idMap[el.id] = newId
+      return { ...el, id: newId, x: x + (el.x - minX), y: y + (el.y - minY), zIndex: 0 }
+    })
+    const remapped = newElements.map((el) => {
+      if (el.type === 'container' || el.type === 'group') {
+        return { ...el, children: (el.children ?? []).map((childId: string) => idMap[childId] || childId) }
+      }
+      return el
+    })
+    get().addElements(remapped)
+  },
+
+  // === GETTERS ===
+
+  getElement: (id) => get().project.elements.find((el) => el.id === id),
+
+  getSelectedElement: () => {
+    const { selectedElementId, project } = get()
+    if (!selectedElementId) return undefined
+    return project.elements.find((el) => el.id === selectedElementId)
+  },
+
+  getSelectedElements: () => {
+    const { selectedElementIds, project } = get()
+    return project.elements.filter((el) => selectedElementIds.includes(el.id))
+  },
+
+  getSortedElements: () => {
+    return [...get().project.elements].sort((a, b) => a.zIndex - b.zIndex)
+  },
+}))

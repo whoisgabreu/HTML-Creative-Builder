@@ -1,0 +1,767 @@
+{
+"id": "proj_estudio_fotografia_premium",
+"name": "Instagram — Estúdio de Fotografia Premium",
+"canvas": {
+"width": 1080,
+"height": 1080
+},
+"elements": [
+{
+"id": "container_clip",
+"type": "container",
+"x": 0,
+"y": 0,
+"width": 1080,
+"height": 1080,
+"rotation": 0,
+"zIndex": 0,
+"opacity": 1,
+"visible": true,
+"locked": true,
+"children": [
+"shape_background",
+"shape_light_beam",
+"path_frame_photo",
+"img_portrait",
+"shape_photo_overlay",
+"path_gold_orbit",
+"path_gold_orbit_inner",
+"shape_logo_ring",
+"shape_logo_dot",
+"txt_brand",
+"txt_brand_subtitle",
+"txt_location",
+"txt_eyebrow",
+"txt_headline",
+"txt_description",
+"path_signature_line",
+"container_service_card",
+"txt_service_index",
+"txt_service_title",
+"txt_service_description",
+"btn_schedule",
+"path_footer_wave",
+"txt_footer"
+],
+"overflowHidden": true,
+"backgroundColor": "transparent",
+"borderRadius": 0,
+"borderWidth": 0,
+"borderColor": "#000000",
+"borderStyle": "solid",
+"padding": 0
+},
+{
+"id": "shape_background",
+"type": "shape",
+"shapeType": "rect",
+"backgroundColor": "#101112",
+"x": 0,
+"y": 0,
+"width": 1080,
+"height": 1080,
+"rotation": 0,
+"zIndex": 1,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"borderRadius": 0,
+"borderWidth": 0,
+"borderColor": "#000000",
+"borderStyle": "solid"
+},
+{
+"id": "shape_light_beam",
+"type": "shape",
+"shapeType": "circle",
+"backgroundColor": "#C9A56A",
+"x": 625,
+"y": -210,
+"width": 680,
+"height": 680,
+"rotation": 0,
+"zIndex": 2,
+"opacity": 0.15,
+"visible": true,
+"locked": false,
+"borderRadius": 999,
+"borderWidth": 0,
+"borderColor": "#000000",
+"borderStyle": "solid",
+"filter": {
+"blur": 24
+}
+},
+{
+"id": "path_frame_photo",
+"type": "path",
+"x": 520,
+"y": 138,
+"width": 472,
+"height": 652,
+"rotation": 0,
+"zIndex": 4,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fillColor": "#17130F",
+"strokeColor": "#D8B878",
+"strokeWidth": 2,
+"pathData": "M 0 652 L 0 165 C 0 58 88 0 236 0 C 384 0 472 58 472 165 L 472 652 Z",
+"vertices": [
+{
+"x": 0,
+"y": 652,
+"type": "straight"
+},
+{
+"x": 0,
+"y": 165,
+"type": "asymmetric",
+"handleOut": {
+"x": 0,
+"y": 58
+}
+},
+{
+"x": 236,
+"y": 0,
+"type": "asymmetric",
+"handleIn": {
+"x": 88,
+"y": 0
+},
+"handleOut": {
+"x": 384,
+"y": 0
+}
+},
+{
+"x": 472,
+"y": 165,
+"type": "asymmetric",
+"handleIn": {
+"x": 472,
+"y": 58
+}
+},
+{
+"x": 472,
+"y": 652,
+"type": "straight"
+}
+],
+"children": [
+"img_portrait",
+"shape_photo_overlay"
+],
+"overflowHidden": true
+},
+{
+"id": "img_portrait",
+"type": "image",
+"src": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=90",
+"x": 532,
+"y": 150,
+"width": 448,
+"height": 628,
+"rotation": 0,
+"zIndex": 5,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"objectFit": "cover",
+"objectPosition": "center",
+"filter": {
+"contrast": 1.08,
+"brightness": 0.9
+}
+},
+{
+"id": "shape_photo_overlay",
+"type": "shape",
+"shapeType": "rect",
+"backgroundColor": "linear-gradient(180deg, rgba(16,17,18,0) 38%, rgba(16,17,18,0.72) 100%)",
+"x": 532,
+"y": 150,
+"width": 448,
+"height": 628,
+"rotation": 0,
+"zIndex": 6,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"borderRadius": 0,
+"borderWidth": 0,
+"borderColor": "transparent",
+"borderStyle": "solid"
+},
+{
+"id": "path_gold_orbit",
+"type": "path",
+"x": 644,
+"y": 20,
+"width": 480,
+"height": 720,
+"rotation": 0,
+"zIndex": 7,
+"opacity": 0.72,
+"visible": true,
+"locked": false,
+"fillColor": "transparent",
+"strokeColor": "#C9A56A",
+"strokeWidth": 2,
+"pathData": "M 455 682 C 520 486 486 174 280 54 C 138 -28 22 37 8 184 L 8 352 C 14 506 132 632 290 690 Z",
+"vertices": [
+{
+"x": 455,
+"y": 682,
+"type": "asymmetric",
+"handleOut": {
+"x": 520,
+"y": 486
+}
+},
+{
+"x": 280,
+"y": 54,
+"type": "asymmetric",
+"handleIn": {
+"x": 486,
+"y": 174
+},
+"handleOut": {
+"x": 138,
+"y": -28
+}
+},
+{
+"x": 8,
+"y": 184,
+"type": "asymmetric",
+"handleIn": {
+"x": 22,
+"y": 37
+},
+"handleOut": {
+"x": 8,
+"y": 352
+}
+},
+{
+"x": 290,
+"y": 690,
+"type": "asymmetric",
+"handleIn": {
+"x": 132,
+"y": 632
+}
+}
+],
+"children": [],
+"overflowHidden": false
+},
+{
+"id": "path_gold_orbit_inner",
+"type": "path",
+"x": 720,
+"y": 82,
+"width": 320,
+"height": 540,
+"rotation": 0,
+"zIndex": 7,
+"opacity": 0.42,
+"visible": true,
+"locked": false,
+"fillColor": "transparent",
+"strokeColor": "#E8D2A0",
+"strokeWidth": 1,
+"pathData": "M 304 510 C 348 350 298 150 154 42 C 75 -16 16 28 8 122 L 8 255 C 15 386 106 478 214 522 Z",
+"vertices": [
+{
+"x": 304,
+"y": 510,
+"type": "asymmetric",
+"handleOut": {
+"x": 348,
+"y": 350
+}
+},
+{
+"x": 154,
+"y": 42,
+"type": "asymmetric",
+"handleIn": {
+"x": 298,
+"y": 150
+},
+"handleOut": {
+"x": 75,
+"y": -16
+}
+},
+{
+"x": 8,
+"y": 122,
+"type": "asymmetric",
+"handleIn": {
+"x": 16,
+"y": 28
+},
+"handleOut": {
+"x": 8,
+"y": 255
+}
+},
+{
+"x": 214,
+"y": 522,
+"type": "asymmetric",
+"handleIn": {
+"x": 106,
+"y": 478
+}
+}
+],
+"children": [],
+"overflowHidden": false
+},
+{
+"id": "shape_logo_ring",
+"type": "shape",
+"shapeType": "circle",
+"backgroundColor": "transparent",
+"x": 68,
+"y": 58,
+"width": 58,
+"height": 58,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"borderRadius": 999,
+"borderWidth": 2,
+"borderColor": "#C9A56A",
+"borderStyle": "solid"
+},
+{
+"id": "shape_logo_dot",
+"type": "shape",
+"shapeType": "circle",
+"backgroundColor": "#C9A56A",
+"x": 83,
+"y": 73,
+"width": 28,
+"height": 28,
+"rotation": 0,
+"zIndex": 11,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"borderRadius": 999,
+"borderWidth": 0,
+"borderColor": "transparent",
+"borderStyle": "solid"
+},
+{
+"id": "txt_brand",
+"type": "text",
+"content": "LUMIÈRE",
+"x": 148,
+"y": 60,
+"width": 310,
+"height": 42,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Playfair Display",
+"fontSize": 32,
+"fontWeight": 700,
+"fontStyle": "normal",
+"color": "#F5F0E7",
+"textAlign": "left",
+"lineHeight": 1.1,
+"letterSpacing": 1.2,
+"wrap": "word"
+},
+{
+"id": "txt_brand_subtitle",
+"type": "text",
+"content": "FOTOGRAFIA & DIREÇÃO CRIATIVA",
+"x": 151,
+"y": 105,
+"width": 350,
+"height": 20,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 10,
+"fontWeight": 800,
+"fontStyle": "normal",
+"color": "#C9A56A",
+"textAlign": "left",
+"lineHeight": 1.2,
+"letterSpacing": 2.1,
+"wrap": "word"
+},
+{
+"id": "txt_location",
+"type": "text",
+"content": "ESTÚDIO CRIATIVO\nBELO HORIZONTE — MG",
+"x": 720,
+"y": 66,
+"width": 290,
+"height": 42,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 11,
+"fontWeight": 700,
+"fontStyle": "normal",
+"color": "#DDD3C2",
+"textAlign": "right",
+"lineHeight": 1.45,
+"letterSpacing": 1,
+"wrap": "word"
+},
+{
+"id": "txt_eyebrow",
+"type": "text",
+"content": "RETRATOS COM INTENÇÃO",
+"x": 68,
+"y": 224,
+"width": 390,
+"height": 24,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 14,
+"fontWeight": 900,
+"fontStyle": "normal",
+"color": "#C9A56A",
+"textAlign": "left",
+"lineHeight": 1.2,
+"letterSpacing": 2.7,
+"wrap": "word"
+},
+{
+"id": "txt_headline",
+"type": "text",
+"content": "IMAGENS\nQUE FICAM.",
+"x": 63,
+"y": 270,
+"width": 460,
+"height": 178,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Playfair Display",
+"fontSize": 76,
+"fontWeight": 700,
+"fontStyle": "normal",
+"color": "#F5F0E7",
+"textAlign": "left",
+"lineHeight": 0.9,
+"letterSpacing": -1.5,
+"wrap": "word"
+},
+{
+"id": "txt_description",
+"type": "text",
+"content": "Retratos autorais para pessoas e marcas\nque valorizam presença, estética e verdade.",
+"x": 70,
+"y": 500,
+"width": 390,
+"height": 56,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 16,
+"fontWeight": 500,
+"fontStyle": "normal",
+"color": "#D9D0C2",
+"textAlign": "left",
+"lineHeight": 1.45,
+"letterSpacing": 0,
+"wrap": "word"
+},
+{
+"id": "path_signature_line",
+"type": "path",
+"x": 70,
+"y": 578,
+"width": 286,
+"height": 30,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fillColor": "transparent",
+"strokeColor": "#C9A56A",
+"strokeWidth": 3,
+"pathData": "M 0 22 C 68 3 166 2 286 16 L 286 20 C 165 8 68 9 0 26 Z",
+"vertices": [
+{
+"x": 0,
+"y": 22,
+"type": "asymmetric",
+"handleOut": {
+"x": 68,
+"y": 3
+}
+},
+{
+"x": 286,
+"y": 16,
+"type": "asymmetric",
+"handleIn": {
+"x": 166,
+"y": 2
+}
+},
+{
+"x": 286,
+"y": 20,
+"type": "straight"
+},
+{
+"x": 0,
+"y": 26,
+"type": "straight"
+}
+],
+"children": [],
+"overflowHidden": false
+},
+{
+"id": "container_service_card",
+"type": "container",
+"x": 68,
+"y": 672,
+"width": 370,
+"height": 162,
+"rotation": 0,
+"zIndex": 10,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"children": [
+"txt_service_index",
+"txt_service_title",
+"txt_service_description"
+],
+"overflowHidden": true,
+"backgroundColor": "rgba(201,165,106,0.96)",
+"borderRadius": 24,
+"borderWidth": 1,
+"borderColor": "#E8D2A0",
+"borderStyle": "solid",
+"padding": 0
+},
+{
+"id": "txt_service_index",
+"type": "text",
+"content": "01",
+"x": 98,
+"y": 706,
+"width": 54,
+"height": 38,
+"rotation": 0,
+"zIndex": 11,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Playfair Display",
+"fontSize": 30,
+"fontWeight": 700,
+"fontStyle": "normal",
+"color": "#17130F",
+"textAlign": "left",
+"lineHeight": 1.1,
+"letterSpacing": 0,
+"wrap": "word"
+},
+{
+"id": "txt_service_title",
+"type": "text",
+"content": "RETRATOS\nEDITORIAIS",
+"x": 174,
+"y": 700,
+"width": 180,
+"height": 52,
+"rotation": 0,
+"zIndex": 11,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 17,
+"fontWeight": 900,
+"fontStyle": "normal",
+"color": "#17130F",
+"textAlign": "left",
+"lineHeight": 1.1,
+"letterSpacing": 1,
+"wrap": "word"
+},
+{
+"id": "txt_service_description",
+"type": "text",
+"content": "Luz, direção e composição\npara revelar sua assinatura.",
+"x": 174,
+"y": 772,
+"width": 176,
+"height": 38,
+"rotation": 0,
+"zIndex": 11,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 12,
+"fontWeight": 600,
+"fontStyle": "normal",
+"color": "#3D2D1B",
+"textAlign": "left",
+"lineHeight": 1.35,
+"letterSpacing": 0,
+"wrap": "word"
+},
+{
+"id": "btn_schedule",
+"type": "button",
+"content": "AGENDAR SESSÃO  →",
+"x": 550,
+"y": 828,
+"width": 398,
+"height": 76,
+"rotation": 0,
+"zIndex": 11,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 14,
+"fontWeight": 900,
+"color": "#17130F",
+"backgroundColor": "#F5F0E7",
+"borderRadius": 38,
+"borderWidth": 1,
+"borderColor": "#F5F0E7",
+"borderStyle": "solid",
+"textAlign": "center"
+},
+{
+"id": "path_footer_wave",
+"type": "path",
+"x": 0,
+"y": 942,
+"width": 1080,
+"height": 138,
+"rotation": 0,
+"zIndex": 8,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fillColor": "#C9A56A",
+"strokeColor": "transparent",
+"strokeWidth": 0,
+"pathData": "M 0 34 C 194 2 384 68 600 31 C 782 0 930 8 1080 38 L 1080 138 L 0 138 Z",
+"vertices": [
+{
+"x": 0,
+"y": 34,
+"type": "asymmetric",
+"handleOut": {
+"x": 194,
+"y": 2
+}
+},
+{
+"x": 600,
+"y": 31,
+"type": "asymmetric",
+"handleIn": {
+"x": 384,
+"y": 68
+},
+"handleOut": {
+"x": 782,
+"y": 0
+}
+},
+{
+"x": 1080,
+"y": 38,
+"type": "asymmetric",
+"handleIn": {
+"x": 930,
+"y": 8
+}
+},
+{
+"x": 1080,
+"y": 138,
+"type": "straight"
+},
+{
+"x": 0,
+"y": 138,
+"type": "straight"
+}
+],
+"children": [],
+"overflowHidden": false
+},
+{
+"id": "txt_footer",
+"type": "text",
+"content": "@LUMIERESTUDIO  •  FOTOGRAFIA COM PROPÓSITO  •  BELO HORIZONTE",
+"x": 60,
+"y": 1014,
+"width": 960,
+"height": 18,
+"rotation": 0,
+"zIndex": 12,
+"opacity": 1,
+"visible": true,
+"locked": false,
+"fontFamily": "Inter",
+"fontSize": 11,
+"fontWeight": 900,
+"fontStyle": "normal",
+"color": "#17130F",
+"textAlign": "center",
+"lineHeight": 1.2,
+"letterSpacing": 1.1,
+"wrap": "word"
+}
+],
+"palette": {
+"id": "lumiere_premium",
+"name": "Lumière Premium",
+"primary": "#101112",
+"secondary": "#C9A56A",
+"accent": "#E8D2A0",
+"text": "#F5F0E7",
+"background": "#101112"
+}
+}

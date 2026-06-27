@@ -1,0 +1,702 @@
+import { useState } from 'react'
+import { useEditorStore } from '@/store/useEditorStore'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { AdvancedProperties } from './AdvancedProperties'
+import { CodePanel } from './CodePanel'
+import { ColorPicker } from '@/components/ui/color-picker'
+import { isGradient, setGradientAngle, gradientFirstColor } from '@/lib/gradientUtils'
+import { shapeToPath, verticesToPathData, removeVertex, toggleVertexType, insertVertex } from '@/lib/pathUtils'
+import type {
+  TextElement,
+  ImageElement,
+  ShapeElement,
+  ContainerElement,
+  ButtonElement,
+  GroupElement,
+  PathElement,
+  Element,
+  Vertex,
+} from '@/types'
+import { TEXT_PRESETS, BUTTON_PRESETS } from '@/data/presets'
+
+function VisualPath({ element }: { element: PathElement }) {
+  const { updateElement } = useEditorStore()
+  const [selectedVertex, setSelectedVertex] = useState<number | null>(null)
+  const vs = element.vertices ?? []
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs">Preenchimento</Label>
+        <ColorPicker value={element.fillColor} onChange={(v) => updateElement(element.id, { fillColor: v })} />
+      </div>
+      <div>
+        <Label className="text-xs">Contorno</Label>
+        <div className="flex gap-2">
+          <ColorPicker value={element.strokeColor} onChange={(v) => updateElement(element.id, { strokeColor: v })} />
+          <Input type="number" value={element.strokeWidth} className="w-16 text-xs" min={0} onChange={(e) => updateElement(element.id, { strokeWidth: Number(e.target.value) })} />
+        </div>
+      </div>
+      <div className="pt-2 border-t">
+        <div className="flex items-center justify-between">
+          <Label className="text-xs">Vértices ({vs.length})</Label>
+          <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={() => {
+            const vs = element.vertices
+            let maxLenSq = -1, bestCx = 0, bestCy = 0
+            for (let i = 0; i < vs.length; i++) {
+              const next = (i + 1) % vs.length
+              const dx = vs[next].x - vs[i].x
+              const dy = vs[next].y - vs[i].y
+              const lenSq = dx * dx + dy * dy
+              if (lenSq > maxLenSq) {
+                maxLenSq = lenSq
+                bestCx = (vs[i].x + vs[next].x) / 2
+                bestCy = (vs[i].y + vs[next].y) / 2
+              }
+            }
+            const result = insertVertex(element.vertices, bestCx, bestCy)
+            if (!result) return
+            updateElement(element.id, { vertices: result.vertices, pathData: verticesToPathData(result.vertices), _newVertexIdx: result.index })
+            setTimeout(() => {
+              const el = useEditorStore.getState().getElement(element.id)
+              if (el?.type === 'path') {
+                useEditorStore.getState().updateElement(element.id, { _newVertexIdx: undefined })
+              }
+            }, 2000)
+          }}>
+            + Adicionar
+          </Button>
+        </div>
+        <div className="max-h-40 overflow-y-auto space-y-1 mt-1">
+          {vs.map((v, i) => (
+            <div
+              key={i}
+              className={`flex items-center gap-1 text-xs p-1 rounded cursor-pointer ${selectedVertex === i ? 'bg-primary/20' : 'hover:bg-muted'}`}
+              onClick={() => setSelectedVertex(selectedVertex === i ? null : i)}
+            >
+              <span className="text-muted-foreground w-4">#{i + 1}</span>
+              <input
+                type="number"
+                value={Math.round(v.x)}
+                className="w-14 h-6 text-xs bg-background border rounded px-1"
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const newVs = [...vs]
+                  newVs[i] = { ...newVs[i], x: Number(e.target.value) }
+                  updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                }}
+              />
+              <input
+                type="number"
+                value={Math.round(v.y)}
+                className="w-14 h-6 text-xs bg-background border rounded px-1"
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const newVs = [...vs]
+                  newVs[i] = { ...newVs[i], y: Number(e.target.value) }
+                  updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                }}
+              />
+              <select
+                value={v.type}
+                className="h-6 text-xs bg-background border rounded px-1"
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const newVs = toggleVertexType(vs, i)
+                  updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                }}
+              >
+                <option value="straight">Reta</option>
+                <option value="mirrored">Curva</option>
+                <option value="asymmetric">Assim.</option>
+              </select>
+              <button
+                className="text-destructive hover:bg-destructive/10 rounded p-0.5"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  const newVs = removeVertex(vs, i)
+                  updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                  setSelectedVertex(null)
+                }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function VisualText({ element }: { element: TextElement }) {
+  const { updateElement, applyTextPreset } = useEditorStore()
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs mb-1 block">Presets de Texto</Label>
+        <div className="grid grid-cols-2 gap-1">
+          {TEXT_PRESETS.map((preset) => (
+            <Button key={preset.id} variant="outline" size="sm" className="text-[10px] h-6 px-1" onClick={() => applyTextPreset(element.id, preset)}>
+              {preset.name}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <Label className="text-xs">Conteúdo</Label>
+        <Textarea
+          value={element.content}
+          onChange={(e) => updateElement(element.id, { content: e.target.value })}
+          rows={2}
+        />
+      </div>
+      <div className="flex items-center justify-between">
+        <Label className="text-xs">Quebra de linha automática</Label>
+        <Switch checked={element.wrap !== 'none'} onCheckedChange={(v) => updateElement(element.id, { wrap: v ? 'word' : 'none' })} />
+      </div>
+    </div>
+  )
+}
+
+function convertGoogleDriveUrl(url: string): string {
+  const patterns = [
+    /\/file\/d\/([a-zA-Z0-9_-]+)/,
+    /\/open\?id=([a-zA-Z0-9_-]+)/,
+    /\/uc\?id=([a-zA-Z0-9_-]+)/,
+    /\/uc\?export=download&id=([a-zA-Z0-9_-]+)/,
+  ]
+  for (const p of patterns) {
+    const m = url.match(p)
+    if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1920`
+  }
+  return url
+}
+
+function VisualImage({ element }: { element: ImageElement }) {
+  const { updateElement } = useEditorStore()
+  const [selectedVertex, setSelectedVertex] = useState<number | null>(null)
+  const vs = element.vertices ?? []
+
+  const handleUrlChange = (raw: string) => {
+    const converted = convertGoogleDriveUrl(raw)
+    updateElement(element.id, { src: converted })
+    if (!converted) return
+    const img = new Image()
+    img.onload = () => {
+      updateElement(element.id, { width: img.naturalWidth, height: img.naturalHeight })
+    }
+    img.src = converted
+  }
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs">URL da Imagem</Label>
+        <Input
+          value={element.src}
+          onChange={(e) => updateElement(element.id, { src: e.target.value })}
+          onBlur={(e) => handleUrlChange(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleUrlChange((e.target as HTMLInputElement).value) }}
+        />
+      </div>
+      <div className="pt-2 border-t">
+        <div className="flex items-center justify-between mb-1">
+          <Label className="text-xs">Clip Path ({vs.length} vértices)</Label>
+          <Switch
+            checked={vs.length >= 3}
+            onCheckedChange={(v) => {
+              if (v && vs.length < 3) {
+                const w = element.width
+                const h = element.height
+                const margin = 10
+                const newVs: Vertex[] = [
+                  { x: margin, y: margin, type: 'straight' as const },
+                  { x: w - margin, y: margin, type: 'straight' as const },
+                  { x: w - margin, y: h - margin, type: 'straight' as const },
+                  { x: margin, y: h - margin, type: 'straight' as const },
+                ]
+                updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+              } else if (!v) {
+                updateElement(element.id, { vertices: [], pathData: '' })
+              }
+            }}
+          />
+        </div>
+        {vs.length >= 3 && (
+          <>
+            <div className="flex gap-1 mb-1">
+              <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={() => {
+                let maxLenSq = -1, bestCx = 0, bestCy = 0
+                for (let i = 0; i < vs.length; i++) {
+                  const next = (i + 1) % vs.length
+                  const dx = vs[next].x - vs[i].x
+                  const dy = vs[next].y - vs[i].y
+                  const lenSq = dx * dx + dy * dy
+                  if (lenSq > maxLenSq) {
+                    maxLenSq = lenSq
+                    bestCx = (vs[i].x + vs[next].x) / 2
+                    bestCy = (vs[i].y + vs[next].y) / 2
+                  }
+                }
+                const result = insertVertex(vs, bestCx, bestCy)
+                if (!result) return
+                updateElement(element.id, { vertices: result.vertices, pathData: verticesToPathData(result.vertices) })
+              }}>
+                + Vértice
+              </Button>
+            </div>
+            <div className="max-h-40 overflow-y-auto space-y-1">
+              {vs.map((v, i) => (
+                <div
+                  key={i}
+                  className={`flex items-center gap-1 text-xs p-1 rounded cursor-pointer ${selectedVertex === i ? 'bg-primary/20' : 'hover:bg-muted'}`}
+                  onClick={() => setSelectedVertex(selectedVertex === i ? null : i)}
+                >
+                  <span className="text-muted-foreground w-4">#{i + 1}</span>
+                  <input
+                    type="number"
+                    value={Math.round(v.x)}
+                    className="w-14 h-6 text-xs bg-background border rounded px-1"
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const newVs = [...vs]
+                      newVs[i] = { ...newVs[i], x: Number(e.target.value) }
+                      updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                    }}
+                  />
+                  <input
+                    type="number"
+                    value={Math.round(v.y)}
+                    className="w-14 h-6 text-xs bg-background border rounded px-1"
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const newVs = [...vs]
+                      newVs[i] = { ...newVs[i], y: Number(e.target.value) }
+                      updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                    }}
+                  />
+                  <select
+                    value={v.type}
+                    className="h-6 text-xs bg-background border rounded px-1"
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const newVs = toggleVertexType(vs, i)
+                      updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                    }}
+                  >
+                    <option value="straight">Reta</option>
+                    <option value="mirrored">Curva</option>
+                    <option value="asymmetric">Assim.</option>
+                  </select>
+                  <button
+                    className="text-destructive hover:bg-destructive/10 rounded p-0.5"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const newVs = removeVertex(vs, i)
+                      updateElement(element.id, { vertices: newVs, pathData: verticesToPathData(newVs) })
+                      setSelectedVertex(null)
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function VisualShape({ element }: { element: ShapeElement }) {
+  const { updateElement, getElement } = useEditorStore()
+  const bg = element.backgroundColor || '#000000'
+  const isGrad = isGradient(bg)
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs">Tipo</Label>
+        <Select
+          value={element.shapeType}
+          onValueChange={(v: string | null) => v && updateElement(element.id, { shapeType: v as ShapeElement['shapeType'] })}
+        >
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="rect">Retângulo</SelectItem>
+            <SelectItem value="circle">Círculo</SelectItem>
+            <SelectItem value="triangle">Triângulo</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label className="text-xs">Tipo de Preenchimento</Label>
+        <div className="flex gap-1">
+          <Button
+            variant={!isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bg) })}
+          >
+            Sólida
+          </Button>
+          <Button
+            variant={isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
+          >
+            Gradiente
+          </Button>
+        </div>
+      </div>
+      {isGrad ? (
+        <div className="space-y-2">
+          <div>
+            <Label className="text-xs">Gradiente</Label>
+            <Input
+              value={bg}
+              onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
+              className="font-mono text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Ângulo</Label>
+            <div className="flex gap-1 flex-wrap">
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+                <Button
+                  key={angle}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-7 w-10 px-0"
+                  onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bg, angle) })}
+                >
+                  {angle}°
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Label className="text-xs">Cor de Fundo</Label>
+          <ColorPicker value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
+        </div>
+      )}
+
+      <div className="pt-2 border-t">
+        <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => { const { convertToPath } = useEditorStore.getState(); convertToPath(element.id) }}>
+          Converter em Path
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function VisualContainer({ element }: { element: ContainerElement }) {
+  const { updateElement, removeFromContainer, getElement } = useEditorStore()
+  const bg = element.backgroundColor || '#000000'
+  const isGrad = isGradient(bg)
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs">Tipo de Preenchimento</Label>
+        <div className="flex gap-1">
+          <Button
+            variant={!isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bg) })}
+          >
+            Sólida
+          </Button>
+          <Button
+            variant={isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
+          >
+            Gradiente
+          </Button>
+        </div>
+      </div>
+      {isGrad ? (
+        <div className="space-y-2">
+          <div>
+            <Label className="text-xs">Gradiente</Label>
+            <Input
+              value={bg}
+              onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
+              className="font-mono text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Ângulo</Label>
+            <div className="flex gap-1 flex-wrap">
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+                <Button
+                  key={angle}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-7 w-10 px-0"
+                  onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bg, angle) })}
+                >
+                  {angle}°
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Label className="text-xs">Cor de Fundo</Label>
+          <ColorPicker value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <Switch checked={element.overflowHidden} onCheckedChange={(v) => updateElement(element.id, { overflowHidden: v })} />
+        <Label className="text-xs">Overflow oculto</Label>
+      </div>
+      {element.children.length > 0 && (
+        <div className="text-xs text-muted-foreground space-y-1">
+          <p className="font-medium text-foreground">Filhos ({element.children.length})</p>
+          {element.children.map((childId) => {
+            const child = getElement(childId)
+            return (
+              <div key={childId} className="flex items-center gap-2 pl-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
+                <span>{child ? child.type : 'desconhecido'}</span>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => removeFromContainer(element.id, element.children[element.children.length - 1])}>
+        Remover último do Container
+      </Button>
+      <div className="pt-2 border-t">
+        <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => { const { convertToPath } = useEditorStore.getState(); convertToPath(element.id) }}>
+          Converter em Path
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function VisualButton({ element }: { element: ButtonElement }) {
+  const { updateElement, applyButtonPreset } = useEditorStore()
+  const bg = element.backgroundColor || '#000000'
+  const isGrad = isGradient(bg)
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs mb-1 block">Presets de Botão</Label>
+        <div className="grid grid-cols-2 gap-1">
+          {BUTTON_PRESETS.map((preset) => (
+            <Button key={preset.id} variant="outline" size="sm" className="text-[10px] h-6 px-1" onClick={() => applyButtonPreset(element.id, preset)}>
+              {preset.name}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <Label className="text-xs">Texto</Label>
+        <Input value={element.content} onChange={(e) => updateElement(element.id, { content: e.target.value })} />
+      </div>
+      <div>
+        <Label className="text-xs">Tipo de Preenchimento</Label>
+        <div className="flex gap-1">
+          <Button
+            variant={!isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bg) })}
+          >
+            Sólida
+          </Button>
+          <Button
+            variant={isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
+          >
+            Gradiente
+          </Button>
+        </div>
+      </div>
+      {isGrad ? (
+        <div className="space-y-2">
+          <div>
+            <Label className="text-xs">Gradiente</Label>
+            <Input
+              value={bg}
+              onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
+              className="font-mono text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Ângulo</Label>
+            <div className="flex gap-1 flex-wrap">
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+                <Button
+                  key={angle}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-7 w-10 px-0"
+                  onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bg, angle) })}
+                >
+                  {angle}°
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Label className="text-xs">Cor de Fundo</Label>
+          <ColorPicker value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function VisualGroup({ element }: { element: GroupElement }) {
+  const { ungroupElements } = useEditorStore()
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        Grupo com {element.children.length} elemento{element.children.length !== 1 ? 's' : ''}
+      </p>
+      <div className="text-xs text-muted-foreground space-y-1">
+        {element.children.map((childId) => {
+          const child = useEditorStore.getState().getElement(childId)
+          return (
+            <div key={childId} className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
+              <span>{child ? child.type : 'desconhecido'}</span>
+            </div>
+          )
+        })}
+      </div>
+      <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => ungroupElements(element.id)}>
+        Desagrupar
+      </Button>
+    </div>
+  )
+}
+
+type Tab = 'visual' | 'avancado' | 'codigo'
+
+export function PropertiesPanel() {
+  const selectedElement = useEditorStore((s) => s.getSelectedElement())
+  const updateElement = useEditorStore((s) => s.updateElement)
+  const [tab, setTab] = useState<Tab>('visual')
+  const [open, setOpen] = useState(true)
+
+  if (!selectedElement) {
+    return (
+      <div className="border-b">
+        <div className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-foreground">
+          Propriedades
+        </div>
+        <div className="px-3 pb-4">
+          <p className="text-xs text-muted-foreground">
+            Selecione um elemento para editar suas propriedades.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const isGroup = selectedElement.type === 'group'
+  const typeLabel = {
+    text: 'Texto',
+    image: 'Imagem',
+    shape: 'Forma',
+    container: 'Container',
+    button: 'Botão',
+    group: 'Grupo',
+    path: 'Path',
+  }[selectedElement.type]
+
+  const tabs: { key: Tab; label: string }[] = isGroup
+    ? [{ key: 'visual', label: 'Visual' }]
+    : [
+        { key: 'visual', label: 'Visual' },
+        { key: 'avancado', label: 'Avançado' },
+        { key: 'codigo', label: 'Código' },
+      ]
+
+  return (
+    <div className="border-b">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
+      >
+        {typeLabel}
+        <svg className={`h-4 w-4 transition-transform text-muted-foreground ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <>
+          <div className="flex gap-1 px-3 pb-2 border-b">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setTab(t.key)}
+                className={`px-2.5 py-1 text-xs rounded transition-colors ${
+                  tab === t.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="px-3 pb-4 pt-2 space-y-4">
+            {tab === 'visual' && (
+              <>
+                <div>
+                  <Label className="text-xs">Descrição</Label>
+                  <Textarea
+                    value={selectedElement.description ?? ''}
+                    onChange={(e) => updateElement(selectedElement.id, { description: e.target.value })}
+                    rows={2}
+                  />
+                </div>
+                {selectedElement.type === 'text' && <VisualText element={selectedElement as TextElement} />}
+                {selectedElement.type === 'image' && <VisualImage element={selectedElement as ImageElement} />}
+                {selectedElement.type === 'shape' && <VisualShape element={selectedElement as ShapeElement} />}
+                {selectedElement.type === 'container' && <VisualContainer element={selectedElement as ContainerElement} />}
+                {selectedElement.type === 'button' && <VisualButton element={selectedElement as ButtonElement} />}
+                {selectedElement.type === 'group' && <VisualGroup element={selectedElement as GroupElement} />}
+                {selectedElement.type === 'path' && <VisualPath element={selectedElement as PathElement} />}
+              </>
+            )}
+            {tab === 'avancado' && !isGroup && (
+              <AdvancedProperties element={selectedElement as Element} />
+            )}
+            {tab === 'codigo' && !isGroup && (
+              <CodePanel element={selectedElement as Element} />
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

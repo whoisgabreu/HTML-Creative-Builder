@@ -1,0 +1,587 @@
+{
+"id": "instagram_hamburgueria_premium_artesanal",
+"name": "Post Instagram — Burger Artesanal Premium",
+"canvas": {
+"width": 1080,
+"height": 1080
+},
+"elements": [
+{
+"id": "background",
+"type": "shape",
+"shapeType": "rect",
+"x": 0,
+"y": 0,
+"width": 1080,
+"height": 1080,
+"backgroundColor": "#17100C",
+"zIndex": 0
+},
+{
+"id": "background_grain",
+"type": "shape",
+"shapeType": "rect",
+"x": 0,
+"y": 0,
+"width": 1080,
+"height": 1080,
+"backgroundColor": "radial-gradient(circle at 2px 2px, rgba(255,234,193,0.12) 1px, transparent 1.5px)",
+"opacity": 0.2,
+"zIndex": 1
+},
+{
+"id": "top_gold_orbit",
+"type": "path",
+"x": 612,
+"y": -82,
+"width": 570,
+"height": 485,
+"fillColor": "transparent",
+"strokeColor": "#D6A54A",
+"strokeWidth": 3,
+"opacity": 0.7,
+"zIndex": 2,
+"pathData": "M 24 368 C 90 125, 294 -38, 494 43 C 650 106, 680 314, 554 448",
+"vertices": [
+{
+"x": 24,
+"y": 368,
+"type": "mirrored",
+"handleOut": {
+"x": 90,
+"y": 125
+}
+},
+{
+"x": 494,
+"y": 43,
+"type": "mirrored",
+"handleIn": {
+"x": 294,
+"y": -38
+},
+"handleOut": {
+"x": 650,
+"y": 106
+}
+},
+{
+"x": 554,
+"y": 448,
+"type": "mirrored",
+"handleIn": {
+"x": 680,
+"y": 314
+}
+}
+]
+},
+{
+"id": "top_gold_orbit_inner",
+"type": "path",
+"x": 683,
+"y": -35,
+"width": 410,
+"height": 370,
+"fillColor": "transparent",
+"strokeColor": "#D6A54A",
+"strokeWidth": 1,
+"opacity": 0.48,
+"zIndex": 2,
+"pathData": "M 18 285 C 73 94, 238 -17, 364 49 C 469 104, 468 261, 377 354",
+"vertices": [
+{
+"x": 18,
+"y": 285,
+"type": "mirrored",
+"handleOut": {
+"x": 73,
+"y": 94
+}
+},
+{
+"x": 364,
+"y": 49,
+"type": "mirrored",
+"handleIn": {
+"x": 238,
+"y": -17
+},
+"handleOut": {
+"x": 469,
+"y": 104
+}
+},
+{
+"x": 377,
+"y": 354,
+"type": "mirrored",
+"handleIn": {
+"x": 468,
+"y": 261
+}
+}
+]
+},
+{
+"id": "hero_arch",
+"type": "path",
+"x": 452,
+"y": 126,
+"width": 590,
+"height": 668,
+"fillColor": "#B33A1B",
+"strokeColor": "#E1B85B",
+"strokeWidth": 2,
+"zIndex": 3,
+"pathData": "M 0 668 L 0 205 C 0 72, 110 0, 295 0 C 480 0, 590 72, 590 205 L 590 668 Z",
+"vertices": [
+{
+"x": 0,
+"y": 668,
+"type": "corner"
+},
+{
+"x": 0,
+"y": 205,
+"type": "mirrored",
+"handleOut": {
+"x": 0,
+"y": 72
+}
+},
+{
+"x": 295,
+"y": 0,
+"type": "mirrored",
+"handleIn": {
+"x": 110,
+"y": 0
+},
+"handleOut": {
+"x": 480,
+"y": 0
+}
+},
+{
+"x": 590,
+"y": 205,
+"type": "mirrored",
+"handleIn": {
+"x": 590,
+"y": 72
+}
+},
+{
+"x": 590,
+"y": 668,
+"type": "corner"
+}
+]
+},
+{
+"id": "hero_arch_inner",
+"type": "path",
+"x": 474,
+"y": 147,
+"width": 546,
+"height": 625,
+"fillColor": "#24140D",
+"strokeColor": "transparent",
+"strokeWidth": 0,
+"zIndex": 4,
+"pathData": "M 0 625 L 0 194 C 0 67, 102 0, 273 0 C 444 0, 546 67, 546 194 L 546 625 Z",
+"vertices": [
+{
+"x": 0,
+"y": 625,
+"type": "corner"
+},
+{
+"x": 0,
+"y": 194,
+"type": "mirrored",
+"handleOut": {
+"x": 0,
+"y": 67
+}
+},
+{
+"x": 273,
+"y": 0,
+"type": "mirrored",
+"handleIn": {
+"x": 102,
+"y": 0
+},
+"handleOut": {
+"x": 444,
+"y": 0
+}
+},
+{
+"x": 546,
+"y": 194,
+"type": "mirrored",
+"handleIn": {
+"x": 546,
+"y": 67
+}
+},
+{
+"x": 546,
+"y": 625,
+"type": "corner"
+}
+]
+},
+{
+"id": "burger_image",
+"type": "image",
+"src": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd",
+"x": 494,
+"y": 174,
+"width": 506,
+"height": 574,
+"objectFit": "cover",
+"objectPosition": "center",
+"zIndex": 5
+},
+{
+"id": "burger_image_overlay",
+"type": "shape",
+"shapeType": "rect",
+"x": 494,
+"y": 174,
+"width": 506,
+"height": 574,
+"backgroundColor": "linear-gradient(180deg, rgba(20,10,6,0.08) 0%, rgba(20,10,6,0.05) 45%, rgba(20,10,6,0.7) 100%)",
+"zIndex": 6
+},
+{
+"id": "small_arch",
+"type": "path",
+"x": 747,
+"y": 640,
+"width": 225,
+"height": 214,
+"fillColor": "#D6A54A",
+"strokeColor": "#FFF0CB",
+"strokeWidth": 2,
+"zIndex": 7,
+"pathData": "M 0 214 L 0 83 C 0 28, 42 0, 112 0 C 183 0, 225 28, 225 83 L 225 214 Z",
+"vertices": [
+{
+"x": 0,
+"y": 214,
+"type": "corner"
+},
+{
+"x": 0,
+"y": 83,
+"type": "mirrored",
+"handleOut": {
+"x": 0,
+"y": 28
+}
+},
+{
+"x": 112,
+"y": 0,
+"type": "mirrored",
+"handleIn": {
+"x": 42,
+"y": 0
+},
+"handleOut": {
+"x": 183,
+"y": 0
+}
+},
+{
+"x": 225,
+"y": 83,
+"type": "mirrored",
+"handleIn": {
+"x": 225,
+"y": 28
+}
+},
+{
+"x": 225,
+"y": 214,
+"type": "corner"
+}
+]
+},
+{
+"id": "brand_overline",
+"type": "text",
+"content": "BRASA BURGER HOUSE",
+"x": 70,
+"y": 77,
+"width": 360,
+"height": 20,
+"fontFamily": "Inter",
+"fontSize": 14,
+"fontWeight": 900,
+"color": "#D6A54A",
+"letterSpacing": 3,
+"zIndex": 10
+},
+{
+"id": "brand_line",
+"type": "shape",
+"shapeType": "rect",
+"x": 70,
+"y": 113,
+"width": 250,
+"height": 2,
+"backgroundColor": "#D6A54A",
+"zIndex": 10
+},
+{
+"id": "headline",
+"type": "text",
+"content": "O SABOR\nNÃO PRECISA\nGRITAR.",
+"x": 67,
+"y": 172,
+"width": 480,
+"height": 286,
+"fontFamily": "Anton",
+"fontSize": 74,
+"fontWeight": 900,
+"color": "#FFF3D9",
+"lineHeight": 0.93,
+"letterSpacing": 0.4,
+"zIndex": 10
+},
+{
+"id": "headline_accent",
+"type": "text",
+"content": "ELE MARCA.",
+"x": 69,
+"y": 465,
+"width": 410,
+"height": 54,
+"fontFamily": "Anton",
+"fontSize": 47,
+"fontWeight": 900,
+"color": "#D6A54A",
+"letterSpacing": 0.5,
+"zIndex": 10
+},
+{
+"id": "description",
+"type": "text",
+"content": "Smash na chapa, cheddar maturado,\nbacon artesanal e molho da casa.",
+"x": 70,
+"y": 560,
+"width": 355,
+"height": 60,
+"fontFamily": "Inter",
+"fontSize": 17,
+"fontWeight": 600,
+"color": "#DCC8A9",
+"lineHeight": 1.45,
+"zIndex": 10
+},
+{
+"id": "seal_outer",
+"type": "shape",
+"shapeType": "ellipse",
+"x": 83,
+"y": 690,
+"width": 170,
+"height": 170,
+"backgroundColor": "transparent",
+"borderRadius": 85,
+"borderWidth": 2,
+"borderColor": "#D6A54A",
+"zIndex": 10
+},
+{
+"id": "seal_inner",
+"type": "shape",
+"shapeType": "ellipse",
+"x": 96,
+"y": 703,
+"width": 144,
+"height": 144,
+"backgroundColor": "#B33A1B",
+"borderRadius": 72,
+"borderWidth": 1,
+"borderColor": "#E6C778",
+"zIndex": 11
+},
+{
+"id": "seal_text_top",
+"type": "text",
+"content": "O MAIS PEDIDO",
+"x": 106,
+"y": 727,
+"width": 124,
+"height": 18,
+"fontFamily": "Inter",
+"fontSize": 10,
+"fontWeight": 900,
+"color": "#FFF3D9",
+"textAlign": "center",
+"letterSpacing": 1.2,
+"zIndex": 12
+},
+{
+"id": "seal_price",
+"type": "text",
+"content": "29,90",
+"x": 102,
+"y": 751,
+"width": 132,
+"height": 38,
+"fontFamily": "Anton",
+"fontSize": 34,
+"fontWeight": 900,
+"color": "#D6A54A",
+"textAlign": "center",
+"zIndex": 12
+},
+{
+"id": "seal_currency",
+"type": "text",
+"content": "R$",
+"x": 102,
+"y": 795,
+"width": 132,
+"height": 15,
+"fontFamily": "Inter",
+"fontSize": 12,
+"fontWeight": 900,
+"color": "#FFF3D9",
+"textAlign": "center",
+"letterSpacing": 1,
+"zIndex": 12
+},
+{
+"id": "cta_container",
+"type": "shape",
+"shapeType": "rect",
+"x": 310,
+"y": 747,
+"width": 340,
+"height": 82,
+"backgroundColor": "#D6A54A",
+"borderRadius": 41,
+"zIndex": 10
+},
+{
+"id": "cta_text",
+"type": "text",
+"content": "PEDIR AGORA  →",
+"x": 310,
+"y": 775,
+"width": 340,
+"height": 22,
+"fontFamily": "Inter",
+"fontSize": 16,
+"fontWeight": 900,
+"color": "#25130B",
+"textAlign": "center",
+"letterSpacing": 1.2,
+"zIndex": 11
+},
+{
+"id": "bottom_panel",
+"type": "path",
+"x": 0,
+"y": 885,
+"width": 1080,
+"height": 195,
+"fillColor": "#B33A1B",
+"strokeColor": "transparent",
+"strokeWidth": 0,
+"zIndex": 8,
+"pathData": "M 0 37 C 225 0, 409 84, 630 40 C 812 4, 942 7, 1080 44 L 1080 195 L 0 195 Z",
+"vertices": [
+{
+"x": 0,
+"y": 37,
+"type": "mirrored",
+"handleOut": {
+"x": 225,
+"y": 0
+}
+},
+{
+"x": 630,
+"y": 40,
+"type": "mirrored",
+"handleIn": {
+"x": 409,
+"y": 84
+},
+"handleOut": {
+"x": 812,
+"y": 4
+}
+},
+{
+"x": 1080,
+"y": 44,
+"type": "mirrored",
+"handleIn": {
+"x": 942,
+"y": 7
+}
+},
+{
+"x": 1080,
+"y": 195,
+"type": "corner"
+},
+{
+"x": 0,
+"y": 195,
+"type": "corner"
+}
+]
+},
+{
+"id": "bottom_title",
+"type": "text",
+"content": "BRASA BACON",
+"x": 66,
+"y": 950,
+"width": 410,
+"height": 48,
+"fontFamily": "Anton",
+"fontSize": 42,
+"fontWeight": 900,
+"color": "#FFF3D9",
+"letterSpacing": 1,
+"zIndex": 10
+},
+{
+"id": "bottom_info",
+"type": "text",
+"content": "@BRASABURGER  •  TODOS OS DIAS  •  18H ÀS 23H",
+"x": 478,
+"y": 970,
+"width": 535,
+"height": 18,
+"fontFamily": "Inter",
+"fontSize": 11,
+"fontWeight": 800,
+"color": "#FFE9BB",
+"textAlign": "right",
+"letterSpacing": 1.2,
+"zIndex": 10
+}
+],
+"palette": {
+"primary": "#17100C",
+"secondary": "#B33A1B",
+"accent": "#D6A54A",
+"text": "#FFF3D9",
+"muted": "#DCC8A9"
+}
+}

@@ -1,0 +1,328 @@
+import type { Project, Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, GroupElement, PathElement } from '@/types'
+import { backgroundCSSProperty } from '@/lib/gradientUtils'
+
+function shadowCSS(element: Element): string {
+  const shadows = element.shadows?.filter((s) => s.color && s.blur && s.blur > 0) ?? []
+  if (shadows.length === 0) return ''
+  const parts = shadows.map((s) => {
+    const inset = element.type !== 'text' && s.inset ? ' inset' : ''
+    const spread = s.spread ?? 0
+    return `${s.offsetX || 0}px ${s.offsetY || 0}px ${s.blur}px ${spread}px ${s.color}${inset}`
+  })
+  const prop = element.type === 'text' ? 'text-shadow' : 'box-shadow'
+  return `${prop}: ${parts.join(', ')};`
+}
+
+function filterCSS(element: Element): string {
+  const f = element.filter
+  if (!f) return ''
+  const parts: string[] = []
+  if (f.blur) parts.push(`blur(${f.blur}px)`)
+  if (f.brightness) parts.push(`brightness(${f.brightness}%)`)
+  if (f.contrast) parts.push(`contrast(${f.contrast}%)`)
+  if (f.grayscale) parts.push(`grayscale(${f.grayscale}%)`)
+  if (parts.length === 0) return ''
+  return `filter: ${parts.join(' ')};`
+}
+
+function backdropFilterCSS(element: Element): string {
+  const f = element.backdropFilter
+  if (!f) return ''
+  const parts: string[] = []
+  if (f.blur) parts.push(`blur(${f.blur}px)`)
+  if (f.brightness) parts.push(`brightness(${f.brightness}%)`)
+  if (f.contrast) parts.push(`contrast(${f.contrast}%)`)
+  if (f.grayscale) parts.push(`grayscale(${f.grayscale}%)`)
+  if (parts.length === 0) return ''
+  const value = parts.join(' ')
+  return `-webkit-backdrop-filter: ${value}; backdrop-filter: ${value};`
+}
+
+function transformCSS(element: Element, baseRotation: number): string {
+  const transforms: string[] = []
+  if (element.scale !== undefined && element.scale !== 1) {
+    transforms.push(`scale(${element.scale})`)
+  }
+  if (baseRotation !== 0) {
+    transforms.push(`rotate(${baseRotation}deg)`)
+  }
+  if (element.skewX !== undefined && element.skewX !== 0) {
+    transforms.push(`skewX(${element.skewX}deg)`)
+  }
+  if (element.skewY !== undefined && element.skewY !== 0) {
+    transforms.push(`skewY(${element.skewY}deg)`)
+  }
+  if (transforms.length === 0) return ''
+  return `transform: ${transforms.join(' ')};`
+}
+
+function blendModeCSS(element: Element): string {
+  if (element.blendMode && element.blendMode !== 'normal') {
+    return `mix-blend-mode: ${element.blendMode};`
+  }
+  return ''
+}
+
+function customCSS(element: Element): string {
+  return element.customCSS || ''
+}
+
+function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
+  let shadow = shadowCSS(element)
+  let filter = filterCSS(element)
+
+  // Path e Image com clip path: drop-shadow em vez de box-shadow para sombra seguir o contorno
+  const pathShadows = element.type === 'path' ? element.shadows?.filter((s) => s.color && s.blur && s.blur > 0 && !s.inset) ?? [] : []
+  const imgClipShadows = element.type === 'image' && (element as ImageElement).pathData
+    ? element.shadows?.filter((s) => s.color && s.blur && s.blur > 0 && !s.inset) ?? [] : []
+  const clipShadows = [...pathShadows, ...imgClipShadows]
+  if (clipShadows.length > 0) {
+    const drops = clipShadows.map((s) =>
+      `drop-shadow(${s.offsetX || 0}px ${s.offsetY || 0}px ${s.blur}px ${s.color})`
+    ).join(' ')
+    if (filter) {
+      filter = filter.replace(/;\s*$/, '') + ' ' + drops + ';'
+    } else {
+      filter = `filter: ${drops};`
+    }
+    shadow = ''
+  }
+
+  const backdrop = backdropFilterCSS(element)
+  const transform = transformCSS(element, element.rotation)
+  const blend = blendModeCSS(element)
+  const custom = customCSS(element)
+  const base = `
+    position: absolute;
+    left: ${element.x - offsetX}px;
+    top: ${element.y - offsetY}px;
+    width: ${element.width}px;
+    height: ${element.height}px;
+    ${transform || `transform: rotate(${element.rotation}deg);`}
+    opacity: ${element.opacity ?? 1};
+    z-index: ${element.zIndex};
+    ${shadow}
+    ${filter}
+    ${backdrop}
+    ${blend}
+    ${custom}
+  `.trim()
+
+  switch (element.type) {
+    case 'text': {
+      const t = element as TextElement
+      return `
+        ${base}
+        font-family: '${t.fontFamily ?? 'Inter'}', sans-serif;
+        font-size: ${t.fontSize ?? 16}px;
+        font-weight: ${t.fontWeight ?? 400};
+        font-style: ${t.fontStyle ?? 'normal'};
+        color: ${t.color ?? '#000000'};
+        text-align: ${t.textAlign ?? 'left'};
+        line-height: ${t.lineHeight ?? 1.2};
+        letter-spacing: ${t.letterSpacing ?? 0}px;
+        margin: 0;
+        overflow: hidden;
+      `.replace(/\n\s+/g, ' ')
+    }
+    case 'image': {
+      const img = element as ImageElement
+      return `
+        ${base}
+        border-radius: ${img.borderRadius ?? 0}px;
+        object-fit: cover;
+      `.replace(/\n\s+/g, ' ')
+    }
+    case 'shape': {
+      const s = element as ShapeElement
+      const radius = s.shapeType === 'circle' ? '50%' : `${s.borderRadius}px`
+      return `
+        ${base}
+        ${backgroundCSSProperty(s.backgroundColor)}
+        border-radius: ${radius};
+        border: ${s.borderWidth}px ${s.borderStyle} ${s.borderColor};
+      `.replace(/\n\s+/g, ' ')
+    }
+    case 'container': {
+      const c = element as ContainerElement
+      return `
+        ${base}
+        ${backgroundCSSProperty(c.backgroundColor)}
+        border-radius: ${c.borderRadius}px;
+        border: ${c.borderWidth}px ${c.borderStyle} ${c.borderColor};
+        padding: ${c.padding}px;
+        box-sizing: border-box;
+        ${c.overflowHidden ? 'overflow: hidden;' : ''}
+      `.replace(/\n\s+/g, ' ')
+    }
+    case 'button': {
+      const b = element as ButtonElement
+      return `
+        ${base}
+        font-family: '${b.fontFamily ?? 'Inter'}', sans-serif;
+        font-size: ${b.fontSize ?? 16}px;
+        font-weight: ${b.fontWeight ?? 400};
+        color: ${b.color ?? '#000000'};
+        ${backgroundCSSProperty(b.backgroundColor)}
+        border-radius: ${b.borderRadius}px;
+        border: ${b.borderWidth}px ${b.borderStyle} ${b.borderColor};
+        text-align: ${b.textAlign ?? 'center'};
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-sizing: border-box;
+      `.replace(/\n\s+/g, ' ')
+    }
+    case 'path': {
+      return base
+    }
+    default:
+      return base
+  }
+}
+
+function htmlContent(element: Element, allElements: Element[], offsetX = 0, offsetY = 0): string {
+  switch (element.type) {
+    case 'text': {
+      const t = element as TextElement
+      return `<p style="${cssStyle(element, offsetX, offsetY)}">${escapeHtml(t.content)}</p>`
+    }
+    case 'image': {
+      const img = element as ImageElement
+      const style = cssStyle(element, offsetX, offsetY)
+      if (img.pathData) {
+        const escapedPath = img.pathData.replace(/'/g, "\\'")
+        const clipStyle = `clip-path: path('${escapedPath}');-webkit-clip-path: path('${escapedPath}');width:100%;height:100%;`
+        return `<div style="${style}">\n  <div style="${clipStyle}">\n    <img src="${escapeHtml(img.src)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />\n  </div>\n</div>`
+      }
+      return `<img src="${escapeHtml(img.src)}" alt="" style="${style}" />`
+    }
+    case 'shape': {
+      return `<div style="${cssStyle(element, offsetX, offsetY)}"></div>`
+    }
+    case 'container': {
+      const c = element as ContainerElement
+      const childOffsetX = c.x + c.padding
+      const childOffsetY = c.y + c.padding
+      const childrenHtml = (c.children ?? [])
+        .map((childId) => allElements.find((el) => el.id === childId))
+        .filter(Boolean)
+        .map((child) => htmlContent(child!, allElements, childOffsetX, childOffsetY))
+        .join('\n')
+      return `<div style="${cssStyle(element, offsetX, offsetY)}">\n${childrenHtml}\n</div>`
+    }
+    case 'button': {
+      const b = element as ButtonElement
+      return `<button style="${cssStyle(element, offsetX, offsetY)}">${escapeHtml(b.content)}</button>`
+    }
+    case 'path': {
+      const p = element as PathElement
+      const svgWidth = element.width
+      const svgHeight = element.height
+      return `<div style="${cssStyle(element, offsetX, offsetY)}">
+  <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width:100%;height:100%;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
+    <path d="${escapeHtml(p.pathData)}" fill="${p.fillColor}" stroke="${p.strokeColor}" stroke-width="${p.strokeWidth}" />
+  </svg>
+</div>`
+    }
+    case 'group':
+      return ''
+    default:
+      return ''
+  }
+}
+
+function escapeHtml(text: string): string {
+  const map: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+  }
+  return text.replace(/[&<>"']/g, (m) => map[m])
+}
+
+export function generateHTML(project: Project, customFonts?: Array<{ name: string; url: string; format: string }>): string {
+  const sorted = [...project.elements].sort((a, b) => a.zIndex - b.zIndex)
+
+  const fonts = new Set<string>()
+  for (const el of sorted) {
+    if (el.type === 'text' || el.type === 'button') {
+      const fontFamily = el.type === 'text'
+        ? (el as TextElement).fontFamily
+        : (el as ButtonElement).fontFamily
+      if (fontFamily) fonts.add(fontFamily)
+    }
+  }
+
+  const fontLinks = [...fonts]
+    .map((f) => f.replace(/\s+/g, '+'))
+    .map((f) => `  <link href="https://fonts.googleapis.com/css2?family=${f}:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />`)
+    .join('\n')
+
+  let fontFaces = ''
+  if (customFonts && customFonts.length > 0) {
+    fontFaces = customFonts
+      .map(
+        (font) => `  @font-face {
+    font-family: '${font.name}';
+    src: url('${font.url}') format('${font.format}');
+    font-weight: normal;
+    font-style: normal;
+  }`
+      )
+      .join('\n')
+  }
+
+  const paletteColors = project.palette ? `
+    --color-primary: ${project.palette.primary};
+    --color-secondary: ${project.palette.secondary};
+    --color-accent: ${project.palette.accent};
+    --color-text: ${project.palette.text};
+    --color-background: ${project.palette.background};
+  ` : ''
+
+  const childIds = new Set(
+    sorted.flatMap((el) => {
+      if (el.type === 'group') return (el as GroupElement).children ?? []
+      if (el.type === 'container') return (el as any).children ?? []
+      return []
+    })
+  )
+
+  const bodyContent = sorted
+    .filter((el) => !childIds.has(el.id) && el.type !== 'group' && el.visible !== false)
+    .map((el) => `    ${htmlContent(el, sorted, 0, 0)}`)
+    .join('\n')
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(project.name)}</title>
+${fontLinks}
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      width: ${project.canvas.width}px;
+      height: ${project.canvas.height}px;
+      overflow: hidden;
+      position: relative;
+      background: #ffffff;
+      ${paletteColors}
+    }
+${fontFaces}
+  </style>
+</head>
+<body>
+${bodyContent}
+</body>
+</html>`
+}

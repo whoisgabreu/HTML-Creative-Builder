@@ -1,0 +1,657 @@
+{
+  "id": "proj_fotografia_moldura_organica",
+  "name": "Post Instagram — Fotografia em Moldura Orgânica",
+  "canvas": {
+    "width": 1080,
+    "height": 1350
+  },
+  "elements": [
+    {
+      "id": "container_clip",
+      "type": "container",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": 0,
+      "zIndex": 0,
+      "opacity": 1,
+      "visible": true,
+      "locked": true,
+      "children": [
+        "shape_background",
+        "shape_top_glow",
+        "shape_bottom_orb",
+        "path_photo_frame_shadow",
+        "path_photo_frame",
+        "shape_frame_outline",
+        "shape_brand_mark",
+        "txt_brand",
+        "txt_eyebrow",
+        "txt_title",
+        "txt_description",
+        "shape_divider",
+        "container_session_info",
+        "btn_cta",
+        "txt_footer",
+        "shape_accent_ring"
+      ],
+      "overflowHidden": true,
+      "backgroundColor": "transparent",
+      "borderRadius": 0,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "padding": 0
+    },
+    {
+      "id": "shape_background",
+      "type": "shape",
+      "shapeType": "rect",
+      "backgroundColor": "linear-gradient(155deg, #F3EEE7 0%, #E8DED1 48%, #D8C8B6 100%)",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": 0,
+      "zIndex": 1,
+      "opacity": 1,
+      "visible": true,
+      "locked": true,
+      "borderRadius": 0,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false
+    },
+    {
+      "id": "shape_top_glow",
+      "type": "shape",
+      "shapeType": "circle",
+      "backgroundColor": "#FFF9F0",
+      "x": -170,
+      "y": -150,
+      "width": 620,
+      "height": 620,
+      "rotation": 0,
+      "zIndex": 2,
+      "opacity": 0.58,
+      "visible": true,
+      "locked": true,
+      "borderRadius": 999,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false,
+      "filter": {
+        "blur": 18
+      }
+    },
+    {
+      "id": "shape_bottom_orb",
+      "type": "shape",
+      "shapeType": "circle",
+      "backgroundColor": "#B48A67",
+      "x": 790,
+      "y": 1110,
+      "width": 370,
+      "height": 370,
+      "rotation": 0,
+      "zIndex": 2,
+      "opacity": 0.24,
+      "visible": true,
+      "locked": true,
+      "borderRadius": 999,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false,
+      "filter": {
+        "blur": 8
+      }
+    },
+    {
+      "id": "path_photo_frame_shadow",
+      "type": "path",
+      "x": 406,
+      "y": 176,
+      "width": 590,
+      "height": 760,
+      "rotation": 4,
+      "zIndex": 3,
+      "opacity": 0.22,
+      "visible": true,
+      "locked": true,
+      "fillColor": "#3A2519",
+      "strokeColor": "transparent",
+      "strokeWidth": 0,
+      "pathData": "M 85 0 C 250 -20, 470 20, 560 135 C 635 235, 585 390, 590 540 C 595 675, 510 760, 335 760 C 165 760, 0 685, 0 525 C 0 360, 55 275, 10 145 C -20 58, 10 12, 85 0 Z",
+      "vertices": [
+        {
+          "x": 85,
+          "y": 0,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 10,
+            "y": 12
+          },
+          "handleOut": {
+            "x": 250,
+            "y": -20
+          }
+        },
+        {
+          "x": 560,
+          "y": 135,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 470,
+            "y": 20
+          },
+          "handleOut": {
+            "x": 635,
+            "y": 235
+          }
+        },
+        {
+          "x": 590,
+          "y": 540,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 585,
+            "y": 390
+          },
+          "handleOut": {
+            "x": 595,
+            "y": 675
+          }
+        },
+        {
+          "x": 335,
+          "y": 760,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 510,
+            "y": 760
+          },
+          "handleOut": {
+            "x": 165,
+            "y": 760
+          }
+        },
+        {
+          "x": 0,
+          "y": 525,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 0,
+            "y": 685
+          },
+          "handleOut": {
+            "x": 0,
+            "y": 360
+          }
+        },
+        {
+          "x": 10,
+          "y": 145,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 55,
+            "y": 275
+          },
+          "handleOut": {
+            "x": -20,
+            "y": 58
+          }
+        }
+      ],
+      "children": [],
+      "overflowHidden": false,
+      "shadowColor": "rgba(47,31,20,0.25)",
+      "shadowBlur": 30,
+      "shadowOffsetX": 8,
+      "shadowOffsetY": 18,
+      "shadowInset": false
+    },
+    {
+      "id": "path_photo_frame",
+      "type": "path",
+      "x": 376,
+      "y": 150,
+      "width": 590,
+      "height": 760,
+      "rotation": 4,
+      "zIndex": 5,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "fillColor": "#EEDFCB",
+      "strokeColor": "#A97953",
+      "strokeWidth": 5,
+      "pathData": "M 85 0 C 250 -20, 470 20, 560 135 C 635 235, 585 390, 590 540 C 595 675, 510 760, 335 760 C 165 760, 0 685, 0 525 C 0 360, 55 275, 10 145 C -20 58, 10 12, 85 0 Z",
+      "vertices": [
+        {
+          "x": 85,
+          "y": 0,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 10,
+            "y": 12
+          },
+          "handleOut": {
+            "x": 250,
+            "y": -20
+          }
+        },
+        {
+          "x": 560,
+          "y": 135,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 470,
+            "y": 20
+          },
+          "handleOut": {
+            "x": 635,
+            "y": 235
+          }
+        },
+        {
+          "x": 590,
+          "y": 540,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 585,
+            "y": 390
+          },
+          "handleOut": {
+            "x": 595,
+            "y": 675
+          }
+        },
+        {
+          "x": 335,
+          "y": 760,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 510,
+            "y": 760
+          },
+          "handleOut": {
+            "x": 165,
+            "y": 760
+          }
+        },
+        {
+          "x": 0,
+          "y": 525,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 0,
+            "y": 685
+          },
+          "handleOut": {
+            "x": 0,
+            "y": 360
+          }
+        },
+        {
+          "x": 10,
+          "y": 145,
+          "type": "asymmetric",
+          "handleIn": {
+            "x": 55,
+            "y": 275
+          },
+          "handleOut": {
+            "x": -20,
+            "y": 58
+          }
+        }
+      ],
+      "children": [
+        "img_portrait"
+      ],
+      "overflowHidden": true
+    },
+    {
+      "id": "img_portrait",
+      "type": "image",
+      "src": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=90",
+      "x": 376,
+      "y": 150,
+      "width": 590,
+      "height": 760,
+      "rotation": 4,
+      "zIndex": 6,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "borderRadius": 0,
+      "filter": {
+        "brightness": 94,
+        "contrast": 108,
+        "grayscale": 0.08
+      }
+    },
+    {
+      "id": "shape_frame_outline",
+      "type": "shape",
+      "shapeType": "rect",
+      "backgroundColor": "transparent",
+      "x": 408,
+      "y": 182,
+      "width": 525,
+      "height": 696,
+      "rotation": 4,
+      "zIndex": 7,
+      "opacity": 0.78,
+      "visible": true,
+      "locked": true,
+      "borderRadius": 42,
+      "borderWidth": 1,
+      "borderColor": "rgba(255,249,240,0.72)",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false
+    },
+    {
+      "id": "shape_brand_mark",
+      "type": "shape",
+      "shapeType": "circle",
+      "backgroundColor": "#5B3927",
+      "x": 76,
+      "y": 84,
+      "width": 58,
+      "height": 58,
+      "rotation": 0,
+      "zIndex": 8,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "borderRadius": 999,
+      "borderWidth": 1,
+      "borderColor": "rgba(255,255,255,0.45)",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false
+    },
+    {
+      "id": "txt_brand",
+      "type": "text",
+      "content": "L",
+      "x": 76,
+      "y": 91,
+      "width": 58,
+      "height": 40,
+      "rotation": 0,
+      "zIndex": 9,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Playfair Display",
+      "fontSize": 30,
+      "fontWeight": 700,
+      "fontStyle": "italic",
+      "color": "#FFF9F0",
+      "textAlign": "center",
+      "lineHeight": 1,
+      "letterSpacing": 0,
+      "wrap": "none"
+    },
+    {
+      "id": "txt_eyebrow",
+      "type": "text",
+      "content": "LUMIÈRE PORTRAITS",
+      "x": 156,
+      "y": 97,
+      "width": 330,
+      "height": 28,
+      "rotation": 0,
+      "zIndex": 9,
+      "opacity": 0.9,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Montserrat",
+      "fontSize": 15,
+      "fontWeight": 700,
+      "fontStyle": "normal",
+      "color": "#5B3927",
+      "textAlign": "left",
+      "lineHeight": 1,
+      "letterSpacing": 2.4,
+      "wrap": "none"
+    },
+    {
+      "id": "txt_title",
+      "type": "text",
+      "content": "SEU MELHOR\nÂNGULO.",
+      "x": 76,
+      "y": 970,
+      "width": 670,
+      "height": 176,
+      "rotation": 0,
+      "zIndex": 8,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Playfair Display",
+      "fontSize": 78,
+      "fontWeight": 700,
+      "fontStyle": "normal",
+      "color": "#3D281D",
+      "textAlign": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": -2.8,
+      "wrap": "word"
+    },
+    {
+      "id": "txt_description",
+      "type": "text",
+      "content": "Retratos com direção, luz e intenção para você se reconhecer em cada detalhe.",
+      "x": 76,
+      "y": 1172,
+      "width": 610,
+      "height": 64,
+      "rotation": 0,
+      "zIndex": 8,
+      "opacity": 0.82,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Inter",
+      "fontSize": 19,
+      "fontWeight": 400,
+      "fontStyle": "normal",
+      "color": "#5A4031",
+      "textAlign": "left",
+      "lineHeight": 1.38,
+      "letterSpacing": 0,
+      "wrap": "word"
+    },
+    {
+      "id": "shape_divider",
+      "type": "shape",
+      "shapeType": "rect",
+      "backgroundColor": "#A97953",
+      "x": 76,
+      "y": 1264,
+      "width": 128,
+      "height": 3,
+      "rotation": 0,
+      "zIndex": 8,
+      "opacity": 0.85,
+      "visible": true,
+      "locked": false,
+      "borderRadius": 2,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false
+    },
+    {
+      "id": "container_session_info",
+      "type": "container",
+      "x": 742,
+      "y": 972,
+      "width": 262,
+      "height": 158,
+      "rotation": 0,
+      "zIndex": 8,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "children": [
+        "txt_session_label",
+        "txt_session_value"
+      ],
+      "overflowHidden": true,
+      "backgroundColor": "rgba(255,249,240,0.48)",
+      "borderRadius": 20,
+      "borderWidth": 1,
+      "borderColor": "rgba(91,57,39,0.20)",
+      "borderStyle": "solid",
+      "padding": 0,
+      "backdropFilter": {
+        "blur": 12
+      },
+      "shadowColor": "rgba(91,57,39,0.12)",
+      "shadowBlur": 18,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 8,
+      "shadowInset": false
+    },
+    {
+      "id": "txt_session_label",
+      "type": "text",
+      "content": "ENSAIOS",
+      "x": 772,
+      "y": 1004,
+      "width": 190,
+      "height": 20,
+      "rotation": 0,
+      "zIndex": 9,
+      "opacity": 0.72,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Montserrat",
+      "fontSize": 12,
+      "fontWeight": 700,
+      "fontStyle": "normal",
+      "color": "#7B523A",
+      "textAlign": "left",
+      "lineHeight": 1,
+      "letterSpacing": 2,
+      "wrap": "none"
+    },
+    {
+      "id": "txt_session_value",
+      "type": "text",
+      "content": "EDITORIAL\n& PERSONAL",
+      "x": 772,
+      "y": 1038,
+      "width": 190,
+      "height": 60,
+      "rotation": 0,
+      "zIndex": 9,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Montserrat",
+      "fontSize": 17,
+      "fontWeight": 700,
+      "fontStyle": "normal",
+      "color": "#3D281D",
+      "textAlign": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0.3,
+      "wrap": "word"
+    },
+    {
+      "id": "btn_cta",
+      "type": "button",
+      "content": "AGENDAR ENSAIO",
+      "x": 742,
+      "y": 1162,
+      "width": 262,
+      "height": 58,
+      "rotation": 0,
+      "zIndex": 9,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Montserrat",
+      "fontSize": 13,
+      "fontWeight": 700,
+      "color": "#FFF9F0",
+      "backgroundColor": "#5B3927",
+      "borderRadius": 29,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "textAlign": "center",
+      "shadowColor": "rgba(61,40,29,0.22)",
+      "shadowBlur": 16,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 7,
+      "shadowInset": false
+    },
+    {
+      "id": "txt_footer",
+      "type": "text",
+      "content": "@LUMIERE.PORTRAITS",
+      "x": 76,
+      "y": 1296,
+      "width": 360,
+      "height": 24,
+      "rotation": 0,
+      "zIndex": 8,
+      "opacity": 0.62,
+      "visible": true,
+      "locked": false,
+      "fontFamily": "Montserrat",
+      "fontSize": 12,
+      "fontWeight": 600,
+      "fontStyle": "normal",
+      "color": "#5A4031",
+      "textAlign": "left",
+      "lineHeight": 1,
+      "letterSpacing": 1.8,
+      "wrap": "none"
+    },
+    {
+      "id": "shape_accent_ring",
+      "type": "shape",
+      "shapeType": "circle",
+      "backgroundColor": "transparent",
+      "x": 874,
+      "y": 1226,
+      "width": 180,
+      "height": 180,
+      "rotation": 0,
+      "zIndex": 3,
+      "opacity": 0.58,
+      "visible": true,
+      "locked": true,
+      "borderRadius": 999,
+      "borderWidth": 2,
+      "borderColor": "#A97953",
+      "borderStyle": "solid",
+      "children": [],
+      "overflowHidden": false
+    }
+  ],
+  "palette": {
+    "id": "fotografia_moldura_organica",
+    "name": "Fotografia Premium Orgânica",
+    "primary": "#3D281D",
+    "secondary": "#5B3927",
+    "accent": "#A97953",
+    "text": "#FFF9F0",
+    "background": "#F3EEE7"
+  }
+}

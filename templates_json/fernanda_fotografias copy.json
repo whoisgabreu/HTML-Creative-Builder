@@ -1,0 +1,246 @@
+{
+  "id": "fernanda_photography_modern",
+  "name": "Fernanda Fotografias Premium",
+  "canvas": {
+    "width": 1080,
+    "height": 1350
+  },
+  "palette": {
+    "primary": "#F7D6DB",
+    "secondary": "#E8A6A5",
+    "accent": "#D88D97",
+    "background": "#F6CDD4",
+    "text": "#111111"
+  },
+  "note": "Template base. Expand with additional elements as needed.",
+  "elements": [
+    {
+      "id": "bg",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1080,
+      "h": 1350,
+      "fill": "linear-gradient(#F8D8DD,#ECB5BC)"
+    },
+    {
+      "id": "blob_1",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 73,
+      "y": 97
+    },
+    {
+      "id": "blob_2",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 146,
+      "y": 194
+    },
+    {
+      "id": "blob_3",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 219,
+      "y": 291
+    },
+    {
+      "id": "blob_4",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 292,
+      "y": 388
+    },
+    {
+      "id": "blob_5",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 365,
+      "y": 485
+    },
+    {
+      "id": "blob_6",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 438,
+      "y": 582
+    },
+    {
+      "id": "blob_7",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 511,
+      "y": 679
+    },
+    {
+      "id": "blob_8",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 584,
+      "y": 776
+    },
+    {
+      "id": "blob_9",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 657,
+      "y": 873
+    },
+    {
+      "id": "blob_10",
+      "type": "path",
+      "fill": "#FFFFFF22",
+      "pathData": "M0 50 C50 0 150 0 200 50 C240 90 240 170 180 200 C100 230 0 180 0 50 Z",
+      "x": 730,
+      "y": 970
+    },
+    {
+      "id": "photo_main",
+      "type": "image",
+      "src": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=80",
+      "clipPath": {
+        "type": "path",
+        "pathData": "M100 40 C220 -20 520 -20 640 40 C720 90 720 220 720 360 L720 600 C720 730 610 760 360 760 C110 760 0 670 0 480 L0 180 C0 100 30 60 100 40 Z"
+      }
+    },
+    {
+      "id": "photo_secondary",
+      "type": "image",
+      "src": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80",
+      "clipPath": {
+        "type": "path",
+        "pathData": "M120 0A120 120 0 1 1 119.9 0"
+      }
+    },
+    {
+      "id": "brand",
+      "type": "text"
+    },
+    {
+      "id": "headline",
+      "type": "text"
+    },
+    {
+      "id": "description",
+      "type": "text"
+    },
+    {
+      "id": "button",
+      "type": "button"
+    },
+    {
+      "id": "decor_17",
+      "type": "shape",
+      "shape": "circle",
+      "x": 289,
+      "y": 527,
+      "r": 20
+    },
+    {
+      "id": "decor_18",
+      "type": "shape",
+      "shape": "circle",
+      "x": 306,
+      "y": 558,
+      "r": 20
+    },
+    {
+      "id": "decor_19",
+      "type": "shape",
+      "shape": "circle",
+      "x": 323,
+      "y": 589,
+      "r": 20
+    },
+    {
+      "id": "decor_20",
+      "type": "shape",
+      "shape": "circle",
+      "x": 340,
+      "y": 620,
+      "r": 20
+    },
+    {
+      "id": "decor_21",
+      "type": "shape",
+      "shape": "circle",
+      "x": 357,
+      "y": 651,
+      "r": 20
+    },
+    {
+      "id": "decor_22",
+      "type": "shape",
+      "shape": "circle",
+      "x": 374,
+      "y": 682,
+      "r": 20
+    },
+    {
+      "id": "decor_23",
+      "type": "shape",
+      "shape": "circle",
+      "x": 391,
+      "y": 713,
+      "r": 20
+    },
+    {
+      "id": "decor_24",
+      "type": "shape",
+      "shape": "circle",
+      "x": 408,
+      "y": 744,
+      "r": 20
+    },
+    {
+      "id": "decor_25",
+      "type": "shape",
+      "shape": "circle",
+      "x": 425,
+      "y": 775,
+      "r": 20
+    },
+    {
+      "id": "decor_26",
+      "type": "shape",
+      "shape": "circle",
+      "x": 442,
+      "y": 806,
+      "r": 20
+    },
+    {
+      "id": "decor_27",
+      "type": "shape",
+      "shape": "circle",
+      "x": 459,
+      "y": 837,
+      "r": 20
+    },
+    {
+      "id": "decor_28",
+      "type": "shape",
+      "shape": "circle",
+      "x": 476,
+      "y": 868,
+      "r": 20
+    },
+    {
+      "id": "decor_29",
+      "type": "shape",
+      "shape": "circle",
+      "x": 493,
+      "y": 899,
+      "r": 20
+    }
+  ]
+}

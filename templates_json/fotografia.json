@@ -1,0 +1,623 @@
+{
+    "id": "instagram_estudio_fotografia_premium",
+    "name": "Post Instagram — Estúdio de Fotografia Premium",
+    "canvas": {
+        "width": 1080,
+        "height": 1080
+    },
+    "elements": [
+        {
+            "id": "background",
+            "type": "shape",
+            "shapeType": "rect",
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1080,
+            "backgroundColor": "#111111",
+            "zIndex": 0
+        },
+        {
+            "id": "background_light_glow",
+            "type": "shape",
+            "shapeType": "ellipse",
+            "x": 620,
+            "y": -210,
+            "width": 680,
+            "height": 680,
+            "backgroundColor": "#C9A66B",
+            "opacity": 0.16,
+            "borderRadius": 340,
+            "zIndex": 1
+        },
+        {
+            "id": "background_grain",
+            "type": "shape",
+            "shapeType": "rect",
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1080,
+            "backgroundColor": "radial-gradient(circle at 2px 2px, rgba(255,255,255,0.15) 1px, transparent 1px)",
+            "opacity": 0.14,
+            "zIndex": 2
+        },
+        {
+            "id": "gold_arc_outer",
+            "type": "path",
+            "x": 570,
+            "y": 54,
+            "width": 450,
+            "height": 700,
+            "fillColor": "transparent",
+            "strokeColor": "#C9A66B",
+            "strokeWidth": 2,
+            "opacity": 0.75,
+            "zIndex": 3,
+            "pathData": "M 410 670 C 485 510, 484 198, 284 62 C 166 -18, 35 32, 15 171",
+            "vertices": [
+                {
+                    "x": 410,
+                    "y": 670,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 485,
+                        "y": 510
+                    }
+                },
+                {
+                    "x": 284,
+                    "y": 62,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 484,
+                        "y": 198
+                    },
+                    "handleOut": {
+                        "x": 166,
+                        "y": -18
+                    }
+                },
+                {
+                    "x": 15,
+                    "y": 171,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 35,
+                        "y": 32
+                    }
+                }
+            ]
+        },
+        {
+            "id": "gold_arc_inner",
+            "type": "path",
+            "x": 660,
+            "y": 115,
+            "width": 300,
+            "height": 550,
+            "fillColor": "transparent",
+            "strokeColor": "#C9A66B",
+            "strokeWidth": 1,
+            "opacity": 0.5,
+            "zIndex": 3,
+            "pathData": "M 275 525 C 333 364, 294 153, 155 43 C 82 -14, 22 21, 8 112",
+            "vertices": [
+                {
+                    "x": 275,
+                    "y": 525,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 333,
+                        "y": 364
+                    }
+                },
+                {
+                    "x": 155,
+                    "y": 43,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 294,
+                        "y": 153
+                    },
+                    "handleOut": {
+                        "x": 82,
+                        "y": -14
+                    }
+                },
+                {
+                    "x": 8,
+                    "y": 112,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 22,
+                        "y": 21
+                    }
+                }
+            ]
+        },
+        {
+            "id": "image_frame_shadow",
+            "type": "path",
+            "x": 472,
+            "y": 146,
+            "width": 510,
+            "height": 660,
+            "fillColor": "#C9A66B",
+            "strokeColor": "transparent",
+            "strokeWidth": 0,
+            "opacity": 0.45,
+            "zIndex": 4,
+            "pathData": "M 0 660 L 0 168 C 0 57, 95 0, 255 0 C 415 0, 510 57, 510 168 L 510 660 Z",
+            "vertices": [
+                {
+                    "x": 0,
+                    "y": 660,
+                    "type": "corner"
+                },
+                {
+                    "x": 0,
+                    "y": 168,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 0,
+                        "y": 57
+                    }
+                },
+                {
+                    "x": 255,
+                    "y": 0,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 95,
+                        "y": 0
+                    },
+                    "handleOut": {
+                        "x": 415,
+                        "y": 0
+                    }
+                },
+                {
+                    "x": 510,
+                    "y": 168,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 510,
+                        "y": 57
+                    }
+                },
+                {
+                    "x": 510,
+                    "y": 660,
+                    "type": "corner"
+                }
+            ]
+        },
+        {
+            "id": "image_arch_mask",
+            "type": "path",
+            "x": 492,
+            "y": 164,
+            "width": 470,
+            "height": 622,
+            "fillColor": "#231F1B",
+            "strokeColor": "#E4C78E",
+            "strokeWidth": 2,
+            "zIndex": 5,
+            "pathData": "M 0 622 L 0 154 C 0 53, 88 0, 235 0 C 382 0, 470 53, 470 154 L 470 622 Z",
+            "vertices": [
+                {
+                    "x": 0,
+                    "y": 622,
+                    "type": "corner"
+                },
+                {
+                    "x": 0,
+                    "y": 154,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 0,
+                        "y": 53
+                    }
+                },
+                {
+                    "x": 235,
+                    "y": 0,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 88,
+                        "y": 0
+                    },
+                    "handleOut": {
+                        "x": 382,
+                        "y": 0
+                    }
+                },
+                {
+                    "x": 470,
+                    "y": 154,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 470,
+                        "y": 53
+                    }
+                },
+                {
+                    "x": 470,
+                    "y": 622,
+                    "type": "corner"
+                }
+            ]
+        },
+        {
+            "id": "portrait_image",
+            "type": "image",
+            "src": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b",
+            "x": 506,
+            "y": 179,
+            "width": 442,
+            "height": 592,
+            "objectFit": "cover",
+            "objectPosition": "center",
+            "zIndex": 6
+        },
+        {
+            "id": "portrait_overlay",
+            "type": "shape",
+            "shapeType": "rect",
+            "x": 506,
+            "y": 179,
+            "width": 442,
+            "height": 592,
+            "backgroundColor": "linear-gradient(180deg, rgba(17,17,17,0.02) 20%, rgba(17,17,17,0.6) 100%)",
+            "zIndex": 7
+        },
+        {
+            "id": "brand_mark_outer",
+            "type": "shape",
+            "shapeType": "ellipse",
+            "x": 68,
+            "y": 62,
+            "width": 58,
+            "height": 58,
+            "backgroundColor": "transparent",
+            "borderRadius": 29,
+            "borderWidth": 2,
+            "borderColor": "#C9A66B",
+            "zIndex": 10
+        },
+        {
+            "id": "brand_mark_inner",
+            "type": "shape",
+            "shapeType": "ellipse",
+            "x": 83,
+            "y": 77,
+            "width": 28,
+            "height": 28,
+            "backgroundColor": "#C9A66B",
+            "borderRadius": 14,
+            "zIndex": 11
+        },
+        {
+            "id": "brand_name",
+            "type": "text",
+            "content": "LUMIÈRE",
+            "x": 148,
+            "y": 67,
+            "width": 300,
+            "height": 36,
+            "fontFamily": "Playfair Display",
+            "fontSize": 31,
+            "fontWeight": 700,
+            "color": "#F7F1E7",
+            "letterSpacing": 1.4,
+            "zIndex": 10
+        },
+        {
+            "id": "brand_subtitle",
+            "type": "text",
+            "content": "FOTOGRAFIA & DIREÇÃO CRIATIVA",
+            "x": 151,
+            "y": 108,
+            "width": 320,
+            "height": 18,
+            "fontFamily": "Inter",
+            "fontSize": 10,
+            "fontWeight": 800,
+            "color": "#C9A66B",
+            "letterSpacing": 2.2,
+            "zIndex": 10
+        },
+        {
+            "id": "top_right_label",
+            "type": "text",
+            "content": "ESTÚDIO CRIATIVO\nBELO HORIZONTE — MG",
+            "x": 730,
+            "y": 70,
+            "width": 280,
+            "height": 40,
+            "fontFamily": "Inter",
+            "fontSize": 11,
+            "fontWeight": 700,
+            "color": "#D8CCBA",
+            "textAlign": "right",
+            "lineHeight": 1.5,
+            "letterSpacing": 1.1,
+            "zIndex": 10
+        },
+        {
+            "id": "headline_small",
+            "type": "text",
+            "content": "RETRATOS QUE",
+            "x": 68,
+            "y": 226,
+            "width": 410,
+            "height": 28,
+            "fontFamily": "Inter",
+            "fontSize": 15,
+            "fontWeight": 900,
+            "color": "#C9A66B",
+            "letterSpacing": 3.2,
+            "zIndex": 10
+        },
+        {
+            "id": "headline_main",
+            "type": "text",
+            "content": "CONTAM\nQUEM VOCÊ\nÉ.",
+            "x": 63,
+            "y": 267,
+            "width": 480,
+            "height": 250,
+            "fontFamily": "Playfair Display",
+            "fontSize": 73,
+            "fontWeight": 700,
+            "color": "#F7F1E7",
+            "lineHeight": 0.9,
+            "letterSpacing": -1.2,
+            "zIndex": 10
+        },
+        {
+            "id": "headline_gold_line",
+            "type": "path",
+            "x": 70,
+            "y": 537,
+            "width": 300,
+            "height": 36,
+            "fillColor": "transparent",
+            "strokeColor": "#C9A66B",
+            "strokeWidth": 3,
+            "zIndex": 10,
+            "pathData": "M 0 25 C 72 2, 177 2, 300 18",
+            "vertices": [
+                {
+                    "x": 0,
+                    "y": 25,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 72,
+                        "y": 2
+                    }
+                },
+                {
+                    "x": 300,
+                    "y": 18,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 177,
+                        "y": 2
+                    }
+                }
+            ]
+        },
+        {
+            "id": "description",
+            "type": "text",
+            "content": "Sessões autorais para marcas, profissionais\ne histórias que merecem ser vistas.",
+            "x": 70,
+            "y": 600,
+            "width": 365,
+            "height": 58,
+            "fontFamily": "Inter",
+            "fontSize": 16,
+            "fontWeight": 500,
+            "color": "#D8CCBA",
+            "lineHeight": 1.5,
+            "zIndex": 10
+        },
+        {
+            "id": "service_card",
+            "type": "path",
+            "x": 67,
+            "y": 713,
+            "width": 370,
+            "height": 150,
+            "fillColor": "#C9A66B",
+            "strokeColor": "#F7F1E7",
+            "strokeWidth": 1,
+            "zIndex": 10,
+            "pathData": "M 0 22 C 80 2, 247 0, 370 24 L 370 150 L 0 150 Z",
+            "vertices": [
+                {
+                    "x": 0,
+                    "y": 22,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 80,
+                        "y": 2
+                    }
+                },
+                {
+                    "x": 370,
+                    "y": 24,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 247,
+                        "y": 0
+                    }
+                },
+                {
+                    "x": 370,
+                    "y": 150,
+                    "type": "corner"
+                },
+                {
+                    "x": 0,
+                    "y": 150,
+                    "type": "corner"
+                }
+            ]
+        },
+        {
+            "id": "service_card_number",
+            "type": "text",
+            "content": "01",
+            "x": 95,
+            "y": 752,
+            "width": 45,
+            "height": 34,
+            "fontFamily": "Playfair Display",
+            "fontSize": 28,
+            "fontWeight": 700,
+            "color": "#1A1714",
+            "zIndex": 11
+        },
+        {
+            "id": "service_card_title",
+            "type": "text",
+            "content": "RETRATOS\nEDITORIAIS",
+            "x": 165,
+            "y": 740,
+            "width": 180,
+            "height": 58,
+            "fontFamily": "Inter",
+            "fontSize": 17,
+            "fontWeight": 900,
+            "color": "#1A1714",
+            "lineHeight": 1.15,
+            "letterSpacing": 1,
+            "zIndex": 11
+        },
+        {
+            "id": "service_card_text",
+            "type": "text",
+            "content": "Imagem com intenção,\nbeleza e personalidade.",
+            "x": 165,
+            "y": 812,
+            "width": 180,
+            "height": 34,
+            "fontFamily": "Inter",
+            "fontSize": 12,
+            "fontWeight": 600,
+            "color": "#3A2B1C",
+            "lineHeight": 1.35,
+            "zIndex": 11
+        },
+        {
+            "id": "cta_button",
+            "type": "shape",
+            "shapeType": "rect",
+            "x": 552,
+            "y": 830,
+            "width": 395,
+            "height": 76,
+            "backgroundColor": "#F7F1E7",
+            "borderRadius": 38,
+            "zIndex": 10
+        },
+        {
+            "id": "cta_button_text",
+            "type": "text",
+            "content": "AGENDE SUA SESSÃO  →",
+            "x": 552,
+            "y": 856,
+            "width": 395,
+            "height": 22,
+            "fontFamily": "Inter",
+            "fontSize": 14,
+            "fontWeight": 900,
+            "color": "#1A1714",
+            "textAlign": "center",
+            "letterSpacing": 1.3,
+            "zIndex": 11
+        },
+        {
+            "id": "bottom_panel",
+            "type": "path",
+            "x": 0,
+            "y": 946,
+            "width": 1080,
+            "height": 134,
+            "fillColor": "#C9A66B",
+            "strokeColor": "transparent",
+            "strokeWidth": 0,
+            "zIndex": 8,
+            "pathData": "M 0 28 C 213 0, 399 58, 601 28 C 786 0, 917 5, 1080 35 L 1080 134 L 0 134 Z",
+            "vertices": [
+                {
+                    "x": 0,
+                    "y": 28,
+                    "type": "mirrored",
+                    "handleOut": {
+                        "x": 213,
+                        "y": 0
+                    }
+                },
+                {
+                    "x": 601,
+                    "y": 28,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 399,
+                        "y": 58
+                    },
+                    "handleOut": {
+                        "x": 786,
+                        "y": 0
+                    }
+                },
+                {
+                    "x": 1080,
+                    "y": 35,
+                    "type": "mirrored",
+                    "handleIn": {
+                        "x": 917,
+                        "y": 5
+                    }
+                },
+                {
+                    "x": 1080,
+                    "y": 134,
+                    "type": "corner"
+                },
+                {
+                    "x": 0,
+                    "y": 134,
+                    "type": "corner"
+                }
+            ]
+        },
+        {
+            "id": "footer_text",
+            "type": "text",
+            "content": "@LUMIERESTUDIO  •  LUMIERESTUDIO.COM  •  FOTOGRAFIA COM PROPÓSITO",
+            "x": 65,
+            "y": 1016,
+            "width": 950,
+            "height": 18,
+            "fontFamily": "Inter",
+            "fontSize": 11,
+            "fontWeight": 900,
+            "color": "#1A1714",
+            "textAlign": "center",
+            "letterSpacing": 1.2,
+            "zIndex": 10
+        }
+    ],
+    "palette": {
+        "primary": "#111111",
+        "secondary": "#C9A66B",
+        "surface": "#F7F1E7",
+        "text": "#F7F1E7",
+        "muted": "#D8CCBA"
+    }
+}
