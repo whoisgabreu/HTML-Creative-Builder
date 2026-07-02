@@ -1,26 +1,45 @@
 import sys
 import os
+import json
+import asyncio
+import logging
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-from fastapi import FastAPI
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse, HTMLResponse, Response, RedirectResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from starlette.datastructures import URL
+
 from api.routes import router as projects_router
 from api.upload import router as upload_router
 from api.templates import router as templates_router
 from api.components import router as components_router
+from exporters.html_exporter import generate_html
+from services.rag_service import get_rag_service
+from services.screenshot_service import get_screenshot_service
+from services.auth_service import get_auth_service
+from mcp.server import mcp_server
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="HTML Creative Builder API",
-    description="API para criação e exportação de criativos HTML",
-    version="2.0.0",
+    description="API para criação e exportação de criativos HTML + MCP Server",
+    version="2.1.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:4173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -36,6 +55,394 @@ os.makedirs(uploads_dir, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
 
+# === Conversion Endpoints ===
+
+class ProjectJSON(BaseModel):
+    project_json: str
+
+
+class HTMLInput(BaseModel):
+    html: str
+    width: int = 1080
+    height: int = 1080
+
+
+@app.post("/api/convert/to-html")
+def convert_to_html(body: ProjectJSON):
+    project = json.loads(body.project_json)
+    html = generate_html(project)
+    return HTMLResponse(html)
+
+
+@app.post("/api/convert/html-to-png")
+async def convert_html_to_png(body: HTMLInput):
+    await _lazy_init_screenshot()
+    ss = get_screenshot_service()
+    png_bytes = await ss.html_to_png(body.html, body.width, body.height)
+    if png_bytes is None:
+        return Response("Screenshot service not available", status_code=503)
+    return Response(content=png_bytes, media_type="image/png")
+
+
+@app.post("/api/convert/to-png")
+async def convert_to_png(body: ProjectJSON):
+    project = json.loads(body.project_json)
+    html = generate_html(project)
+    canvas = project.get("canvas", {"width": 1080, "height": 1080})
+    await _lazy_init_screenshot()
+    ss = get_screenshot_service()
+    png_bytes = await ss.html_to_png(html, canvas["width"], canvas["height"])
+    if png_bytes is None:
+        return Response("Screenshot service not available", status_code=503)
+    return Response(content=png_bytes, media_type="image/png")
+
+
+# === RAG Endpoints ===
+
+class RAGQuery(BaseModel):
+    query: str
+    top_k: int = 5
+
+
+@app.post("/api/rag/query")
+async def rag_query(body: RAGQuery):
+    await _lazy_init_rag()
+    rag = get_rag_service()
+    results = rag.query(body.query, body.top_k)
+    return {"results": results}
+
+
+@app.get("/api/rag/info")
+async def rag_info():
+    await _lazy_init_rag()
+    rag = get_rag_service()
+    try:
+        count = rag.collection.count() if rag.collection else 0
+    except Exception:
+        count = 0
+    return {
+        "ready": rag.ready,
+        "chunks": count,
+    }
+
+
+# === OAuth 2.1 Endpoints ===
+
+def _get_origin(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-Host")
+    proto = request.headers.get("X-Forwarded-Proto", "http")
+    host = forwarded or request.headers.get("Host", "localhost:8000")
+    return f"{proto}://{host.split(',')[0].strip()}"
+
+
+@app.get("/.well-known/oauth-authorization-server")
+async def oauth_auth_server_metadata(request: Request):
+    origin = _get_origin(request)
+    auth = get_auth_service()
+    auth.set_origin(origin)
+    return auth.get_authorization_server_metadata()
+
+
+@app.get("/.well-known/oauth-protected-resource")
+async def oauth_protected_resource(request: Request):
+    origin = _get_origin(request)
+    auth = get_auth_service()
+    auth.set_origin(origin)
+    return auth.get_protected_resource_metadata()
+
+
+@app.get("/.well-known/oauth-protected-resource/mcp")
+async def oauth_protected_resource_mcp(request: Request):
+    return await oauth_protected_resource(request)
+
+
+@app.post("/register")
+async def oauth_register(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    redirect_uris = body.get("redirect_uris", [])
+    auth = get_auth_service()
+    return JSONResponse(content=auth.register_client(redirect_uris), status_code=201)
+
+
+@app.get("/auth")
+async def oauth_authorize(
+    request: Request,
+    client_id: str = "",
+    redirect_uri: str = "",
+    response_type: str = "",
+    code_challenge: str = "",
+    code_challenge_method: str = "",
+    state: str = "",
+):
+    auth = get_auth_service()
+
+    state_value = state if state else secrets.token_urlsafe(16)
+
+    code = auth.create_authorization_code(
+        client_id=client_id,
+        redirect_uri=redirect_uri,
+        code_challenge=code_challenge,
+        code_challenge_method=code_challenge_method or "S256",
+        state=state_value,
+    )
+
+    if code is None:
+        return Response("Invalid authorization request", status_code=400)
+
+    parsed = urllib.parse.urlparse(redirect_uri)
+    query = urllib.parse.parse_qs(parsed.query)
+    query["code"] = [code]
+    query["state"] = [state_value]
+    new_query = urllib.parse.urlencode(query, doseq=True)
+    redirect_to = urllib.parse.urlunparse(parsed._replace(query=new_query))
+
+    html = f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Autorizar MCP Server</title>
+  <style>
+    body {{ font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #f5f5f5; }}
+    .card {{ background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 2px 20px rgba(0,0,0,0.1); text-align: center; max-width: 400px; }}
+    h1 {{ font-size: 1.5rem; margin: 0 0 0.5rem; }}
+    p {{ color: #666; margin: 0.5rem 0 1.5rem; }}
+    .btn {{ display: inline-block; background: #3b82f6; color: white; padding: 0.75rem 2rem; border-radius: 8px; font-size: 1rem; cursor: pointer; text-decoration: none; }}
+    .btn:hover {{ background: #2563eb; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Conectar ao HTML Creative Builder</h1>
+    <p>Um cliente MCP está solicitando acesso ao servidor.</p>
+    <a class="btn" href="{redirect_to}">Autorizar Acesso</a>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(html)
+
+
+@app.post("/token")
+async def oauth_token(request: Request):
+    try:
+        body = await request.form()
+    except Exception:
+        try:
+            body_data = await request.json()
+            body = type("Form", (), {"get": lambda self, k, default=None: body_data.get(k, default)})()
+        except Exception:
+            return Response("Invalid request", status_code=400)
+
+    grant_type = body.get("grant_type", "authorization_code")
+    auth = get_auth_service()
+
+    if grant_type == "authorization_code":
+        code = body.get("code")
+        code_verifier = body.get("code_verifier")
+        client_id = body.get("client_id")
+        redirect_uri = body.get("redirect_uri")
+
+        if not all([code, code_verifier, client_id, redirect_uri]):
+            return Response("Missing parameters", status_code=400)
+
+        result = auth.exchange_code(
+            code=code,
+            code_verifier=code_verifier,
+            client_id=client_id,
+            redirect_uri=redirect_uri,
+        )
+        if result is None:
+            return Response("Invalid grant", status_code=400)
+        return result
+
+    elif grant_type == "client_credentials":
+        client_id = body.get("client_id", "")
+        result = auth.grant_client_credentials(client_id)
+        if result is None:
+            return Response("Invalid client", status_code=400)
+        return result
+
+    elif grant_type == "refresh_token":
+        refresh_token = body.get("refresh_token")
+        if not refresh_token:
+            return Response("Missing refresh_token", status_code=400)
+        result = auth.refresh_access_token(refresh_token)
+        if result is None:
+            return Response("Invalid refresh_token", status_code=400)
+        return result
+
+    return Response("Unsupported grant_type", status_code=400)
+
+
+@app.post("/revoke")
+async def oauth_revoke(request: Request):
+    return Response(status_code=200)
+
+
+# === MCP Endpoints ===
+
+def _validate_auth(request: Request) -> bool:
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return False
+    token = auth_header[len("Bearer "):]
+    return get_auth_service().validate_token(token)
+
+
+def _unauthorized(request: Request) -> Response:
+    origin = _get_origin(request)
+    return Response(
+        status_code=401,
+        headers={
+            "WWW-Authenticate": f'Bearer error="invalid_token", resource_metadata="{origin}/.well-known/oauth-protected-resource", auth-server="{origin}"'
+        },
+    )
+
+
+@app.get("/mcp")
+async def mcp_sse(request: Request):
+    if not _validate_auth(request):
+        return _unauthorized(request)
+
+    return StreamingResponse(
+        mcp_server.handle_sse(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.post("/mcp")
+async def mcp_streamable_http(request: Request):
+    if not _validate_auth(request):
+        return _unauthorized(request)
+
+    body = await request.json()
+    session_id = request.headers.get("Mcp-Session-Id", "")
+    if not session_id:
+        session_id = os.urandom(8).hex()
+
+    headers = {"Mcp-Session-Id": session_id}
+
+    def _respond(content=None, status=200):
+        if content:
+            return Response(content=content, media_type="application/json", headers=headers, status_code=status)
+        return Response(status_code=status, headers=headers)
+
+    if isinstance(body, list):
+        results = []
+        for msg in body:
+            resp = await mcp_server.handle_message(session_id, json.dumps(msg).encode())
+            if resp:
+                results.append(json.loads(resp))
+        return _respond(json.dumps(results))
+
+    resp = await mcp_server.handle_message(session_id, json.dumps(body).encode())
+    if resp:
+        return _respond(resp)
+    return _respond(status=202)
+
+
+@app.post("/mcp/message/{session_id}")
+async def mcp_message(session_id: str, request: Request):
+    if not _validate_auth(request):
+        return _unauthorized(request)
+
+    body = await request.body()
+    resp = await mcp_server.handle_message(session_id, body)
+    if resp:
+        return Response(content=resp, media_type="application/json")
+    return Response(status_code=202)
+
+
 @app.get("/")
 def root():
-    return {"message": "HTML Creative Builder API"}
+    return {
+        "message": "HTML Creative Builder API",
+        "version": "2.1.0",
+        "mcp": "Connect SSE at /mcp (OAuth 2.1 + PKCE required)",
+        "rag": "Query at /api/rag/query",
+        "convert": "JSON→HTML at /api/convert/to-html, JSON→PNG at /api/convert/to-png",
+    }
+
+
+# === Lifespan ===
+
+async def _lazy_init_rag():
+    rag = get_rag_service()
+    if not rag.ready:
+        logger.info("Lazy-initializing RAG service...")
+        try:
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(None, rag.initialize)
+            logger.info("RAG service initialized")
+        except Exception as e:
+            logger.warning(f"RAG initialization failed: {e}")
+
+
+async def _lazy_init_screenshot():
+    ss = get_screenshot_service()
+    if not ss.ready:
+        logger.info("Lazy-initializing Screenshot service...")
+        try:
+            await ss.initialize()
+            logger.info("Screenshot service initialized")
+        except Exception as e:
+            logger.warning(f"Screenshot initialization failed: {e}")
+
+
+# === Static Auth (env var) ===
+
+@app.on_event("startup")
+async def startup():
+    auth = get_auth_service()
+    token = os.getenv("MCP_ACCESS_TOKEN", "")
+    client_id = os.getenv("OAUTH_CLIENT_ID", "")
+
+    if token:
+        cid = client_id or "static"
+        auth.add_static_token(token, cid)
+        logger.info("Static MCP_ACCESS_TOKEN registered (bypass OAuth)")
+
+    if client_id:
+        auth.clients.setdefault(client_id, {
+            "client_secret": None,
+            "redirect_uris": ["https://claude.ai/callback"],
+            "created_at": int(time.time()),
+        })
+        logger.info("Static OAUTH_CLIENT_ID pre-registered: %s", client_id)
+
+    origin = os.getenv("MCP_ORIGIN", "http://localhost:8000")
+    cfg = {
+        "mcpServers": {
+            "html-creative-builder": {
+                "url": f"{origin}/mcp",
+                "headers": {
+                    "Authorization": f"Bearer {token}" if token else "<MCP_ACCESS_TOKEN>"
+                },
+            }
+        }
+    }
+    print("\n" + "=" * 60)
+    print("  HTML Creative Builder — MCP Config")
+    print("=" * 60)
+    if client_id:
+        print(f"  Client ID:          {client_id}")
+    if token:
+        print(f"  Access Token:       {token}")
+        print(f"  Client ID (auto):   {cid}")
+    print(f"  Server Origin:      {origin}")
+    print("\n  Claude Desktop config:")
+    print(json.dumps(cfg, indent=2))
+    print("=" * 60 + "\n")
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    ss = get_screenshot_service()
+    await ss.close()

@@ -3,7 +3,6 @@ import re
 from html import escape
 from typing import Any
 
-
 _GRADIENT_RE = re.compile(r'^(linear-gradient|radial-gradient|conic-gradient)\(')
 
 
@@ -17,16 +16,74 @@ def _background_css(value: str) -> str:
     return f"background-color: {value};"
 
 
-def _shadow_css(element: dict) -> str:
+def _legacy_shadow(element: dict) -> list[dict]:
     color = element.get("shadowColor")
     blur = element.get("shadowBlur")
-    if not color or not blur or blur <= 0:
+    if color and blur and blur > 0:
+        return [{
+            "color": color,
+            "blur": blur,
+            "offsetX": element.get("shadowOffsetX", 0) or 0,
+            "offsetY": element.get("shadowOffsetY", 0) or 0,
+            "inset": element.get("shadowInset", False),
+        }]
+    return []
+
+
+def _get_shadows(element: dict) -> list[dict]:
+    shadows = element.get("shadows")
+    if isinstance(shadows, list) and len(shadows) > 0:
+        return [s for s in shadows if s.get("color") and s.get("blur") and s["blur"] > 0]
+    return _legacy_shadow(element)
+
+
+def _is_clip_path_element(element: dict) -> bool:
+    el_type = element.get("type")
+    if el_type == "path":
+        return bool(element.get("pathData"))
+    if el_type == "image":
+        return bool(element.get("pathData")) or (len(element.get("vertices", [])) >= 3)
+    return False
+
+
+def _shadow_css(element: dict) -> str:
+    shadows = _get_shadows(element)
+    if not shadows:
         return ""
-    offset_x = element.get("shadowOffsetX", 0) or 0
-    offset_y = element.get("shadowOffsetY", 0) or 0
-    inset = " inset" if element.get("type") != "text" and element.get("shadowInset") else ""
-    prop = "text-shadow" if element.get("type") == "text" else "box-shadow"
-    return f"{prop}: {offset_x}px {offset_y}px {blur}px {color}{inset};"
+
+    el_type = element.get("type")
+
+    if el_type == "path" or (el_type == "image" and _is_clip_path_element(element)):
+        non_inset = [s for s in shadows if not s.get("inset")]
+        if not non_inset:
+            return ""
+        drops = " ".join(
+            f"drop-shadow({s.get('offsetX', 0)}px {s.get('offsetY', 0)}px {s['blur']}px {s['color']})"
+            for s in non_inset
+        )
+        return f"filter: {drops};"
+
+    if el_type == "text":
+        parts = ", ".join(
+            f"{s.get('offsetX', 0)}px {s.get('offsetY', 0)}px {s['blur']}px {s['color']}"
+            for s in shadows
+        )
+        return f"text-shadow: {parts};"
+
+    parts = ", ".join(
+        _shadow_part(s) for s in shadows
+    )
+    return f"box-shadow: {parts};"
+
+
+def _shadow_part(s: dict) -> str:
+    offset_x = s.get("offsetX", 0)
+    offset_y = s.get("offsetY", 0)
+    blur = s["blur"]
+    spread = s.get("spread", 0)
+    color = s["color"]
+    inset = " inset" if s.get("inset") else ""
+    return f"{offset_x}px {offset_y}px {blur}px {spread}px {color}{inset}"
 
 
 def _filter_css(element: dict) -> str:
@@ -96,8 +153,29 @@ def _custom_css(element: dict) -> str:
 
 
 def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
-    shadow = _shadow_css(element)
+    has_drop_shadow = False
+    has_regular_filter = False
+
     filter_ = _filter_css(element)
+
+    shadow = _shadow_css(element)
+    el_type = element.get("type")
+    if shadow and shadow.startswith("filter:"):
+        has_drop_shadow = True
+
+    if filter_:
+        has_regular_filter = True
+
+    if has_drop_shadow and has_regular_filter:
+        filter_val = filter_.replace("filter:", "").strip().rstrip(";")
+        drop_val = shadow.replace("filter:", "").strip().rstrip(";")
+        filter_ = f"filter: {filter_val} {drop_val};"
+        shadow = ""
+    elif has_drop_shadow:
+        pass
+    else:
+        pass
+
     backdrop = _backdrop_filter_css(element)
     rotation = element.get("rotation", 0)
     transform = _transform_css(element, rotation)
@@ -109,13 +187,13 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
 
     base = (
         f"position: absolute; "
-        f"left: {element['x'] - offset_x}px; "
-        f"top: {element['y'] - offset_y}px; "
-        f"width: {element['width']}px; "
-        f"height: {element['height']}px; "
+        f"left: {element.get('x', 0) - offset_x}px; "
+        f"top: {element.get('y', 0) - offset_y}px; "
+        f"width: {element.get('width', 100)}px; "
+        f"height: {element.get('height', 100)}px; "
         f"{transform} "
-        f"opacity: {element['opacity']}; "
-        f"z-index: {element['zIndex']};"
+        f"opacity: {element.get('opacity', 1)}; "
+        f"z-index: {element.get('zIndex', 1)};"
         f" {shadow}"
         f" {filter_}"
         f" {backdrop}"
@@ -123,19 +201,17 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
         f" {custom}"
     )
 
-    el_type = element.get("type")
-
     if el_type == "text":
         return (
             f"{base} "
-            f"font-family: '{element['fontFamily']}', sans-serif; "
-            f"font-size: {element['fontSize']}px; "
-            f"font-weight: {element['fontWeight']}; "
-            f"font-style: {element['fontStyle']}; "
-            f"color: {element['color']}; "
-            f"text-align: {element['textAlign']}; "
-            f"line-height: {element['lineHeight']}; "
-            f"letter-spacing: {element['letterSpacing']}px; "
+            f"font-family: '{element.get('fontFamily', 'Inter')}', sans-serif; "
+            f"font-size: {element.get('fontSize', 16)}px; "
+            f"font-weight: {element.get('fontWeight', 400)}; "
+            f"font-style: {element.get('fontStyle', 'normal')}; "
+            f"color: {element.get('color', '#000000')}; "
+            f"text-align: {element.get('textAlign', 'left')}; "
+            f"line-height: {element.get('lineHeight', 1.2)}; "
+            f"letter-spacing: {element.get('letterSpacing', 0)}px; "
             f"margin: 0; overflow: hidden;"
         )
     elif el_type == "image":
@@ -178,11 +254,11 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
     elif el_type == "button":
         return (
             f"{base} "
-            f"font-family: '{element['fontFamily']}', sans-serif; "
-            f"font-size: {element['fontSize']}px; "
-            f"font-weight: {element['fontWeight']}; "
-            f"color: {element['color']}; "
-            f"{_background_css(element['backgroundColor'])} "
+            f"font-family: '{element.get('fontFamily', 'Inter')}', sans-serif; "
+            f"font-size: {element.get('fontSize', 16)}px; "
+            f"font-weight: {element.get('fontWeight', 400)}; "
+            f"color: {element.get('color', '#000000')}; "
+            f"{_background_css(element.get('backgroundColor', '#3b82f6'))} "
             f"border-radius: {element.get('borderRadius', 8)}px; "
             f"border: {element.get('borderWidth', 0)}px "
             f"{element.get('borderStyle', 'solid')} "
@@ -213,8 +289,8 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
         return f'<div style="{style}"></div>'
     elif el_type == "container":
         children = element.get("children", [])
-        child_offset_x = element["x"] + element.get("padding", 0)
-        child_offset_y = element["y"] + element.get("padding", 0)
+        child_offset_x = element.get("x", 0) + element.get("borderWidth", 0)
+        child_offset_y = element.get("y", 0) + element.get("borderWidth", 0)
         children_html = "\n".join(
             _html_content(el, all_elements, child_offset_x, child_offset_y)
             for el in all_elements
@@ -224,7 +300,7 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
     elif el_type == "path":
         svg_width = element.get("width", 200)
         svg_height = element.get("height", 200)
-        path_data = escape(element.get("pathData", ""))
+        path_data = element.get("pathData", "")
         fill = escape(element.get("fillColor", "#3b82f6"))
         stroke = escape(element.get("strokeColor", "#000000"))
         stroke_width = element.get("strokeWidth", 0)
@@ -241,6 +317,25 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
         return f'<button style="{style}">{escape(element.get("content", ""))}</button>'
 
     return ""
+
+
+def _palette_css(palette: dict) -> str:
+    if not palette:
+        return ""
+    parts = []
+    if palette.get("primary"):
+        parts.append(f"    --color-primary: {palette['primary']};")
+    if palette.get("secondary"):
+        parts.append(f"    --color-secondary: {palette['secondary']};")
+    if palette.get("accent"):
+        parts.append(f"    --color-accent: {palette['accent']};")
+    if palette.get("text"):
+        parts.append(f"    --color-text: {palette['text']};")
+    if palette.get("background"):
+        parts.append(f"    --color-background: {palette['background']};")
+    if not parts:
+        return ""
+    return "\n" + "\n".join(parts) + "\n"
 
 
 def generate_html(project: dict) -> str:
@@ -260,10 +355,9 @@ def generate_html(project: dict) -> str:
     child_ids = set()
     for el in elements:
         el_type = el.get("type")
-        if el_type == "group":
-            child_ids.update(el.get("children", []))
-        elif el_type == "container":
-            child_ids.update(el.get("children", []))
+        if el_type in ("group", "container"):
+            raw = el.get("children", [])
+            child_ids.update(c["id"] if isinstance(c, dict) else c for c in raw)
 
     body_parts = []
     for el in elements:
@@ -273,6 +367,13 @@ def generate_html(project: dict) -> str:
         if el_type == "group" or visible is False or el_id in child_ids:
             continue
         body_parts.append(f"    {_html_content(el, elements, 0, 0)}")
+
+    palette = project.get("palette", {})
+    palette_css = _palette_css(palette)
+
+    style_extra = ""
+    if palette_css:
+        style_extra = f"    body {{{palette_css}    }}"
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -288,7 +389,7 @@ def generate_html(project: dict) -> str:
       height: {canvas["height"]}px;
       overflow: hidden;
       position: relative;
-      background: #ffffff;
+      background: #ffffff;{palette_css}
     }}
   </style>
 </head>

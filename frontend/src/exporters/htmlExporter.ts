@@ -203,8 +203,8 @@ function htmlContent(element: Element, allElements: Element[], offsetX = 0, offs
     }
     case 'container': {
       const c = element as ContainerElement
-      const childOffsetX = c.x + c.padding
-      const childOffsetY = c.y + c.padding
+      const childOffsetX = c.x + (c.borderWidth || 0)
+      const childOffsetY = c.y + (c.borderWidth || 0)
       const childrenHtml = (c.children ?? [])
         .map((childId) => allElements.find((el) => el.id === childId))
         .filter(Boolean)

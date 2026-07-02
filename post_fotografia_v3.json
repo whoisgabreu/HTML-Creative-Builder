@@ -1,0 +1,174 @@
+{
+  "id": "post_fotografia_v3",
+  "name": "Post Instagram - Fotografia Neon Lente",
+  "canvas": { "width": 1080, "height": 1080 },
+  "palette": { "id": "custom" },
+  "elements": [
+    {
+      "id": "clip",
+      "type": "container",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "overflowHidden": true, "locked": true,
+      "rotation": 0, "zIndex": 0,
+      "backgroundColor": "transparent",
+      "borderWidth": 0,
+      "children": ["bg", "glow_circle", "deco_ring_outer", "deco_ring_mid", "img_photo", "deco_ring_inner", "circle_highlight", "accent_bar", "label_photo", "title", "deco_line", "cta", "footer"]
+    },
+    {
+      "id": "bg",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "backgroundColor": "linear-gradient(150deg, #1A1A2E 0%, #2D1B2E 50%, #1A1A2E 100%)",
+      "rotation": 0, "zIndex": 1
+    },
+    {
+      "id": "glow_circle",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 380, "y": 60, "width": 920, "height": 920,
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 999,
+      "opacity": 0.08,
+      "filter": { "blur": 60 },
+      "rotation": 0, "zIndex": 2
+    },
+    {
+      "id": "deco_ring_outer",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 510, "y": 100, "width": 660, "height": 660,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(255,107,157,0.12)",
+      "borderWidth": 1,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": 5,
+      "shadows": [{ "color": "rgba(255,107,157,0.2)", "blur": 10, "offsetX": 0, "offsetY": 0 }],
+      "zIndex": 3
+    },
+    {
+      "id": "deco_ring_mid",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 570, "y": 160, "width": 540, "height": 540,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(255,107,157,0.25)",
+      "borderWidth": 2,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": -3,
+      "shadows": [{ "color": "rgba(255,107,157,0.3)", "blur": 12, "offsetX": 0, "offsetY": 0 }],
+      "zIndex": 4
+    },
+    {
+      "id": "img_photo",
+      "type": "image",
+      "x": 630, "y": 220, "width": 420, "height": 420,
+      "src": "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "objectFit": "cover",
+      "borderRadius": 999,
+      "rotation": 0, "zIndex": 5
+    },
+    {
+      "id": "deco_ring_inner",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 690, "y": 280, "width": 300, "height": 300,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(255,107,157,0.4)",
+      "borderWidth": 1.5,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": 8,
+      "shadows": [{ "color": "rgba(255,107,157,0.35)", "blur": 8, "offsetX": 0, "offsetY": 0 }],
+      "zIndex": 6
+    },
+    {
+      "id": "circle_highlight",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 795, "y": 385, "width": 50, "height": 50,
+      "backgroundColor": "#FFFFFF",
+      "borderRadius": 999,
+      "opacity": 0.25,
+      "rotation": 0, "zIndex": 7
+    },
+    {
+      "id": "accent_bar",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 80, "y": 300, "width": 4, "height": 140,
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 2,
+      "shadows": [{ "color": "rgba(255,107,157,0.5)", "blur": 20, "offsetX": 0, "offsetY": 0 }],
+      "rotation": 0, "zIndex": 8
+    },
+    {
+      "id": "label_photo",
+      "type": "text",
+      "x": 115, "y": 325, "width": 300,
+      "content": "📷 FOTOGRAFIA",
+      "fontFamily": "Inter",
+      "fontSize": 16,
+      "fontWeight": 700,
+      "color": "#FF6B9D",
+      "letterSpacing": 8,
+      "textAlign": "left",
+      "rotation": 0, "zIndex": 9
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "x": 80, "y": 400, "width": 550,
+      "content": "Testando MCP",
+      "fontFamily": "Inter",
+      "fontSize": 72,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "letterSpacing": -2,
+      "lineHeight": 1.0,
+      "textAlign": "left",
+      "rotation": 0, "zIndex": 10
+    },
+    {
+      "id": "deco_line",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 80, "y": 520, "width": 80, "height": 4,
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 2,
+      "rotation": 0, "zIndex": 11
+    },
+    {
+      "id": "cta",
+      "type": "button",
+      "x": 80, "y": 580, "width": 300, "height": 60,
+      "content": "VER PORTFÓLIO",
+      "fontFamily": "Inter",
+      "fontSize": 16,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 30,
+      "letterSpacing": 3,
+      "shadows": [
+        { "color": "rgba(255,107,157,0.4)", "blur": 24, "offsetX": 0, "offsetY": 8 },
+        { "color": "rgba(255,107,157,0.2)", "blur": 8, "offsetX": 0, "offsetY": 2 }
+      ],
+      "rotation": 0, "zIndex": 12
+    },
+    {
+      "id": "footer",
+      "type": "text",
+      "x": 80, "y": 1020, "width": 300,
+      "content": "@fotografia.portfolio",
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 500,
+      "color": "rgba(255,255,255,0.4)",
+      "textAlign": "left",
+      "rotation": 0, "zIndex": 13
+    }
+  ]
+}

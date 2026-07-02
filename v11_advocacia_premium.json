@@ -1,0 +1,303 @@
+{
+  "id": "v11_advocacia_premium",
+  "name": "Gabreu Advocacia — Direito que Protege",
+  "canvas": { "width": 1080, "height": 1080 },
+  "palette": { "id": "advocacia" },
+  "elements": [
+    {
+      "id": "clip",
+      "type": "container",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "rotation": 0, "zIndex": 0, "opacity": 1, "visible": true, "locked": true,
+      "children": [
+        "bg",
+        "glow_dourado", "glow_branco",
+        "grid_h", "grid_v",
+        "ring1", "ring2",
+        "accent_bar",
+        "blend_gradient",
+        "img_glow", "img_justica", "img_overlay", "img_frame",
+        "path_decorativo",
+        "logo_txt",
+        "badge_bg", "badge_txt",
+        "headline1", "headline2",
+        "accent_line", "desc",
+        "pill1_bg", "pill1_txt",
+        "pill2_bg", "pill2_txt",
+        "stat_card", "card_txt1", "card_txt2",
+        "cta_btn",
+        "float_badge_bg", "float_badge_txt",
+        "footer_txt"
+      ],
+      "overflowHidden": true,
+      "backgroundColor": "transparent",
+      "borderRadius": 0, "borderWidth": 0, "borderColor": "#000000", "borderStyle": "solid", "padding": 0
+    },
+    {
+      "id": "bg", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "linear-gradient(150deg, #12121C 0%, #1B1B2F 55%, #23233D 100%)",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "rotation": 0, "zIndex": 1, "opacity": 1, "visible": true,
+      "borderRadius": 0, "borderWidth": 0
+    },
+    {
+      "id": "glow_dourado", "type": "shape", "shapeType": "ellipse",
+      "backgroundColor": "#C5A55A",
+      "x": -200, "y": -200, "width": 600, "height": 600,
+      "rotation": 0, "zIndex": 2, "opacity": 0.12, "visible": true,
+      "blendMode": "screen", "filter": { "blur": 50 },
+      "borderRadius": 999, "borderWidth": 0
+    },
+    {
+      "id": "glow_branco", "type": "shape", "shapeType": "ellipse",
+      "backgroundColor": "#FFFFFF",
+      "x": 750, "y": 700, "width": 350, "height": 350,
+      "rotation": 0, "zIndex": 2, "opacity": 0.05, "visible": true,
+      "blendMode": "screen", "filter": { "blur": 40 },
+      "borderRadius": 999, "borderWidth": 0
+    },
+    {
+      "id": "grid_h", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "rgba(197,165,90,0.04)",
+      "x": 0, "y": 540, "width": 1080, "height": 1,
+      "rotation": 0, "zIndex": 3, "opacity": 1, "visible": true,
+      "borderRadius": 0, "borderWidth": 0
+    },
+    {
+      "id": "grid_v", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "rgba(197,165,90,0.04)",
+      "x": 540, "y": 0, "width": 1, "height": 1080,
+      "rotation": 0, "zIndex": 3, "opacity": 1, "visible": true,
+      "borderRadius": 0, "borderWidth": 0
+    },
+    {
+      "id": "ring1", "type": "shape", "shapeType": "circle",
+      "backgroundColor": "transparent",
+      "x": -160, "y": -160, "width": 440, "height": 440,
+      "rotation": 8, "zIndex": 3, "opacity": 0.15, "visible": true,
+      "borderRadius": 999, "borderWidth": 2, "borderColor": "rgba(197,165,90,0.25)", "borderStyle": "solid"
+    },
+    {
+      "id": "ring2", "type": "shape", "shapeType": "circle",
+      "backgroundColor": "transparent",
+      "x": -100, "y": -100, "width": 320, "height": 320,
+      "rotation": 0, "zIndex": 3, "opacity": 0.1, "visible": true,
+      "borderRadius": 999, "borderWidth": 2, "borderColor": "rgba(197,165,90,0.15)", "borderStyle": "solid"
+    },
+    {
+      "id": "accent_bar", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "linear-gradient(180deg, #E8D4A0, #C5A55A, #8A7239)",
+      "x": 0, "y": 0, "width": 8, "height": 1080,
+      "rotation": 0, "zIndex": 14, "opacity": 1, "visible": true,
+      "borderRadius": 0, "borderWidth": 0
+    },
+    {
+      "id": "blend_gradient", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "linear-gradient(90deg, #12121C 0%, #17172480 45%, rgba(18,18,28,0) 100%)",
+      "x": 400, "y": 0, "width": 300, "height": 1080,
+      "rotation": 0, "zIndex": 3, "opacity": 1, "visible": true,
+      "borderRadius": 0, "borderWidth": 0
+    },
+    {
+      "id": "img_glow", "type": "shape", "shapeType": "ellipse",
+      "backgroundColor": "#C5A55A",
+      "x": 680, "y": 480, "width": 300, "height": 300,
+      "rotation": 0, "zIndex": 3, "opacity": 0.1, "visible": true,
+      "blendMode": "screen", "filter": { "blur": 35 },
+      "borderRadius": 999, "borderWidth": 0
+    },
+    {
+      "id": "img_justica", "type": "image",
+      "src": "https://images.unsplash.com/photo-1505664194779-8beaceb93744?auto=format&fit=crop&w=800&q=80",
+      "x": 560, "y": 0, "width": 520, "height": 1080,
+      "rotation": 0, "zIndex": 4, "opacity": 1, "visible": true,
+      "objectFit": "cover", "objectPosition": "center",
+      "filter": { "brightness": 85, "contrast": 110 }
+    },
+    {
+      "id": "img_overlay", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "linear-gradient(135deg, rgba(197,165,90,0.20), rgba(27,27,47,0.40))",
+      "x": 560, "y": 0, "width": 520, "height": 1080,
+      "rotation": 0, "zIndex": 5, "opacity": 1, "visible": true,
+      "blendMode": "overlay",
+      "borderRadius": 0, "borderWidth": 0
+    },
+    {
+      "id": "img_frame", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "transparent",
+      "x": 560, "y": 0, "width": 520, "height": 1080,
+      "rotation": 0, "zIndex": 6, "opacity": 0.3, "visible": true,
+      "borderRadius": 0, "borderWidth": 1.5, "borderColor": "rgba(197,165,90,0.3)", "borderStyle": "solid"
+    },
+    {
+      "id": "path_decorativo", "type": "path",
+      "x": 520, "y": 750, "width": 300, "height": 50,
+      "rotation": 0, "zIndex": 8, "opacity": 0.25, "visible": true,
+      "fillColor": "transparent", "strokeColor": "#C5A55A", "strokeWidth": 1.5, "closePath": false,
+      "pathData": "M 0 25 C 60 0, 140 50, 220 25 C 260 12, 280 38, 300 25",
+      "vertices": [
+        { "x": 0, "y": 25, "type": "mirrored", "handleOut": { "x": 60, "y": 0 } },
+        { "x": 220, "y": 25, "type": "mirrored", "handleIn": { "x": 140, "y": 50 }, "handleOut": { "x": 260, "y": 12 } },
+        { "x": 300, "y": 25, "type": "mirrored", "handleIn": { "x": 280, "y": 38 } }
+      ]
+    },
+    {
+      "id": "logo_txt", "type": "text",
+      "content": "GABREU ADVOCACIA",
+      "fontFamily": "Inter", "fontSize": 18, "fontWeight": 800,
+      "color": "#E8D4A0",
+      "x": 70, "y": 50, "width": 300, "height": 24,
+      "rotation": 0, "zIndex": 9, "opacity": 0.9, "visible": true,
+      "letterSpacing": 4
+    },
+    {
+      "id": "badge_bg", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "rgba(197,165,90,0.1)",
+      "x": 70, "y": 100, "width": 270, "height": 34,
+      "rotation": 0, "zIndex": 10, "opacity": 1, "visible": true,
+      "borderRadius": 17, "borderWidth": 1, "borderColor": "rgba(197,165,90,0.3)", "borderStyle": "solid",
+      "backdropFilter": { "blur": 8 }
+    },
+    {
+      "id": "badge_txt", "type": "text",
+      "content": "✦ EXCELÊNCIA JURÍDICA ✦",
+      "fontFamily": "Inter", "fontSize": 11, "fontWeight": 700,
+      "color": "#E8D4A0",
+      "x": 70, "y": 107, "width": 270, "height": 20,
+      "rotation": 0, "zIndex": 11, "opacity": 1, "visible": true,
+      "textAlign": "center", "letterSpacing": 2
+    },
+    {
+      "id": "headline1", "type": "text",
+      "content": "DIREITO QUE",
+      "fontFamily": "Inter", "fontSize": 54, "fontWeight": 800,
+      "color": "#FFFFFF",
+      "x": 70, "y": 190, "width": 400, "height": 65,
+      "rotation": 0, "zIndex": 12, "opacity": 1, "visible": true,
+      "lineHeight": 1, "letterSpacing": -1.5
+    },
+    {
+      "id": "headline2", "type": "text",
+      "content": "PROTEGE",
+      "fontFamily": "Inter", "fontSize": 54, "fontWeight": 800,
+      "color": "#E8D4A0",
+      "x": 70, "y": 250, "width": 400, "height": 65,
+      "rotation": 0, "zIndex": 12, "opacity": 1, "visible": true,
+      "lineHeight": 1, "letterSpacing": -1.5,
+      "textShadow": { "color": "rgba(197,165,90,0.3)", "blur": 20, "offsetX": 0, "offsetY": 0 }
+    },
+    {
+      "id": "accent_line", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "linear-gradient(90deg, #E8D4A0, #C5A55A, #E8D4A0)",
+      "x": 70, "y": 340, "width": 100, "height": 4,
+      "rotation": 0, "zIndex": 12, "opacity": 0.8, "visible": true,
+      "borderRadius": 2, "borderWidth": 0
+    },
+    {
+      "id": "desc", "type": "text",
+      "content": "Soluções jurídicas sólidas para proteger\nseu patrimônio e suas decisões.",
+      "fontFamily": "Inter", "fontSize": 16, "fontWeight": 400,
+      "color": "rgba(255,255,255,0.6)",
+      "x": 70, "y": 365, "width": 380, "height": 52,
+      "rotation": 0, "zIndex": 12, "opacity": 1, "visible": true,
+      "lineHeight": 1.5, "letterSpacing": 0.2
+    },
+    {
+      "id": "pill1_bg", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "rgba(197,165,90,0.08)",
+      "x": 70, "y": 460, "width": 225, "height": 34,
+      "rotation": 0, "zIndex": 12, "opacity": 1, "visible": true,
+      "borderRadius": 17, "borderWidth": 1, "borderColor": "rgba(197,165,90,0.2)", "borderStyle": "solid"
+    },
+    {
+      "id": "pill1_txt", "type": "text",
+      "content": "✓ TRANSPARÊNCIA TOTAL",
+      "fontFamily": "Inter", "fontSize": 12, "fontWeight": 600,
+      "color": "#FFFFFF",
+      "x": 82, "y": 467, "width": 205, "height": 20,
+      "rotation": 0, "zIndex": 13, "opacity": 1, "visible": true,
+      "letterSpacing": 0.3
+    },
+    {
+      "id": "pill2_bg", "type": "shape", "shapeType": "rect",
+      "backgroundColor": "rgba(197,165,90,0.08)",
+      "x": 70, "y": 504, "width": 225, "height": 34,
+      "rotation": 0, "zIndex": 12, "opacity": 1, "visible": true,
+      "borderRadius": 17, "borderWidth": 1, "borderColor": "rgba(197,165,90,0.2)", "borderStyle": "solid"
+    },
+    {
+      "id": "pill2_txt", "type": "text",
+      "content": "✓ RESULTADO COMPROVADO",
+      "fontFamily": "Inter", "fontSize": 12, "fontWeight": 600,
+      "color": "#FFFFFF",
+      "x": 82, "y": 511, "width": 205, "height": 20,
+      "rotation": 0, "zIndex": 13, "opacity": 1, "visible": true,
+      "letterSpacing": 0.3
+    },
+    {
+      "id": "stat_card", "type": "container",
+      "x": 70, "y": 590, "width": 280, "height": 80,
+      "rotation": 0, "zIndex": 13, "opacity": 1, "visible": true,
+      "children": [],
+      "backgroundColor": "rgba(255,255,255,0.05)",
+      "borderRadius": 16, "borderWidth": 1, "borderColor": "rgba(197,165,90,0.2)", "borderStyle": "solid",
+      "backdropFilter": { "blur": 12 },
+      "overflowHidden": true, "padding": 0,
+      "shadows": [{ "color": "rgba(0,0,0,0.2)", "blur": 24, "offsetX": 0, "offsetY": 8 }]
+    },
+    {
+      "id": "card_txt1", "type": "text",
+      "content": "★★★★★ 20+ ANOS",
+      "fontFamily": "Inter", "fontSize": 20, "fontWeight": 800,
+      "color": "#E8D4A0",
+      "x": 95, "y": 606, "width": 240, "height": 26,
+      "rotation": 0, "zIndex": 14, "opacity": 1, "visible": true
+    },
+    {
+      "id": "card_txt2", "type": "text",
+      "content": "DE EXPERIÊNCIA EM DIREITO",
+      "fontFamily": "Inter", "fontSize": 12, "fontWeight": 500,
+      "color": "rgba(255,255,255,0.6)",
+      "x": 95, "y": 638, "width": 240, "height": 20,
+      "rotation": 0, "zIndex": 14, "opacity": 1, "visible": true,
+      "letterSpacing": 0.5
+    },
+    {
+      "id": "cta_btn", "type": "button", "btnType": "premium",
+      "content": "AGENDAR CONSULTA  →",
+      "fontFamily": "Inter", "fontSize": 13, "fontWeight": 700,
+      "color": "#1B1B2F",
+      "backgroundColor": "linear-gradient(135deg, #E8D4A0, #C5A55A)",
+      "x": 70, "y": 730, "width": 310, "height": 56,
+      "rotation": 0, "zIndex": 16, "opacity": 1, "visible": true,
+      "borderRadius": 28, "borderWidth": 0,
+      "textAlign": "center", "letterSpacing": 1,
+      "shadows": [{ "color": "rgba(197,165,90,0.35)", "blur": 24, "offsetX": 0, "offsetY": 8 }]
+    },
+    {
+      "id": "float_badge_bg", "type": "shape", "shapeType": "circle",
+      "backgroundColor": "rgba(197,165,90,0.15)",
+      "x": 820, "y": 155, "width": 60, "height": 60,
+      "rotation": 0, "zIndex": 14, "opacity": 1, "visible": true,
+      "borderRadius": 999, "borderWidth": 1, "borderColor": "rgba(197,165,90,0.3)", "borderStyle": "solid"
+    },
+    {
+      "id": "float_badge_txt", "type": "text",
+      "content": "⭐⭐⭐",
+      "fontFamily": "Inter", "fontSize": 14, "fontWeight": 800,
+      "color": "#E8D4A0",
+      "x": 820, "y": 175, "width": 60, "height": 24,
+      "rotation": 0, "zIndex": 15, "opacity": 1, "visible": true,
+      "textAlign": "center"
+    },
+    {
+      "id": "footer_txt", "type": "text",
+      "content": "@gabreu.adv",
+      "fontFamily": "Inter", "fontSize": 11, "fontWeight": 500,
+      "color": "rgba(255,255,255,0.3)",
+      "x": 70, "y": 860, "width": 200, "height": 20,
+      "rotation": 0, "zIndex": 16, "opacity": 1, "visible": true,
+      "letterSpacing": 2
+    }
+  ]
+}

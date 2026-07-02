@@ -1,0 +1,168 @@
+{
+  "id": "proj_friedland_post_002",
+  "name": "Friedland Law - Consulta Gratuita (Foto)",
+  "canvas": { "width": 1080, "height": 1080 },
+  "elements": [
+    {
+      "id": "container_clip",
+      "type": "container",
+      "name": "Clip Container",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "rotation": 0, "zIndex": 1, "opacity": 1, "visible": true, "locked": true,
+      "overflowHidden": true,
+      "backgroundColor": "transparent",
+      "padding": 0,
+      "borderWidth": 0,
+      "children": [
+        "bg_image",
+        "gradient_overlay",
+        "wordmark",
+        "gold_line",
+        "badge_pill",
+        "headline",
+        "subheadline",
+        "cta_button",
+        "footer_phone"
+      ]
+    },
+    {
+      "id": "bg_image",
+      "type": "image",
+      "name": "Foto de Fundo",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "rotation": 0, "zIndex": 2, "opacity": 1, "visible": true, "locked": false,
+      "src": "",
+      "borderRadius": 0,
+      "description": "Substituir por foto do advogado, cliente satisfeito ou cena de consulta — orientação vertical, sujeito enquadrado nos 40% superiores do canvas"
+    },
+    {
+      "id": "gradient_overlay",
+      "type": "container",
+      "name": "Overlay Gradiente",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "rotation": 0, "zIndex": 3, "opacity": 1, "visible": true, "locked": false,
+      "children": [],
+      "overflowHidden": false,
+      "backgroundColor": "transparent",
+      "borderRadius": 0,
+      "padding": 0,
+      "borderWidth": 0,
+      "borderColor": "#000000",
+      "borderStyle": "solid",
+      "customCSS": "background: linear-gradient(180deg, rgba(10,26,47,0) 0%, rgba(10,26,47,0) 40%, rgba(10,26,47,0.88) 60%, rgba(10,26,47,0.99) 100%);"
+    },
+    {
+      "id": "wordmark",
+      "type": "text",
+      "name": "Wordmark",
+      "x": 90, "y": 70, "width": 500, "height": 50,
+      "rotation": 0, "zIndex": 5, "opacity": 1, "visible": true, "locked": false,
+      "content": "FRIEDLAND LAW",
+      "fontSize": 28,
+      "fontWeight": 700,
+      "fontFamily": "Montserrat",
+      "color": "#C5A059",
+      "textAlign": "left",
+      "customCSS": "letter-spacing:4px; text-transform:uppercase;",
+      "shadows": [
+        { "color": "rgba(0,0,0,0.6)", "blur": 12, "offsetX": 0, "offsetY": 2 }
+      ]
+    },
+    {
+      "id": "gold_line",
+      "type": "shape",
+      "name": "Linha Gold",
+      "shapeType": "rect",
+      "x": 90, "y": 128, "width": 80, "height": 4,
+      "rotation": 0, "zIndex": 5, "opacity": 1, "visible": true, "locked": false,
+      "backgroundColor": "#C5A059",
+      "shadows": [
+        { "color": "rgba(0,0,0,0.5)", "blur": 8, "offsetX": 0, "offsetY": 2 }
+      ]
+    },
+    {
+      "id": "badge_pill",
+      "type": "button",
+      "name": "Badge No Win No Fee",
+      "x": 90, "y": 520, "width": 280, "height": 40,
+      "rotation": 0, "zIndex": 5, "opacity": 1, "visible": true, "locked": false,
+      "content": "NO WIN, NO FEE",
+      "backgroundColor": "#C5A05922",
+      "borderColor": "#C5A059",
+      "borderWidth": 1,
+      "borderRadius": 999,
+      "fontSize": 15,
+      "fontWeight": 600,
+      "fontFamily": "Inter",
+      "color": "#C5A059",
+      "textAlign": "center"
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "name": "Headline",
+      "x": 90, "y": 575, "width": 900, "height": 220,
+      "rotation": 0, "zIndex": 5, "opacity": 1, "visible": true, "locked": false,
+      "content": "VOCÊ SE MACHUCOU?\nNÓS LUTAMOS POR VOCÊ.",
+      "fontSize": 58,
+      "fontWeight": 800,
+      "fontFamily": "Montserrat",
+      "color": "#FFFFFF",
+      "textAlign": "left",
+      "wrap": "word",
+      "customCSS": "line-height:1.12;"
+    },
+    {
+      "id": "subheadline",
+      "type": "text",
+      "name": "Subheadline",
+      "x": 90, "y": 810, "width": 750, "height": 60,
+      "rotation": 0, "zIndex": 5, "opacity": 1, "visible": true, "locked": false,
+      "content": "Consulta gratuita e confidencial. Você não paga nada a menos que a gente vença seu caso.",
+      "fontSize": 21,
+      "fontWeight": 400,
+      "fontFamily": "Inter",
+      "color": "#D9D9D9",
+      "textAlign": "left",
+      "wrap": "word"
+    },
+    {
+      "id": "cta_button",
+      "type": "button",
+      "name": "CTA Principal",
+      "x": 90, "y": 890, "width": 460, "height": 72,
+      "rotation": 0, "zIndex": 6, "opacity": 1, "visible": true, "locked": false,
+      "content": "AGENDAR CONSULTA GRÁTIS",
+      "backgroundColor": "#C5A059",
+      "borderWidth": 0,
+      "borderRadius": 8,
+      "fontSize": 20,
+      "fontWeight": 700,
+      "fontFamily": "Montserrat",
+      "color": "#0A1A2F",
+      "textAlign": "center",
+      "shadows": [
+        { "color": "rgba(197,160,89,0.4)", "blur": 20, "offsetX": 0, "offsetY": 6 }
+      ]
+    },
+    {
+      "id": "footer_phone",
+      "type": "text",
+      "name": "Telefone",
+      "x": 90, "y": 985, "width": 600, "height": 30,
+      "rotation": 0, "zIndex": 6, "opacity": 1, "visible": true, "locked": false,
+      "content": "📞 (800) 210-4878 • Disponível 24/7",
+      "fontSize": 16,
+      "fontWeight": 600,
+      "fontFamily": "Inter",
+      "color": "#FFFFFF",
+      "textAlign": "left"
+    }
+  ],
+  "palette": {
+    "primaryNavy": "#0A1A2F",
+    "accentGold": "#C5A059",
+    "textWhite": "#FFFFFF",
+    "textGray": "#D9D9D9"
+  }
+}

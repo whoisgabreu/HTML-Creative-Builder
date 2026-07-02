@@ -1,0 +1,73 @@
+{
+  "id": "proj_adv_001",
+  "name": "Criativo Advocacia Previdenciária",
+  "canvas": {
+    "width": 1080,
+    "height": 1080
+  },
+  "palette": {
+    "id": "adv_vinho",
+    "name": "Advocacia Premium",
+    "primary": "#4A2328",
+    "secondary": "#6B3138",
+    "accent": "#F5C542",
+    "text": "#FFFFFF",
+    "background": "#311519"
+  },
+  "elements": [
+    {
+      "id": "container_clip",
+      "type": "container",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1080,
+      "rotation": 0,
+      "zIndex": 0,
+      "opacity": 1,
+      "visible": true,
+      "locked": true,
+      "children": [
+        "bg",
+        "circle1",
+        "circle2",
+        "glass",
+        "img_advogado",
+        "badge",
+        "title1",
+        "title2",
+        "beneficio",
+        "sub",
+        "line1",
+        "line2",
+        "cta"
+      ],
+      "overflowHidden": true,
+      "backgroundColor": "transparent",
+      "borderRadius": 0,
+      "borderWidth": 0,
+      "borderColor": "#000000",
+      "borderStyle": "solid",
+      "padding": 0
+    },
+    {
+      "id": "bg",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1080,
+      "rotation": 0,
+      "zIndex": 1,
+      "opacity": 1,
+      "visible": true,
+      "locked": false,
+      "backgroundColor": "linear-gradient(145deg,#311519,#4A2328,#6B3138)",
+      "borderRadius": 0,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid"
+    }
+  ]
+}

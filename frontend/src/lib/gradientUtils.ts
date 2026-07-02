@@ -1,7 +1,7 @@
 const GRADIENT_RE = /^(linear-gradient|radial-gradient|conic-gradient)\(/
 
 export function isGradient(value: string): boolean {
-  return GRADIENT_RE.test(value.trim())
+  return value ? GRADIENT_RE.test(value.trim()) : false
 }
 
 export function backgroundCSSProperty(value: string): string {

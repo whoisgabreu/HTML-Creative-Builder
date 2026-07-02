@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "html-creative-builder": {
+      "type": "remote",
+      "url": "https://overture-yippee-directive.ngrok-free.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer 4815162342"
+      }
+    }
+  }
+}

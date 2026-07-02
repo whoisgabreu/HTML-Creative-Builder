@@ -45,6 +45,19 @@ function migrateElementShadows(el: Record<string, unknown>): Record<string, unkn
   return el
 }
 
+function normalizeElement(el: any): Element {
+  if (el.type === 'container' || el.type === 'group') {
+    el.children = el.children ?? []
+  }
+  if (el.type === 'container') {
+    el.overflowHidden = el.overflowHidden ?? false
+    el.borderRadius = el.borderRadius ?? 0
+    el.borderColor = el.borderColor ?? '#000000'
+    el.borderStyle = el.borderStyle ?? 'solid'
+  }
+  return el as Element
+}
+
 const API = 'http://localhost:8000'
 
 interface EditorState {
@@ -201,7 +214,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setProject: (project) => set({
     project: {
       ...project,
-      elements: project.elements.map((el: any) => migrateElementShadows(el) as Element),
+      elements: project.elements.map((el: any) => normalizeElement(migrateElementShadows(el)) as Element),
     },
   }),
 
@@ -734,6 +747,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const res = await fetch(`${API}/api/projects/${id}`)
     if (!res.ok) return
     const data = await res.json()
+    if (data.elements) {
+      data.elements = data.elements.map((el: any) => normalizeElement(migrateElementShadows(el)))
+    }
     set({ project: data })
   },
 

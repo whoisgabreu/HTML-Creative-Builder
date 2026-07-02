@@ -1,0 +1,241 @@
+{
+  "id": "friedland_law_v2",
+  "name": "Friedland Law Premium V2",
+  "canvas": { "width": 1080, "height": 1080 },
+  "palette": { "id": "advocacia" },
+  "elements": [
+    {
+      "id": "clip",
+      "type": "container",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "overflowHidden": true,
+      "backgroundColor": "transparent",
+      "locked": true,
+      "children": ["bg","image","image_overlay_dark","image_bottom_grad","image_caption","blend_gradient","glow1","ring1","ring2","accent_bar","badge","badge_txt","title1","title2","sub","pill1","pill1_txt","pill2","pill2_txt","divider","eyebrow","brand","glass_card","card_txt1","card_txt2","cta"]
+    },
+    {
+      "id": "bg",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "backgroundColor": "linear-gradient(150deg, #12121C 0%, #1B1B2F 55%, #23233D 100%)"
+    },
+    {
+      "id": "image",
+      "type": "image",
+      "x": 520, "y": 0, "width": 560, "height": 1080,
+      "src": "https://images.unsplash.com/photo-1505664194779-8beaceb93744?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "objectFit": "cover",
+      "objectPosition": "center"
+    },
+    {
+      "id": "image_overlay_dark",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 520, "y": 0, "width": 560, "height": 1080,
+      "backgroundColor": "rgba(10,10,18,0.30)"
+    },
+    {
+      "id": "image_bottom_grad",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 520, "y": 760, "width": 560, "height": 320,
+      "backgroundColor": "linear-gradient(180deg, rgba(18,18,28,0) 0%, rgba(12,12,20,0.92) 100%)"
+    },
+    {
+      "id": "image_caption",
+      "type": "text",
+      "x": 560, "y": 990, "width": 480,
+      "content": "JUSTICE. SERVED.",
+      "fontSize": 20, "fontWeight": 700, "fontFamily": "Inter", "color": "#E8D4A0",
+      "letterSpacing": 4, "textAlign": "right"
+    },
+    {
+      "id": "blend_gradient",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 380, "y": 0, "width": 340, "height": 1080,
+      "backgroundColor": "linear-gradient(90deg, #12121C 0%, #17172480 45%, rgba(18,18,28,0) 100%)"
+    },
+    {
+      "id": "glow1",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": -180, "y": -200, "width": 520, "height": 520,
+      "backgroundColor": "rgba(197,165,90,0.18)",
+      "borderRadius": 999,
+      "filter": { "blur": 20 }
+    },
+    {
+      "id": "ring1",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": -140, "y": -160, "width": 420, "height": 420,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(197,165,90,0.22)",
+      "borderWidth": 2,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": 8
+    },
+    {
+      "id": "ring2",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": -90, "y": -110, "width": 320, "height": 320,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(197,165,90,0.14)",
+      "borderWidth": 2,
+      "borderStyle": "solid",
+      "borderRadius": 999
+    },
+    {
+      "id": "accent_bar",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 0, "y": 0, "width": 10, "height": 1080,
+      "backgroundColor": "linear-gradient(180deg, #E8D4A0, #C5A55A, #8A7239)"
+    },
+    {
+      "id": "badge",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 80, "y": 78, "width": 270, "height": 46,
+      "backgroundColor": "linear-gradient(90deg, #E8D4A0, #C5A55A)",
+      "borderRadius": 23,
+      "shadows": [{ "color": "rgba(197,165,90,0.55)", "blur": 26, "offsetX": 0, "offsetY": 8, "spread": 0, "inset": false }]
+    },
+    {
+      "id": "badge_txt",
+      "type": "text",
+      "x": 80, "y": 92, "width": 270,
+      "content": "FREE CONSULTATION",
+      "fontSize": 14, "fontWeight": 700, "fontFamily": "Inter", "color": "#1B1B2F",
+      "textAlign": "center", "letterSpacing": 2
+    },
+    {
+      "id": "title1",
+      "type": "text",
+      "x": 80, "y": 186, "width": 420,
+      "content": "INJURED IN AN",
+      "fontSize": 56, "fontWeight": 800, "fontFamily": "Inter", "color": "#F5F0E8",
+      "lineHeight": 1.05, "letterSpacing": -1
+    },
+    {
+      "id": "title2",
+      "type": "text",
+      "x": 80, "y": 254, "width": 420,
+      "content": "ACCIDENT?",
+      "fontSize": 56, "fontWeight": 800, "fontFamily": "Inter", "color": "#E8D4A0",
+      "lineHeight": 1.05, "letterSpacing": -1,
+      "shadows": [{ "color": "rgba(197,165,90,0.6)", "blur": 35, "offsetX": 0, "offsetY": 0, "spread": 0, "inset": false }]
+    },
+    {
+      "id": "sub",
+      "type": "text",
+      "x": 80, "y": 355, "width": 410,
+      "content": "You may be entitled to compensation. We fight for injury victims across FL, NY & NJ.",
+      "fontSize": 21, "fontWeight": 400, "fontFamily": "Inter", "color": "#C9C4D6", "lineHeight": 1.5
+    },
+    {
+      "id": "pill1",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 80, "y": 465, "width": 195, "height": 42,
+"backgroundColor": "rgba(197,165,90,0.14)",
+"borderColor": "rgba(197,165,90,0.4)",
+"borderWidth": 1,
+"borderStyle": "solid",
+"borderRadius": 21
+},
+{
+"id": "pill1_txt",
+      "type": "text",
+      "x": 80, "y": 479, "width": 195,
+      "content": "24/7 AVAILABLE",
+      "fontSize": 12, "fontWeight": 700, "fontFamily": "Inter", "color": "#E8D4A0",
+      "textAlign": "center", "letterSpacing": 1
+    },
+    {
+      "id": "pill2",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 285, "y": 465, "width": 215, "height": 42,
+"backgroundColor": "rgba(197,165,90,0.14)",
+"borderColor": "rgba(197,165,90,0.4)",
+"borderWidth": 1,
+"borderStyle": "solid",
+"borderRadius": 21
+},
+{
+"id": "pill2_txt",
+      "type": "text",
+      "x": 285, "y": 479, "width": 215,
+      "content": "NO FEE UNLESS WE WIN",
+      "fontSize": 12, "fontWeight": 700, "fontFamily": "Inter", "color": "#E8D4A0",
+      "textAlign": "center", "letterSpacing": 1
+    },
+    {
+      "id": "divider",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 80, "y": 545, "width": 80, "height": 3,
+      "backgroundColor": "#C5A55A"
+    },
+    {
+      "id": "eyebrow",
+      "type": "text",
+      "x": 80, "y": 568, "width": 400,
+      "content": "FRIEDLAND LAW",
+      "fontSize": 26, "fontWeight": 700, "fontFamily": "Inter", "color": "#F5F0E8", "letterSpacing": 1
+    },
+    {
+      "id": "brand",
+      "type": "text",
+      "x": 80, "y": 605, "width": 400,
+      "content": "PERSONAL INJURY ATTORNEYS",
+      "fontSize": 14, "fontWeight": 600, "fontFamily": "Inter", "color": "#8F89A8", "letterSpacing": 2
+    },
+    {
+      "id": "glass_card",
+      "type": "container",
+      "x": 80, "y": 680, "width": 420, "height": 150,
+      "backgroundColor": "rgba(255,255,255,0.07)",
+      "borderColor": "rgba(197,165,90,0.35)",
+      "borderWidth": 1.5,
+      "borderRadius": 20,
+      "backdropFilter": { "blur": 24 },
+      "shadows": [
+        { "color": "rgba(197,165,90,0.25)", "blur": 40, "offsetX": 0, "offsetY": 18, "spread": 0, "inset": false },
+        { "color": "rgba(0,0,0,0.4)", "blur": 25, "offsetX": 0, "offsetY": 10, "spread": 0, "inset": false }
+      ],
+      "children": []
+    },
+    {
+      "id": "card_txt1",
+      "type": "text",
+      "x": 110, "y": 706, "width": 360,
+      "content": "★★★★★ 500+ Cases Won",
+      "fontSize": 21, "fontWeight": 700, "fontFamily": "Inter", "color": "#E8D4A0"
+    },
+    {
+      "id": "card_txt2",
+      "type": "text",
+      "x": 110, "y": 746, "width": 360,
+      "content": "Se Habla Español  ·  Millions Recovered",
+      "fontSize": 15, "fontWeight": 400, "fontFamily": "Inter", "color": "#C9C4D6"
+    },
+    {
+      "id": "cta",
+      "type": "button",
+      "btnType": "premium",
+      "x": 80, "y": 800, "width": 420, "height": 76,
+      "content": "GET YOUR FREE CASE REVIEW →",
+      "fontSize": 18, "fontWeight": 700, "fontFamily": "Inter", "color": "#1B1B2F",
+      "textAlign": "center",
+      "backgroundColor": "linear-gradient(135deg, #E8D4A0, #C5A55A)",
+      "borderRadius": 12, "letterSpacing": 1,
+      "shadows": [{ "color": "rgba(197,165,90,0.6)", "blur": 45, "offsetX": 0, "offsetY": 16, "spread": 0, "inset": false }]
+    }
+  ]
+}

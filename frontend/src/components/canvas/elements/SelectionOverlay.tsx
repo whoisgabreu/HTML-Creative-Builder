@@ -29,10 +29,10 @@ export function SelectionOverlay({ element, scale }: Props) {
       <div
         style={{
           position: 'absolute',
-          left: element.x,
-          top: element.y,
-          width: element.width,
-          height: element.height,
+          left: element.x ?? 0,
+          top: element.y ?? 0,
+          width: element.width ?? 0,
+          height: element.height ?? 0,
           border: '1.5px solid #3b82f6',
           transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
           transformOrigin: '50% 50%',
@@ -43,9 +43,9 @@ export function SelectionOverlay({ element, scale }: Props) {
 
       {/* Rotation line + handle */}
       {(() => {
-        const rotDist = element.height / 2 + 26
-        const cx = element.x + element.width / 2
-        const cy = element.y + element.height / 2
+        const rotDist = (element.height ?? 0) / 2 + 26
+        const cx = element.x + (element.width ?? 0) / 2
+        const cy = element.y + (element.height ?? 0) / 2
         return (
           <div
             style={{
@@ -90,11 +90,11 @@ export function SelectionOverlay({ element, scale }: Props) {
 
       {/* Resize handles */}
       {(() => {
-        const cw = element.width
-        const ch = element.height
+        const cw = element.width ?? 0
+        const ch = element.height ?? 0
         const cx = element.x + cw / 2
         const cy = element.y + ch / 2
-        const angleRad = (element.rotation * Math.PI) / 180
+        const angleRad = ((element.rotation ?? 0) * Math.PI) / 180
         const cosA = Math.cos(angleRad)
         const sinA = Math.sin(angleRad)
         const hs = Math.max(6, 8 / scale)

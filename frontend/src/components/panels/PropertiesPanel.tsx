@@ -469,7 +469,7 @@ function VisualContainer({ element }: { element: ContainerElement }) {
         <Switch checked={element.overflowHidden} onCheckedChange={(v) => updateElement(element.id, { overflowHidden: v })} />
         <Label className="text-xs">Overflow oculto</Label>
       </div>
-      {element.children.length > 0 && (
+      {element.children?.length > 0 && (
         <div className="text-xs text-muted-foreground space-y-1">
           <p className="font-medium text-foreground">Filhos ({element.children.length})</p>
           {element.children.map((childId) => {
@@ -483,9 +483,11 @@ function VisualContainer({ element }: { element: ContainerElement }) {
           })}
         </div>
       )}
-      <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => removeFromContainer(element.id, element.children[element.children.length - 1])}>
-        Remover último do Container
-      </Button>
+      {element.children?.length > 0 && (
+        <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => removeFromContainer(element.id, element.children[element.children.length - 1])}>
+          Remover último do Container
+        </Button>
+      )}
       <div className="pt-2 border-t">
         <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => { const { convertToPath } = useEditorStore.getState(); convertToPath(element.id) }}>
           Converter em Path

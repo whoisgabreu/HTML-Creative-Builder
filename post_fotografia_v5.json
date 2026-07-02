@@ -1,0 +1,183 @@
+{
+  "id": "post_fotografia_v5",
+  "name": "Post Instagram - Fotografia Lens Glass Refinado",
+  "canvas": { "width": 1080, "height": 1080 },
+  "palette": { "id": "custom" },
+  "elements": [
+    {
+      "id": "clip",
+      "type": "container",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "overflowHidden": true, "locked": true,
+      "rotation": 0, "zIndex": 0,
+      "backgroundColor": "transparent",
+      "borderWidth": 0,
+      "children": ["bg", "glow_circle", "deco_ring_outer", "deco_ring_mid", "deco_ring_inner", "img_photo", "circle_highlight", "card_glass"]
+    },
+    {
+      "id": "bg",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 0, "y": 0, "width": 1080, "height": 1080,
+      "backgroundColor": "linear-gradient(150deg, #1A1A2E 0%, #2D1B2E 50%, #1A1A2E 100%)",
+      "rotation": 0, "zIndex": 1
+    },
+    {
+      "id": "glow_circle",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 240, "y": 100, "width": 600, "height": 600,
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 999,
+      "opacity": 0.1,
+      "filter": { "blur": 50 },
+      "rotation": 0, "zIndex": 2
+    },
+    {
+      "id": "deco_ring_outer",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 190, "y": 50, "width": 700, "height": 700,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(255,107,157,0.12)",
+      "borderWidth": 1,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": 5,
+      "shadows": [{ "color": "rgba(255,107,157,0.15)", "blur": 8, "offsetX": 0, "offsetY": 0 }],
+      "zIndex": 3
+    },
+    {
+      "id": "deco_ring_mid",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 230, "y": 90, "width": 620, "height": 620,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(255,107,157,0.2)",
+      "borderWidth": 2,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": -3,
+      "shadows": [{ "color": "rgba(255,107,157,0.2)", "blur": 10, "offsetX": 0, "offsetY": 0 }],
+      "zIndex": 4
+    },
+    {
+      "id": "deco_ring_inner",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 270, "y": 130, "width": 540, "height": 540,
+      "backgroundColor": "transparent",
+      "borderColor": "rgba(255,107,157,0.35)",
+      "borderWidth": 1.5,
+      "borderStyle": "solid",
+      "borderRadius": 999,
+      "rotation": 8,
+      "shadows": [{ "color": "rgba(255,107,157,0.25)", "blur": 6, "offsetX": 0, "offsetY": 0 }],
+      "zIndex": 5
+    },
+    {
+      "id": "img_photo",
+      "type": "image",
+      "x": 290, "y": 150, "width": 500, "height": 500,
+      "src": "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "objectFit": "cover",
+      "borderRadius": 999,
+      "rotation": 0, "zIndex": 6
+    },
+    {
+      "id": "circle_highlight",
+      "type": "shape",
+      "shapeType": "circle",
+      "x": 620, "y": 220, "width": 50, "height": 50,
+      "backgroundColor": "#FFFFFF",
+      "borderRadius": 999,
+      "opacity": 0.25,
+      "rotation": 0, "zIndex": 7
+    },
+    {
+      "id": "card_glass",
+      "type": "container",
+      "x": 120, "y": 680, "width": 840, "height": 340,
+      "backgroundColor": "rgba(255,255,255,0.07)",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "borderColor": "rgba(255,255,255,0.15)",
+      "borderStyle": "solid",
+      "padding": 44,
+      "overflowHidden": true,
+      "backdropFilter": { "blur": 16 },
+      "shadows": [
+        { "color": "rgba(0,0,0,0.12)", "blur": 10, "offsetX": 0, "offsetY": 4 },
+        { "color": "rgba(0,0,0,0.22)", "blur": 40, "offsetX": 0, "offsetY": 18 }
+      ],
+      "rotation": 0, "zIndex": 8,
+      "children": ["label_photo", "title", "deco_line", "cta", "footer"]
+    },
+    {
+      "id": "label_photo",
+      "type": "text",
+      "x": 165, "y": 735,
+      "content": "📷 FOTOGRAFIA",
+      "fontFamily": "Inter",
+      "fontSize": 13,
+      "fontWeight": 700,
+      "color": "#FF6B9D",
+      "letterSpacing": 8,
+      "textAlign": "left",
+      "rotation": 0, "zIndex": 9
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "x": 165, "y": 775, "width": 650,
+      "content": "Testando MCP",
+      "fontFamily": "Inter",
+      "fontSize": 56,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "letterSpacing": -1.5,
+      "lineHeight": 1.0,
+      "textAlign": "left",
+      "rotation": 0, "zIndex": 10
+    },
+    {
+      "id": "deco_line",
+      "type": "shape",
+      "shapeType": "rect",
+      "x": 165, "y": 855, "width": 60, "height": 3,
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 1.5,
+      "rotation": 0, "zIndex": 11
+    },
+    {
+      "id": "cta",
+      "type": "button",
+      "x": 165, "y": 890, "width": 240, "height": 52,
+      "content": "VER PORTFÓLIO",
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "backgroundColor": "#FF6B9D",
+      "borderRadius": 26,
+      "letterSpacing": 3,
+      "shadows": [
+        { "color": "rgba(255,107,157,0.4)", "blur": 20, "offsetX": 0, "offsetY": 8 },
+        { "color": "rgba(255,107,157,0.2)", "blur": 6, "offsetX": 0, "offsetY": 2 }
+      ],
+      "rotation": 0, "zIndex": 12
+    },
+    {
+      "id": "footer",
+      "type": "text",
+      "x": 165, "y": 955,
+      "content": "@fotografia.portfolio",
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 500,
+      "color": "rgba(255,255,255,0.35)",
+      "textAlign": "left",
+      "rotation": 0, "zIndex": 13
+    }
+  ]
+}
