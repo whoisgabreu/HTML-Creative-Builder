@@ -36,6 +36,7 @@ export function useResize({ element, scale, disabled }: UseResizeOptions): { han
   const makeHandler = useCallback((handleId: ResizeHandleId): HandleResult => {
     const onPointerDown = (e: React.PointerEvent) => {
       if (disabled || element.locked) return
+      if (e.button !== 0 || e.ctrlKey || e.metaKey) return
       e.stopPropagation()
       e.preventDefault()
       selectElement(element.id)

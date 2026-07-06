@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { Header } from './Header'
+import { SubHeader } from './SubHeader'
 import { Toolbar } from '@/components/panels/Toolbar'
 import { LayersPanel } from '@/components/panels/LayersPanel'
 import { PropertiesPanel } from '@/components/panels/PropertiesPanel'
@@ -24,6 +25,7 @@ export function EditorLayout() {
     <div className="h-screen flex flex-col bg-gray-50">
       <FontStyleInjector />
       <Header />
+      <SubHeader />
       <Toolbar />
       <CanvasSizeSelector />
       <div className="flex-1 flex overflow-hidden">

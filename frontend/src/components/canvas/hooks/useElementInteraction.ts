@@ -33,6 +33,7 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if (disabled || element.locked) return
     if (e.button !== 0) return
+    if (e.ctrlKey || e.metaKey) return
     e.stopPropagation()
 
     if (e.shiftKey) {

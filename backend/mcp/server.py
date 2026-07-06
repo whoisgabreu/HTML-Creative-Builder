@@ -19,7 +19,7 @@ def _get_schema_reference(section: str = "") -> dict:
     base_properties = [
         {"prop": "id", "type": "string", "default": "UUID", "desc": "Identificador único. Preferir prefixos: txt_, img_, shape_, container_, btn_, grup_, path_"},
         {"prop": "name", "type": "string (opt)", "default": "auto-gerado (ex: 'Texto 1')", "desc": "Nome visível na barra lateral"},
-        {"prop": "type", "type": "ElementType", "default": "—", "desc": "Obrigatório: text, image, shape, container, button, group, path"},
+        {"prop": "type", "type": "ElementType", "default": "—", "desc": "Obrigatório: text, image, shape, container, button, group, path, icon"},
         {"prop": "x", "type": "number", "default": "0", "desc": "Posição horizontal absoluta ao canvas (px)"},
         {"prop": "y", "type": "number", "default": "0", "desc": "Posição vertical absoluta ao canvas (px)"},
         {"prop": "width", "type": "number", "default": "100", "desc": "Largura (px)"},
@@ -124,16 +124,31 @@ def _get_schema_reference(section: str = "") -> dict:
                 {"prop": "fillColor", "type": "string", "default": '"transparent"', "desc": "hex, rgba, transparent"},
                 {"prop": "strokeColor", "type": "string", "default": '"#000000"'},
                 {"prop": "strokeWidth", "type": "number", "default": "2", "desc": "px"},
+                {"prop": "strokeLinecap", "type": '"round" | "butt" | "square"', "default": '"round"', "desc": "Forma da ponta da linha"},
+                {"prop": "strokeLinejoin", "type": '"round" | "miter" | "bevel"', "default": '"round"', "desc": "Forma da junção entre segmentos"},
+                {"prop": "strokeDasharray", "type": "string (opt)", "default": '—', "desc": 'Ex: "5,5" para linha tracejada'},
+                {"prop": "closePath", "type": "boolean (opt)", "default": "false", "desc": "false = linha aberta (curvas decorativas)"},
             ],
-            "no_children": True, "no_overflow": True, "desc": "Apenas visual (fill + stroke). pathData auto-gerado de vertices",
+            "no_children": True, "no_overflow": True, "desc": "Apenas visual (fill + stroke). pathData auto-gerado de vertices. closePath:false para curvas abertas",
+        },
+        {
+            "type": "icon", "label": "Ícone (Lucide)",
+            "props": [
+                {"prop": "iconName", "type": "string", "default": '"Zap"', "desc": "Nome Lucide: Zap, Heart, Star, Check, Play, ArrowRight, Circle, User, Search, Globe, Bell, Mail, MapPin, Clock, Camera, Shield, Award, Target, TrendingUp, DollarSign, ShoppingCart, Gift, Home, Menu, Settings, Lock, Phone, etc"},
+                {"prop": "color", "type": "string", "default": '"#000000"', "desc": "hex, rgba, transparent"},
+                {"prop": "size", "type": "number", "default": "48", "desc": "px (24-96)"},
+                {"prop": "strokeWidth", "type": "number", "default": "2", "desc": "px (1-4). 2=fino, 3-4=bold"},
+            ],
+            "no_children": True, "render": "inline SVG via Lucide paths. NUNCA use emoji — substitua por icon.",
+            "desc": "Ícone vetorial Lucide. iconName obrigatório. Renderizado como inline SVG sem dependência externa.",
         },
     ]
     vertex_props = [
         {"prop": "x", "type": "number", "desc": "Posição relativa ao elemento"},
         {"prop": "y", "type": "number", "desc": "Posição relativa ao elemento"},
         {"prop": "type", "type": '"straight" | "mirrored" | "asymmetric"'},
-        {"prop": "handleIn", "type": "{x, y} (opt)", "desc": "Alça bezier de entrada"},
-        {"prop": "handleOut", "type": "{x, y} (opt)", "desc": "Alça bezier de saída"},
+        {"prop": "handleIn", "type": "{x, y} (opt)", "desc": "Alça bezier de entrada. Se type=mirrored, espelha handleOut"},
+        {"prop": "handleOut", "type": "{x, y} (opt)", "desc": "Alça bezier de saída. Se type=mirrored, espelha handleIn"},
     ]
     shadow_def = [
         {"prop": "color", "type": "string", "desc": "#RRGGBB, #RRGGBBAA, rgba(), transparent"},
@@ -200,8 +215,8 @@ def _get_schema_reference(section: str = "") -> dict:
         {"id": "border-circular", "name": "Circular", "borderRadius": 999, "borderWidth": 1, "borderStyle": "solid"},
     ]
     rules = [
-        "id deve ser único em elements[]. Preferir prefixos: txt_, img_, shape_, container_, btn_, grup_, path_",
-        "type é obrigatório — 7 valores: text, image, shape, container, button, group, path",
+        "id deve ser único em elements[]. Preferir prefixos: txt_, img_, shape_, container_, btn_, grup_, path_, icon_",
+        "type é obrigatório — 8 valores: text, image, shape, container, button, group, path, icon",
         "Coordenadas (x, y) são SEMPRE absolutas ao canvas, nunca relativas ao container pai. Podem ser negativas.",
         "zIndex determina ordem (maior = à frente). Default = 1.",
         "opacity entre 0 e 1.",
@@ -214,7 +229,8 @@ def _get_schema_reference(section: str = "") -> dict:
         "container: padding uniforme. overflowHidden:true corta filhos. Container de clipping não deve ter estilos visuais.",
         "button: textAlign SEMPRE 'center'. Sempre definir backgroundColor.",
         "group: apenas agrupamento lógico. NÃO tem representação visual própria.",
-        "path: apenas visual (fill+stroke). NÃO tem children nem overflowHidden. pathData auto-gerado de vertices.",
+        "path: apenas visual (fill+stroke). NÃO tem children nem overflowHidden. pathData auto-gerado de vertices. closePath:false para curvas abertas decorativas. strokeDasharray para tracejado.",
+        "icon: iconName obrigatório (nome Lucide). NUNCA use emoji — substitua sempre por elemento icon. size 24-96px, strokeWidth 2-4.",
         "Nunca use filter.brightness: 0 — isso torna o elemento invisível/preto.",
         "Spread não funciona em drop-shadow() (elementos path). Use box-shadow/text-shadow para spread.",
     ]
@@ -257,6 +273,7 @@ def _get_schema_reference(section: str = "") -> dict:
         "presets": {"text": text_presets, "button": button_presets, "border": border_presets},
         "rules": rules,
         "best_practices": best_practices,
+        "icon": {"type": "icon", "label": "Ícone (Lucide)", "props": element_types[-1]["props"], "no_children": True},
         "example_project": {
             "canvas": {"width": 1080, "height": 1080},
             "palette": {"id": "tecnologia"},
@@ -278,6 +295,7 @@ def _get_schema_reference(section: str = "") -> dict:
         "colors": colors_supported,
         "gradients": [{"syntax": "linear-gradient(angle, color1, color2, ...)", "example": "linear-gradient(135deg, #F59E0B, #D97706)"}],
         "blend_modes": blend_modes,
+        "icon": {"type": "icon", "label": "Ícone (Lucide)", "props": element_types[-1]["props"], "no_children": True},
         "presets": {"text": text_presets, "button": button_presets, "border": border_presets},
         "rules": rules,
         "best_practices": best_practices,
@@ -338,12 +356,26 @@ def _get_usage_guide(topic: str = "") -> str:
 **Dica:** group não renderiza nada visualmente — é apenas organização lógica
 **Cuidado:** Para agrupamento VISUAL use container. group é só para organização
 
+### icon
+**Quando usar:** Substituir emojis, ícones decorativos, ícones de feature, setas, badges visuais, ícones em CTA
+**Como configurar:** iconName obrigatório (Lucide). color + size + strokeWidth para estilizar
+**Exemplo:** Banner tech: ícone Zap 64px accent + headline "Velocidade Máxima" + CTA
+**Dica:** size 48-64 para destaque principal, 24-32 para inline junto a texto. strokeWidth 2=fino (moderno), 3-4=bold (impacto). Cor do accent palette para integração visual com o tema
+**REGRRA:** NUNCA use emoji em criativos — sempre substitua por elemento icon com nome Lucide (Zap, Heart, Star, Check, Play, ArrowRight, Circle, User, Search, Globe, Bell, Mail, MapPin, Clock, Camera, Shield, Award, Target, TrendingUp, DollarSign, ShoppingCart, etc)
+
 ### path
-**Quando usar:** Logos vetorizados, setas decorativas, formas orgânicas, ilustrações, selos
-**Como configurar:** vertices define geometria (fonte da verdade). fillColor + strokeColor + strokeWidth
-**Exemplo:** Seta curva decorativa apontando para o CTA, selo "NOVO" destacado
-**Dica:** path é SEMPRE fechado (último → primeiro vértice). Para linha sem fill, use strokeColor + strokeWidth e fillColor:"transparent"
+**Quando usar:** Logos vetorizados, setas decorativas, formas orgânicas, ilustrações, selos, curvas decorativas abertas
+**Como configurar:** vertices define geometria (fonte da verdade). fillColor + strokeColor + strokeWidth. closePath:false para linha aberta
+**Exemplo:** Seta curva decorativa apontando para o CTA, selo "NOVO" destacado, underline ondulado na headline
+**Dica:** closePath:false para curvas abertas (linhas decorativas). strokeLinecap:"round" para pontas suaves. strokeDasharray:"5,5" para tracejado. handles mirrored geram curvas bezier suaves automáticas (use type:"mirrored" nos vértices). 3 vértices = curva orgânica simples
 **Cuidado:** path NÃO tem children — é apenas visual. spread em shadow NÃO funciona em path (usa drop-shadow)
+
+### badge / badges
+**Quando usar:** Selos de status (AO VIVO, PREMIUM), tags de categoria (TECH, VENDA), contadores (notificações), selos de desconto (-30%), indicadores de verificação
+**Como configurar:** 3 estilos — (1) **Pill Sólida**: shape rect + backgroundColor + borderRadius:50 + text bold all-caps. (2) **Outline**: shape rect + backgroundColor:transparent + borderColor. (3) **Icon + Texto**: shape rect fundo + icon (size 16) + text ao lado
+**Exemplo:** Badge Icon Premium: shape fundo gradiente dourado (borderRadius:50) + icon "Award" (size 16, #1B1B2F) + text "PREMIUM" (12px, 800, #1B1B2F, letterSpacing 2)
+**Dica:** letterSpacing 1.5-2 para texto all-caps. fontSize 11-14 para badges small, 20 para badges de desconto. Posicione no canto superior direito do card com x/y fixos. Consulte get_component("badges") para 14 variações prontas
+**REGRRA:** NUNCA use emoji em badges — sempre icon Lucide + text. Prefira badges com ícone (Badge Icon Check, Badge Icon Zap, Badge Icon Award) para comunicação visual mais rápida
 
 ## Efeitos e Utilitários
 
@@ -454,7 +486,11 @@ Container clipping → image fundo (full)
         "container": "## container\n**Quando usar:**",
         "button": "## button\n**Quando usar:**",
         "group": "## group\n**Quando usar:**",
+        "icon": "## icon\n**Quando usar:**",
+        "icons": "## icon\n**Quando usar:**",
         "path": "## path\n**Quando usar:**",
+        "badge": "## badge / badges",
+        "badges": "## badge / badges",
         "shadows": "## Sombras (shadows)",
         "shadow": "## Sombras (shadows)",
         "blur": "## Blur / Filtros (filter)",
@@ -576,6 +612,20 @@ Container com bg branco (#FFFFFF) → shadow-medium → borderRadius 12 → padd
 ### Glassmorphism Premium
 Imagem de fundo com filter brightness 0.6 → container glass sobreposto (rgba bg + backdropFilter blur) → texto branco → borda sutil rgba(255,255,255,0.2). Ideal para: stories, cards sobrepostos, banners promocionais.
 
+### Icon as Visual Anchor
+Ícone Lucide grande central (type:icon, iconName:"Zap", size:80, color:accent) + headline abaixo + CTA. Ideal para: telas de carregamento, features sections, landing pages minimalistas. Escolha ícones que REPRESENTEM o conceito: Zap=velocidade, Shield=segurança, Star=qualidade, Heart=saúde/amor, Target=precisão. NUNCA use emoji — sempre Lucide icon element. strokeWidth:2 para fino, 3-4 para bold.
+
+### Organic Curve Accent
+Path aberto (type:path, 3 vértices com handles mirrored, closePath:false) como linha decorativa suave. Preencha com gradiente sutil no stroke ou fillColor:"transparent" + strokeColor:accent. Ideal para: dividir seções, underline elegante de headline, ondas decorativas no rodapé, setas curvas apontando para CTA. strokeLinecap:"round" para pontas suaves. strokeDasharray:"5,5" para tracejado decorativo.
+
+### Badge Premium Usage
+Badges comunicam status, urgência, categoria ou selo de qualidade. Use BADGE (nunca texto solto) para destacar informações contextuais. 3 estilos principais:
+- **Badge Pill Sólida:** Fundo sólido + texto bold all-caps. Ideal para tags de desconto (-30%), status (AO VIVO), categoria (TECH). borderRadius 20-50, letterSpacing 1.5-2.
+- **Badge Outline:** Border + bg transparente. Ideal para selos premium, VIP, exclusivo. borderColor combinando com accent da paleta.
+- **Badge Icon + Texto:** Ícone Lucide + texto no mesmo pill. Ideal para tags híbridas (Zap+TECH, Check+APROVADO, Award+PREMIUM). icon size 16, strokeWidth 2.5, cor do ícone igual ao texto.
+- **Posicionamento:** Badges ficam no canto superior (esquerdo ou direito) ou inline junto ao título. Nunca no centro isolado.
+- **14 variações** disponíveis em get_component("badges").
+
 ## Anti-Patterns (NUNCA FAZER)
 
 - **Texto minúsculo:** corpo < 14px é ilegível em mobile
@@ -654,6 +704,10 @@ Imagem de fundo com filter brightness 0.6 → container glass sobreposto (rgba b
         "patterns": full[full.find("## Patterns que Convertem"):full.find("## Anti-Patterns")].strip(),
         "antipatterns": full[full.find("## Anti-Patterns"):full.find("## Estratégia")].strip(),
         "platforms": full[full.find("## Estratégia"):].strip(),
+        "icons": full[full.find("### Icon as Visual Anchor"):full.find("### Organic Curve Accent")].strip(),
+        "curves": full[full.find("### Organic Curve Accent"):full.find("## Anti-Patterns")].strip(),
+        "bezier": full[full.find("### Organic Curve Accent"):full.find("## Anti-Patterns")].strip(),
+        "badges": full[full.find("### Badge Premium Usage"):full.find("## Anti-Patterns")].strip(),
     }
 
     result = ""
@@ -685,8 +739,10 @@ def _get_creative_context() -> str:
 1. get_creative_context() + get_design_strategy() ← CHAME AMBAS PRIMEIRO.
    - get_creative_context: schema, regras, anti-patterns, 12 componentes prontos, 3 templates
    - get_design_strategy: persona designer sênior, brief criativo, princípios de design
-2. Se precisar de MAIS EXEMPLOS de uma categoria → get_component("headlines")
-3. Se precisar do JSON COMPLETO de um componente específico → query_rag("componentes glassmorphism")
+2. Se o design pedir ÍCONE → use type:icon com nome Lucide (NUNCA emoji). Consulte get_component("icons") para exemplos.
+2.5 Se o design pedir CURVA ORGÂNICA → use path com 3+ vertices mirrored handles + closePath:false. Consulte get_component("paths") para exemplos.
+2.6 Se o design pedir BADGE/SELO/TAG → use get_component("badges") para 14 variações (pill, outline, glass, icon+badge, número). Prefira badges com ícone Lucide (Badge Icon Premium, Badge Icon Check, Badge Icon Zap) a badges só com shape+text.
+3. Se precisar do JSON COMPLETO de um componente específico → query_rag("componentes glassmorphism") ou query_rag("icones zap")
 4. Com o JSON do projeto pronto → json_to_html(project_json) para HTML
 5. Para ver o resultado visual → json_to_png(project_json) para PNG
 
@@ -710,7 +766,7 @@ zIndex(1), opacity(0-1), visible(true), locked(false),
 shadows[]?, filter?, backdropFilter?, scale?(1), skewX?(0),
 skewY?(0), blendMode?("normal"), customCSS?, description?
 
-## ELEMENTOS (7 tipos)
+## ELEMENTOS (8 tipos)
 
 SHAPE: type:"shape", shapeType:"rect"|"circle"|"ellipse"|"triangle",
 backgroundColor(OBRIGATÓRIO — mínimo "transparent"),
@@ -722,6 +778,10 @@ TEXT: type:"text", content(string), fontFamily(OBRIGATÓRIO, padrão "Inter"),
 fontSize(32), fontWeight(400), color("#FFFFFF"),
 textAlign("left"|"center"|"right"), lineHeight?(1.2),
 letterSpacing?(0), textTransform?, textShadow?, textStroke?
+
+ICON: type:"icon", iconName(string obrigatório — nome Lucide: Zap, Heart, Star, Check, Play, Circle, User, Search, Globe, Bell, Mail, MapPin, Clock, Camera, etc),
+color("#000000"), strokeWidth(2), size(48). Ícone via inline SVG (Lucide), sem dependência externa.
+NÃO use emoji — use ICON sempre que precisar de ícone.
 
 IMAGE: type:"image", src(url or base64),
 objectFit("cover"|"contain"|"fill"), objectPosition?("center"),
@@ -740,7 +800,10 @@ btnType?("solid"|"outline"|"ghost"|"premium")
 GROUP: type:"group", children[](obrigatório). Sem bg/border/shadow próprio.
 
 PATH: type:"path", vertices[](obrigatório,mín2), fillColor?,
-strokeColor?, strokeWidth?(2), closePath?(false). Sombra=drop-shadow.
+strokeColor?, strokeWidth?(2), closePath?(false),
+strokeLinecap?("round"|"butt"|"square"),
+strokeLinejoin?("round"|"miter"|"bevel"),
+strokeDasharray?(string ex "5,5"). Sombra=drop-shadow.
 
 ## VERTEX
 {"x":number,"y":number} — coordenadas absolutas
@@ -794,6 +857,8 @@ hard-light|soft-light|difference|exclusion|hue|saturation|color|luminosity
 - Regra 70/20/10 (bg/primary/accent), contraste 4.5:1
 - Padding bordas 40px, espaçamento 24-48px
 - Mesmo borderRadius em cards/botões mesmo tipo. Máx 2 cores destaque+neutros
+- **ÍCONES**: use elemento ICON (nunca emoji). Nomes Lucide: Zap, Heart, Star, Check, Play, ArrowRight, Globe, Bell, Mail, MapPin, Clock, User, Search, Camera, Shield, Award, Target, TrendingUp, etc
+- **CURVAS BEZIER**: paths com 3+ vértices mirrored + closePath:false + fillColor:"transparent" + strokeColor:accent = linhas decorativas elegantes. strokeDasharray para tracejado
 
 ## ANTI-PATTERNS (NUNCA)
 - brightness:0 → use visible:false
@@ -807,7 +872,7 @@ hard-light|soft-light|difference|exclusion|hue|saturation|color|luminosity
 - container/shape/button sem backgroundColor → CRASHA o frontend (isGradient undefined)
   SEMPRE incluir backgroundColor, use "transparent" se o elemento não tiver cor
 
-## COMPONENT BANK — 12 exemplos prontos pra copiar
+## COMPONENT BANK — 13 exemplos prontos pra copiar
 Cada componente é um dict de elemento JSON. Copie, ajuste x/y/width/content e cole no seu projeto.
 Consulte query_rag("componentes...") ou get_component(categoria) para mais opções.
 
@@ -838,8 +903,10 @@ Consulte query_rag("componentes...") ou get_component(categoria) para mais opç�
 ### 9. Glassmorphism Card Completo
 {"type":"container","backgroundColor":"rgba(255,255,255,0.08)","backdropFilter":{"blur":16},"borderRadius":30,"borderWidth":1,"borderColor":"rgba(255,255,255,0.18)","borderStyle":"solid","overflowHidden":true,"padding":40,"shadows":[{"color":"rgba(0,0,0,0.22)","blur":40,"offsetX":0,"offsetY":18}]}
 
-### 10. Badge Pill + Dot AO VIVO
-["bg_pill",{"type":"shape","shapeType":"rect","backgroundColor":"#E53935","borderRadius":20},"dot",{"type":"shape","shapeType":"circle","backgroundColor":"#FFFFFF","opacity":0.9,"borderRadius":999},"txt",{"type":"text","content":"AO VIVO","fontFamily":"Inter","fontSize":14,"fontWeight":800,"color":"#FFFFFF","letterSpacing":1.5,"textAlign":"center"}]
+### 10. Badge Icon Premium (Award + PREMIUM)
+{"type":"shape","shapeType":"rect","backgroundColor":"linear-gradient(90deg, #E8D4A0, #C5A55A)","borderRadius":50,"borderWidth":0,"width":180,"height":32},
+{"type":"icon","iconName":"Award","color":"#1B1B2F","size":16,"strokeWidth":2.5,"x":16,"y":8},
+{"type":"text","content":"PREMIUM","fontFamily":"Inter","fontSize":12,"fontWeight":800,"color":"#1B1B2F","letterSpacing":2,"textAlign":"center","x":40,"y":8,"width":120,"height":16}
 
 ### 11. Glow Circular com Blur
 {"type":"shape","shapeType":"circle","backgroundColor":"#FFFFFF","opacity":0.22,"filter":{"blur":40},"borderRadius":999,"borderWidth":0}
@@ -889,7 +956,13 @@ Story vertical: bg pastel + glow rosa + imagem circular + título serifado + CTA
 {"id":"cta","type":"button","btnType":"premium","x":340,"y":980,"width":400,"height":60,"content":"DESCUBRA AGORA","fontFamily":"Inter","fontSize":16,"fontWeight":700,"color":"#FFFFFF","backgroundColor":"linear-gradient(135deg,#FF3366,#DB2777)","borderRadius":50,"borderWidth":0,"textAlign":"center","letterSpacing":2,"shadows":[{"color":"rgba(219,39,119,0.3)","blur":24,"offsetX":0,"offsetY":8}]}
 ]}
 
-Consulte get_component(categoria) para mais componentes ou query_rag("componentes [categoria]") para busca completa no banco de componentes (60 peças em 14 categorias).
+Consulte get_component(categoria) para mais componentes ou query_rag("componentes [categoria]") para busca completa no banco de componentes (85 peças em 15 categorias).
+
+## ÍCONES LUCIDE (elemento ICON)
+Use o elemento type:"icon" para ícones vetoriais. NUNCA use emoji.
+Propriedades: iconName(string), color, size(px), strokeWidth.
+Ícones disponíveis (60+): Zap, Heart, Star, Check, Play, ArrowRight, Circle, Square, Triangle, User, Search, Bell, Mail, Phone, MapPin, Clock, Camera, Shield, Award, Target, Globe, Home, Menu, Settings, Lock, TrendingUp, DollarSign, ShoppingCart, Gift, etc.
+Renderização: inline SVG via Lucide paths — zero dependência externa no export.
 """
 
 
@@ -953,7 +1026,7 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "query_rag",
-        "description": "PASSO 3 (opcional). Use DEPOIS do contexto (get_creative_context + get_design_strategy) para buscar algo específico. Busca no banco de instruções E no banco de componentes (60 peças). Ex: query_rag('componentes glassmorphism') ou query_rag('badge ao vivo').^",
+        "description": "PASSO 3 (opcional). Use DEPOIS do contexto (get_creative_context + get_design_strategy) para buscar algo específico. Busca no banco de instruções E no banco de componentes (85 peças em 15 categorias). Ex: query_rag('componentes glassmorphism') ou query_rag('icones zap lucide') ou query_rag('badge ao vivo').^",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -986,13 +1059,13 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "get_schema_reference",
-        "description": "⚠️ REDUNDANTE — get_creative_context já tem todo o schema completo. Use apenas se precisar de uma formatação diferente.^",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "section": {
-                    "type": "string",
-                    "description": "Filtrar seção: 'elements', 'rules', 'presets', 'palette', 'shadows', 'filters', 'colors', 'gradients', 'blend_modes', 'canvas', 'example', 'best_practices', 'vertex' — se omitido, retorna o guia completo",
+"description": "⚠️ REDUNDANTE — get_creative_context já tem todo o schema completo. Use apenas se precisar de uma formatação diferente.^",
+         "inputSchema": {
+             "type": "object",
+             "properties": {
+                 "section": {
+                     "type": "string",
+                     "description": "Filtrar seção: 'elements', 'rules', 'presets', 'palette', 'shadows', 'filters', 'colors', 'gradients', 'blend_modes', 'canvas', 'example', 'best_practices', 'vertex', 'icon' — se omitido, retorna o guia completo",
                     "default": "",
                 }
             },
@@ -1000,13 +1073,13 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "get_usage_guide",
-        "description": "⚠️ REDUNDANTE — get_creative_context já tem guias de uso, exemplos e componentes prontos. Use query_rag para buscar tópicos específicos.^",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "topic": {
-                    "type": "string",
-                    "description": "Filtrar por tópico: 'text', 'image', 'shape', 'container', 'button', 'group', 'path', 'shadows', 'filters', 'blur', 'glassmorphism', 'clip_path', 'gradients', 'blend_modes', 'layouts' — se omitido, retorna o guia completo",
+"description": "⚠️ REDUNDANTE — get_creative_context já tem guias de uso, exemplos e componentes prontos. Use query_rag para buscar tópicos específicos.^",
+         "inputSchema": {
+             "type": "object",
+             "properties": {
+                 "topic": {
+                     "type": "string",
+                     "description": "Filtrar por tópico: 'text', 'image', 'shape', 'container', 'button', 'group', 'icon', 'badge', 'path', 'shadows', 'filters', 'blur', 'glassmorphism', 'clip_path', 'gradients', 'blend_modes', 'layouts' — se omitido, retorna o guia completo",
                     "default": "",
                 }
             },
@@ -1014,13 +1087,13 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "get_design_strategy",
-        "description": "PASSO 1 (junto com get_creative_context). CHAME PRIMEIRO. Brief criativo que transforma o agente em DESIGNER SÊNIOR. Retorna persona, filosofia, princípios, patterns, anti-patterns e checklists para criar peças premium de alta conversão. Use antes de qualquer criativo. Depois use get_component() para +exemplos ou query_rag() para busca.^",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "focus": {
-                    "type": "string",
-                    "description": "Foco específico: 'persona', 'philosophy', 'principles', 'typography', 'color', 'composition', 'patterns', 'antipatterns', 'platforms' — se omitido, retorna o brief completo",
+"description": "PASSO 1 (junto com get_creative_context). CHAME PRIMEIRO. Brief criativo que transforma o agente em DESIGNER SÊNIOR. Retorna persona, filosofia, princípios, patterns, anti-patterns e checklists para criar peças premium de alta conversão. Use antes de qualquer criativo. Depois use get_component() para +exemplos ou query_rag() para busca.^",
+         "inputSchema": {
+             "type": "object",
+             "properties": {
+                 "focus": {
+                     "type": "string",
+                     "description": "Foco específico: 'persona', 'philosophy', 'principles', 'typography', 'color', 'composition', 'patterns', 'antipatterns', 'platforms', 'icons', 'curves', 'bezier', 'badges' — se omitido, retorna o brief completo",
                     "default": "",
                 },
                 "platform": {
@@ -1033,13 +1106,13 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "get_component",
-        "description": "PASSO 2 (opcional). Use DEPOIS do contexto (get_creative_context + get_design_strategy). Retorna JSONs completos de componentes prontos para copiar no criativo. Filtre por categoria: backgrounds, headlines, subtitles, ctas, cards, glows, badges, shadows, glassmorphism, images, accents, paths, groups, layouts. Aceita sinônimos (button, title, glass...).^",
+        "description": "PASSO 2 (opcional). Use DEPOIS do contexto (get_creative_context + get_design_strategy). Retorna JSONs completos de componentes prontos para copiar no criativo. Filtre por categoria: backgrounds, headlines, subtitles, ctas, cards, glows, badges, shadows, glassmorphism, icons, images, accents, paths, groups, layouts. Aceita sinônimos (button, title, glass, icon, lucide...).^",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "categoria": {
                     "type": "string",
-                    "description": "Filtrar por categoria: backgrounds, headlines, subtitles, ctas, cards, glows, badges, shadows, glassmorphism, images, accents, paths, groups, layouts. Aceita sinônimos em inglês (background, title, button, glass, etc). Se omitido, retorna exemplos variados de todas as categorias.",
+                    "description": "Filtrar por categoria: backgrounds, headlines, subtitles, ctas, cards, glows, badges, shadows, glassmorphism, icons, images, accents, paths, groups, layouts. Aceita sinônimos (background, title, button, glass, icon, lucide, etc). Se omitido, retorna exemplos variados de todas as categorias.",
                     "default": "",
                 },
                 "limite": {

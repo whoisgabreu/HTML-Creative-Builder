@@ -1,7 +1,23 @@
 import json
+import os
 import re
 from html import escape
 from typing import Any
+
+_ICON_REGISTRY = None
+
+_ICON_DATA_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "icon_data.py")
+
+
+def _get_icon_paths(name: str) -> dict | None:
+    global _ICON_REGISTRY
+    if _ICON_REGISTRY is None:
+        _ICON_REGISTRY = {}
+        if os.path.exists(_ICON_DATA_PATH):
+            ns: dict = {}
+            exec(compile(open(_ICON_DATA_PATH, encoding="utf-8").read(), _ICON_DATA_PATH, "exec"), ns)
+            _ICON_REGISTRY = ns.get("ICON_REGISTRY", {})
+    return _ICON_REGISTRY.get(name)
 
 _GRADIENT_RE = re.compile(r'^(linear-gradient|radial-gradient|conic-gradient)\(')
 
@@ -220,7 +236,7 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
             f"border-radius: {element.get('borderRadius', 0)}px; "
             f"object-fit: cover;"
         )
-    elif el_type == "path":
+    elif el_type == "icon":
         return base
     elif el_type == "shape":
         radius = (
@@ -297,6 +313,33 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
             if el.get("id") in children
         )
         return f'<div style="{style}">\n{children_html}\n</div>'
+    elif el_type == "icon":
+        icon_name = element.get("iconName", "Zap")
+        icon_data = _get_icon_paths(icon_name)
+        if not icon_data:
+            return f'<div style="{style}"></div>'
+        ic_size = element.get("size", 48)
+        ic_color = escape(element.get("color", "#000000"))
+        ic_stroke = element.get("strokeWidth", 2)
+        el_w = element.get("width", 80)
+        el_h = element.get("height", 80)
+        cx, cy = el_w / 2, el_h / 2
+        half = ic_size / 2
+        svg_x = cx - half
+        svg_y = cy - half
+        paths_html = "\n".join(
+            f'    <path d="{p}" fill="none" stroke="{ic_color}" stroke-width="{ic_stroke}" stroke-linecap="round" stroke-linejoin="round" />'
+            for p in icon_data.get("paths", [])
+        )
+        return (
+            f'<div style="{style}">\n'
+            f'  <svg viewBox="{icon_data.get("viewBox", "0 0 24 24")}" '
+            f'style="position:absolute;left:{svg_x}px;top:{svg_y}px;width:{ic_size}px;height:{ic_size}px;overflow:visible;" '
+            f'xmlns="http://www.w3.org/2000/svg">\n'
+            f'{paths_html}\n'
+            f'  </svg>\n'
+            f'</div>'
+        )
     elif el_type == "path":
         svg_width = element.get("width", 200)
         svg_height = element.get("height", 200)
@@ -304,12 +347,17 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
         fill = escape(element.get("fillColor", "#3b82f6"))
         stroke = escape(element.get("strokeColor", "#000000"))
         stroke_width = element.get("strokeWidth", 0)
+        linecap = element.get("strokeLinecap", "round")
+        linejoin = element.get("strokeLinejoin", "round")
+        dasharray = element.get("strokeDasharray", "")
+        dash_attr = f' stroke-dasharray="{escape(dasharray)}"' if dasharray else ""
         return (
             f'<div style="{style}">\n'
             f'  <svg viewBox="0 0 {svg_width} {svg_height}" '
             f'style="width:100%;height:100%;overflow:visible;" '
             f'xmlns="http://www.w3.org/2000/svg">\n'
-            f'    <path d="{path_data}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" />\n'
+            f'    <path d="{path_data}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" '
+            f'stroke-linecap="{linecap}" stroke-linejoin="{linejoin}"{dash_attr} />\n'
             f'  </svg>\n'
             f'</div>'
         )

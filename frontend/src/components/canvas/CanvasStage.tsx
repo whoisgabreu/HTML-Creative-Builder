@@ -9,8 +9,12 @@ export function CanvasStage() {
   const {
     project, selectElement, selectedElementId, selectedElementIds, removeElement, updateElement,
     components, addComponentToCanvas, snapToGrid, gridSize, alignmentGuides,
+    canvasZoom, setCanvasZoom, canvasPanX, canvasPanY, setCanvasPan,
   } = useEditorStore()
   const containerRef = useRef<HTMLDivElement>(null)
+  const panning = useRef(false)
+  const panStart = useRef({ x: 0, y: 0 })
+  const lastPan = useRef({ x: 0, y: 0 })
 
   const [editingText, setEditingText] = useState<{
     id: string
@@ -42,11 +46,12 @@ export function CanvasStage() {
     .filter((el) => !childIds.has(el.id))
     .sort((a, b) => a.zIndex - b.zIndex)
 
-  const scale = Math.min(
+  const fitScale = Math.min(
     800 / project.canvas.width,
     600 / project.canvas.height,
     1,
   )
+  const scale = fitScale * canvasZoom
 
   const stageW = project.canvas.width * scale
   const stageH = project.canvas.height * scale
@@ -88,49 +93,67 @@ export function CanvasStage() {
     }
   }, [components, scale])
 
-  const handleStartEdit = useCallback((el: TextElement) => {
-    setEditingText({
-      id: el.id,
-      value: el.content,
-      x: el.x,
-      y: el.y,
-      width: el.width,
-      height: el.height,
-      fontSize: el.fontSize,
-      fontFamily: el.fontFamily,
-      color: el.color,
-      textAlign: el.textAlign,
-      lineHeight: el.lineHeight,
-    })
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const handler = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        const store = useEditorStore.getState()
+        const delta = -e.deltaY * 0.001
+        const newZoom = Math.max(0.1, Math.min(5, store.canvasZoom + delta * store.canvasZoom))
+        store.setCanvasZoom(newZoom)
+      }
+    }
+    el.addEventListener('wheel', handler, { passive: false })
+    return () => el.removeEventListener('wheel', handler)
   }, [])
 
-  const handleFinishEdit = useCallback(() => {
-    if (!editingText) return
-    updateElement(editingText.id, { content: editingText.value })
-    setEditingText(null)
-  }, [editingText, updateElement])
+  const getCanvasCoords = useCallback((clientX: number, clientY: number) => {
+    const container = containerRef.current
+    if (!container) return { x: 0, y: 0, rect: new DOMRect() }
+    const rect = container.getBoundingClientRect()
+    const x = (clientX - rect.left) / scale
+    const y = (clientY - rect.top) / scale
+    return { x, y, rect }
+  }, [scale])
 
-  const handleCancelEdit = useCallback(() => {
-    setEditingText(null)
-  }, [])
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+    const isPan = e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey))
 
-  const handleBackgroundPointerDown = useCallback((e: React.PointerEvent) => {
-    if (e.button !== 0) return
-    if (!e.shiftKey) selectElement(null)
+    if (isPan) {
+      e.preventDefault()
+      panning.current = true
+      panStart.current = { x: e.clientX, y: e.clientY }
+      lastPan.current = { x: canvasPanX, y: canvasPanY }
+    }
 
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    const startX = (e.clientX - rect.left) / scale
-    const startY = (e.clientY - rect.top) / scale
+    if (e.button !== 0 && !isPan) return
 
-    setRubberBand({ startX, startY, currentX: startX, currentY: startY })
+    if (!isPan && !e.shiftKey) selectElement(null)
+
+    const { x: startX, y: startY, rect } = getCanvasCoords(e.clientX, e.clientY)
+    let currentRect = rect
+
+    if (!isPan) {
+      setRubberBand({ startX, startY, currentX: startX, currentY: startY })
+    }
 
     const onMove = (ev: PointerEvent) => {
-      const x = (ev.clientX - rect.left) / scale
-      const y = (ev.clientY - rect.top) / scale
+      if (panning.current) {
+        const dx = ev.clientX - panStart.current.x
+        const dy = ev.clientY - panStart.current.y
+        setCanvasPan(lastPan.current.x + dx, lastPan.current.y + dy)
+        return
+      }
+      const rect2 = currentRect
+      const x = (ev.clientX - rect2.left) / scale
+      const y = (ev.clientY - rect2.top) / scale
       setRubberBand((prev) => prev ? { ...prev, currentX: x, currentY: y } : null)
     }
 
     const onUp = () => {
+      panning.current = false
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       setRubberBand((prev) => {
@@ -174,20 +197,48 @@ export function CanvasStage() {
 
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
-  }, [scale, selectElement])
+  }, [scale, selectElement, getCanvasCoords, canvasPanX, canvasPanY, setCanvasPan])
+
+  const handleStartEdit = useCallback((el: TextElement) => {
+    setEditingText({
+      id: el.id,
+      value: el.content,
+      x: el.x,
+      y: el.y,
+      width: el.width,
+      height: el.height,
+      fontSize: el.fontSize,
+      fontFamily: el.fontFamily,
+      color: el.color,
+      textAlign: el.textAlign,
+      lineHeight: el.lineHeight,
+    })
+  }, [])
+
+  const handleFinishEdit = useCallback(() => {
+    if (!editingText) return
+    updateElement(editingText.id, { content: editingText.value })
+    setEditingText(null)
+  }, [editingText, updateElement])
+
+  const handleCancelEdit = useCallback(() => {
+    setEditingText(null)
+  }, [])
 
   const rb = rubberBand
 
   return (
     <div
       ref={containerRef}
-      className="flex-1 flex items-center justify-center bg-gray-200 overflow-hidden"
+      className="flex-1 flex items-center justify-center bg-[#e2e8f0] overflow-hidden select-none"
+      onContextMenu={(e) => e.preventDefault()}
     >
       <div
         className="relative"
         style={{
           width: stageW,
           height: stageH,
+          transform: `translate(${canvasPanX}px, ${canvasPanY}px)`,
           background: '#ffffff',
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
           ...(snapToGrid ? {
@@ -195,7 +246,7 @@ export function CanvasStage() {
               'linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
               'linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px)',
             ].join(', '),
-            backgroundSize: `${gridSize}px ${gridSize}px`,
+            backgroundSize: `${gridSize * scale}px ${gridSize * scale}px`,
           } : {}),
         }}
       >
@@ -209,7 +260,7 @@ export function CanvasStage() {
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}
-          onPointerDown={handleBackgroundPointerDown}
+          onPointerDown={handlePointerDown}
         >
           {sortedElements.map((element) => (
             <RenderElement
@@ -227,7 +278,6 @@ export function CanvasStage() {
             return <SelectionOverlay key={`sel-${id}`} element={el} scale={scale} />
           })}
 
-          {/* Rubber-band selection rectangle */}
           {rb && Math.abs(rb.currentX - rb.startX) > 1 && Math.abs(rb.currentY - rb.startY) > 1 && (
             <div
               style={{
@@ -244,7 +294,6 @@ export function CanvasStage() {
             />
           )}
 
-          {/* Alignment guides */}
           {alignmentGuides.map((g, i) => (
             g.orientation === 'vertical' ? (
               <div

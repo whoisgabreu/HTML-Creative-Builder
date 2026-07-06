@@ -199,6 +199,19 @@ export function updateHandle(
   })
 }
 
+export function curveToPath(w: number, h: number): { pathData: string; vertices: Vertex[] } {
+  const cx = w / 2
+  const cy = h / 2
+  const dx = w * 0.35
+  const dy = h * 0.3
+  const vertices: Vertex[] = [
+    { x: cx - dx, y: cy, type: 'straight' },
+    { x: cx, y: cy - dy, type: 'mirrored', handleIn: { x: cx - dx * 0.4, y: cy - dy * 0.3 }, handleOut: { x: cx + dx * 0.4, y: cy - dy * 0.3 } },
+    { x: cx + dx, y: cy, type: 'mirrored', handleIn: { x: cx + dx * 0.4, y: cy + dy * 0.3 }, handleOut: { x: cx + dx * 0.4 + 10, y: cy + dy * 0.3 } },
+  ]
+  return { pathData: verticesToPathData(vertices, false), vertices }
+}
+
 export function toggleVertexType(vertices: Vertex[], index: number): Vertex[] {
   return vertices.map((v, i) => {
     if (i !== index) return v

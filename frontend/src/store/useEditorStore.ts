@@ -70,6 +70,9 @@ interface EditorState {
   alignmentGuides: GuideLine[]
   customFonts: CustomFont[]
   multiSelectMode: boolean
+  canvasZoom: number
+  canvasPanX: number
+  canvasPanY: number
   projects: Project[]
   templates: Template[]
   components: Component[]
@@ -98,6 +101,11 @@ interface EditorState {
   setSnapToGrid: (enabled: boolean) => void
   setGridSize: (size: number) => void
   setAlignmentGuides: (guides: GuideLine[]) => void
+  setCanvasZoom: (zoom: number) => void
+  zoomIn: () => void
+  zoomOut: () => void
+  zoomToFit: () => void
+  setCanvasPan: (x: number, y: number) => void
 
   // Group actions
   groupElements: (childIds: string[]) => string
@@ -210,6 +218,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   projects: [],
   templates: [],
   components: [],
+  canvasZoom: 1,
+  canvasPanX: 0,
+  canvasPanY: 0,
 
   setProject: (project) => set({
     project: {
@@ -434,6 +445,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setSnapToGrid: (enabled) => set({ snapToGrid: enabled }),
   setGridSize: (size) => set({ gridSize: size }),
   setAlignmentGuides: (guides) => set({ alignmentGuides: guides }),
+
+  setCanvasZoom: (zoom) =>
+    set({ canvasZoom: Math.max(0.1, Math.min(5, zoom)) }),
+
+  zoomIn: () =>
+    set((s) => ({ canvasZoom: Math.min(5, s.canvasZoom + 0.1) })),
+
+  zoomOut: () =>
+    set((s) => ({ canvasZoom: Math.max(0.1, s.canvasZoom - 0.1) })),
+
+  zoomToFit: () =>
+    set({ canvasZoom: 1, canvasPanX: 0, canvasPanY: 0 }),
+
+  setCanvasPan: (x, y) => set({ canvasPanX: x, canvasPanY: y }),
 
   // === GROUP ACTIONS ===
 

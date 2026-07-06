@@ -25,10 +25,85 @@ import type {
   ButtonElement,
   GroupElement,
   PathElement,
+  IconElement,
   Element,
   Vertex,
 } from '@/types'
+import { getIconPaths, ICON_NAMES } from '@/lib/iconData'
 import { TEXT_PRESETS, BUTTON_PRESETS } from '@/data/presets'
+
+function VisualIcon({ element }: { element: IconElement }) {
+  const { updateElement } = useEditorStore()
+  const [search, setSearch] = useState('')
+  const filtered = search
+    ? ICON_NAMES.filter(n => n.toLowerCase().includes(search.toLowerCase()))
+    : ICON_NAMES
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs">Ícone</Label>
+        <div className="relative">
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar ícone..."
+            className="text-xs h-7 mb-1"
+          />
+          <div className="grid grid-cols-6 gap-1 max-h-32 overflow-y-auto border rounded p-1">
+            {filtered.map((name) => {
+              const data = getIconPaths(name)
+              if (!data) return null
+              const selected = element.iconName === name
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  title={name}
+                  className={`flex items-center justify-center p-1 rounded cursor-pointer hover:bg-muted ${
+                    selected ? 'bg-primary/20 ring-1 ring-primary' : ''
+                  }`}
+                  onClick={() => updateElement(element.id, { iconName: name })}
+                >
+                  <svg viewBox={data.viewBox} className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    {data.paths.map((d, i) => <path key={i} d={d} />)}
+                  </svg>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+      <div>
+        <Label className="text-xs">Tamanho</Label>
+        <Input
+          type="number"
+          value={element.size}
+          min={8}
+          max={200}
+          className="text-xs h-7"
+          onChange={(e) => updateElement(element.id, { size: Number(e.target.value) })}
+        />
+      </div>
+      <div>
+        <Label className="text-xs">Cor</Label>
+        <ColorPicker value={element.color} onChange={(v) => updateElement(element.id, { color: v })} />
+      </div>
+      <div>
+        <Label className="text-xs">Espessura do Traço</Label>
+        <Input
+          type="number"
+          value={element.strokeWidth}
+          min={0.5}
+          max={8}
+          step={0.5}
+          className="text-xs h-7"
+          onChange={(e) => updateElement(element.id, { strokeWidth: Number(e.target.value) })}
+        />
+      </div>
+    </div>
+  )
+}
 
 function VisualPath({ element }: { element: PathElement }) {
   const { updateElement } = useEditorStore()
@@ -631,6 +706,7 @@ export function PropertiesPanel() {
     container: 'Container',
     button: 'Botão',
     group: 'Grupo',
+    icon: 'Ícone',
     path: 'Path',
   }[selectedElement.type]
 
@@ -688,6 +764,7 @@ export function PropertiesPanel() {
                 {selectedElement.type === 'button' && <VisualButton element={selectedElement as ButtonElement} />}
                 {selectedElement.type === 'group' && <VisualGroup element={selectedElement as GroupElement} />}
                 {selectedElement.type === 'path' && <VisualPath element={selectedElement as PathElement} />}
+                {selectedElement.type === 'icon' && <VisualIcon element={selectedElement as IconElement} />}
               </>
             )}
             {tab === 'avancado' && !isGroup && (

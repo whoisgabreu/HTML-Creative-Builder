@@ -8,7 +8,7 @@ export interface Vertex {
   type: VertexType
 }
 
-export type ElementType = 'text' | 'image' | 'shape' | 'container' | 'button' | 'group' | 'path'
+export type ElementType = 'text' | 'image' | 'shape' | 'container' | 'button' | 'group' | 'path' | 'icon'
 
 export type CanvasPreset = '1080x1080' | '1080x1350' | '1080x1920' | '1200x628' | '1920x1080' | 'custom'
 
@@ -141,7 +141,15 @@ export interface PathElement extends ElementBase {
   _newVertexIdx?: number
 }
 
-export type ProjectElement = TextElement | ImageElement | ShapeElement | ContainerElement | ButtonElement | GroupElement | PathElement
+export interface IconElement extends ElementBase {
+  type: 'icon'
+  iconName: string
+  size: number
+  color: string
+  strokeWidth: number
+}
+
+export type ProjectElement = TextElement | ImageElement | ShapeElement | ContainerElement | ButtonElement | GroupElement | PathElement | IconElement
 
 export type Element = ProjectElement
 

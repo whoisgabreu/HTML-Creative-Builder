@@ -21,7 +21,22 @@ import { isGradient, setGradientAngle, gradientFirstColor } from '@/lib/gradient
 import { SHADOW_PRESETS } from '@/data/presets'
 
 const GOOGLE_FONTS = [
-  'Inter', 'Poppins', 'Roboto', 'Montserrat', 'Open Sans', 'Arial', 'Georgia',
+  // Sans-serif
+  'Inter', 'Poppins', 'Roboto', 'Montserrat', 'Open Sans',
+  'Arial', 'Helvetica', 'Lato', 'Raleway', 'Nunito',
+  'Work Sans', 'DM Sans', 'Plus Jakarta Sans', 'Manrope', 'Figtree',
+  // Serif
+  'Georgia', 'Merriweather', 'Playfair Display', 'Lora', 'DM Serif Display',
+  'PT Serif', 'Bitter',
+  // Display / Decorative
+  'Anton', 'Bebas Neue', 'Oswald', 'Righteous', 'Archivo Black',
+  'Teko', 'Kanit',
+  // Handwriting
+  'Caveat', 'Dancing Script', 'Pacifico', 'Kaushan Script',
+  'Satisfy',
+  // Monospace
+  'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', 'Source Code Pro',
+  'Space Mono',
 ]
 
 const BLEND_MODES: { value: BlendMode; label: string }[] = [

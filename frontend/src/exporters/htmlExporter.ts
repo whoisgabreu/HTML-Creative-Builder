@@ -1,4 +1,5 @@
-import type { Project, Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, GroupElement, PathElement } from '@/types'
+import type { Project, Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, GroupElement, PathElement, IconElement } from '@/types'
+import { getIconPaths } from '@/lib/iconData'
 import { backgroundCSSProperty } from '@/lib/gradientUtils'
 
 function shadowCSS(element: Element): string {
@@ -216,13 +217,32 @@ function htmlContent(element: Element, allElements: Element[], offsetX = 0, offs
       const b = element as ButtonElement
       return `<button style="${cssStyle(element, offsetX, offsetY)}">${escapeHtml(b.content)}</button>`
     }
+    case 'icon': {
+      const ic = element as IconElement
+      const iconData = getIconPaths(ic.iconName)
+      if (!iconData) return `<div style="${cssStyle(element, offsetX, offsetY)}"></div>`
+      const scale = ic.size / 24
+      const cx = ic.width / 2
+      const cy = ic.height / 2
+      const half = ic.size / 2
+      const svgX = cx - half
+      const svgY = cy - half
+      const pathsHtml = iconData.paths.map(d =>
+        `    <path d="${escapeHtml(d)}" fill="none" stroke="${ic.color}" stroke-width="${ic.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" />`
+      ).join('\n')
+      return `<div style="${cssStyle(element, offsetX, offsetY)}">
+  <svg viewBox="0 0 24 24" style="position:absolute;left:${svgX}px;top:${svgY}px;width:${ic.size}px;height:${ic.size}px;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
+${pathsHtml}
+  </svg>
+</div>`
+    }
     case 'path': {
       const p = element as PathElement
       const svgWidth = element.width
       const svgHeight = element.height
       return `<div style="${cssStyle(element, offsetX, offsetY)}">
   <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width:100%;height:100%;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
-    <path d="${escapeHtml(p.pathData)}" fill="${p.fillColor}" stroke="${p.strokeColor}" stroke-width="${p.strokeWidth}" />
+    <path d="${escapeHtml(p.pathData)}" fill="${p.fillColor}" stroke="${p.strokeColor}" stroke-width="${p.strokeWidth}" stroke-linecap="${(p as any).strokeLinecap || 'round'}" stroke-linejoin="${(p as any).strokeLinejoin || 'round'}"${(p as any).strokeDasharray ? ` stroke-dasharray="${(p as any).strokeDasharray}"` : ''} />
   </svg>
 </div>`
     }

@@ -1119,6 +1119,309 @@ COMPONENT_LIBRARY = [
             }
         ]
     },
+    # ── ICONS ──
+    {
+        "nome": "Ícone Zap (raio) acento",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "zap", "raio", "energia"],
+        "descricao": "Ícone Zap (raio) do Lucide. Use como elemento decorativo ou indicador de potência/velocidade. Nunca use emoji para ícones.",
+        "dica": "Combine com títulos tech. strokeWidth=2 para fino, 3-4 para bold. Cor accent para destaque.",
+        "elementos": [
+            {"type": "icon", "iconName": "Zap", "color": "#36D9FF", "size": 48, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Heart (coração) social",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "heart", "coracao", "social", "like"],
+        "descricao": "Ícone Heart (coração) do Lucide. Ideal para CTAs de curtir, favoritar, saúde, bem-estar.",
+        "dica": "Use cor accent (#E94560) com strokeWidth 2-3. Funciona bem em badges e bullets.",
+        "elementos": [
+            {"type": "icon", "iconName": "Heart", "color": "#E94560", "size": 40, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Star (estrela) rating",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "star", "estrela", "rating", "avaliacao"],
+        "descricao": "Ícone Star (estrela) do Lucide. Para ratings, depoimentos, selos de qualidade.",
+        "dica": "Use doubled (2 ícones sobrepostos): fundo #FFD700 opaco + foreground #FFD700 stroke para glow.",
+        "elementos": [
+            {"type": "icon", "iconName": "Star", "color": "#FFD700", "size": 32, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Check (checkmark) verificação",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "check", "verificado", "checkmark", "sucesso"],
+        "descricao": "Ícone Check (checkmark) do Lucide. Para bullets de benefícios, listas, verificação, sucesso.",
+        "dica": "Use em lista vertical: para cada item, Check + texto à direita. Cor verde (#22C55E) para positivo.",
+        "elementos": [
+            {"type": "icon", "iconName": "Check", "color": "#22C55E", "size": 24, "strokeWidth": 2.5}
+        ]
+    },
+    {
+        "nome": "Ícone ArrowRight (seta) CTA",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "arrow", "seta", "cta", "navegacao"],
+        "descricao": "Ícone ArrowRight (seta direita) do Lucide. Para CTAs, navegação, indicador de direção.",
+        "dica": "Posicione dentro ou ao lado de botões CTA. Cor igual ao texto do botão. size 20-24 para inline.",
+        "elementos": [
+            {"type": "icon", "iconName": "ArrowRight", "color": "#FFFFFF", "size": 24, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone MapPin (localização) endereço",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "mappin", "localizacao", "endereco", "gps"],
+        "descricao": "Ícone MapPin (alfinete mapa) do Lucide. Para endereços, localização, contato.",
+        "dica": "Use com texto de endereço à direita. Cor accent para destaque. size 24-32.",
+        "elementos": [
+            {"type": "icon", "iconName": "MapPin", "color": "#E94560", "size": 28, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Shield (escudo) segurança",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "shield", "escudo", "seguranca", "protecao"],
+        "descricao": "Ícone Shield (escudo) do Lucide. Para selos de segurança, garantia, proteção, confiança.",
+        "dica": "Use com texto 'Garantia' ou 'Seguro'. Cor verde (#22C55E) para confiança. size 32-48.",
+        "elementos": [
+            {"type": "icon", "iconName": "Shield", "color": "#22C55E", "size": 36, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Award (troféu) conquista",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "award", "trofeu", "premio", "conquista", "selo"],
+        "descricao": "Ícone Award (troféu/selo) do Lucide. Para premiações, certificações, selos de qualidade, resultados.",
+        "dica": "Use dourado (#C9A84C) com strokeWidth 2. size 48-64 para destaque em hero.",
+        "elementos": [
+            {"type": "icon", "iconName": "Award", "color": "#C9A84C", "size": 48, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Globe (globo) internacional",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "globe", "globo", "internet", "mundo", "internacional"],
+        "descricao": "Ícone Globe (globo) do Lucide. Para presença internacional, web, conectividade, tecnologia.",
+        "dica": "Use em hero tech ou banner de serviço global. Cor accent (#3B82F6). size 40-56.",
+        "elementos": [
+            {"type": "icon", "iconName": "Globe", "color": "#3B82F6", "size": 48, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Phone (telefone) contato",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "phone", "telefone", "contato", "whatsapp"],
+        "descricao": "Ícone Phone (telefone) do Lucide. Para CTAs de ligar, WhatsApp, contato, suporte.",
+        "dica": "Cor verde (#25D366) para WhatsApp. size 24-32 para botão de contato.",
+        "elementos": [
+            {"type": "icon", "iconName": "Phone", "color": "#25D366", "size": 28, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Play (play) vídeo",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "play", "video", "midia", "player"],
+        "descricao": "Ícone Play (triângulo play) do Lucide. Para CTAs de vídeo, player, mídia, depoimento em vídeo.",
+        "dica": "Use sobreposto a uma imagem circular com overlay escuro. Cor branca, size 40-64.",
+        "elementos": [
+            {"type": "icon", "iconName": "Play", "color": "#FFFFFF", "size": 48, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone User (usuário) avatar",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "user", "usuario", "avatar", "pessoa", "perfil"],
+        "descricao": "Ícone User (silhueta pessoa) do Lucide. Para depoimentos, perfil, login, equipe.",
+        "dica": "Use em cards de depoimento: avatar circular à esquerda + nome + cargo. size 40-48.",
+        "elementos": [
+            {"type": "icon", "iconName": "User", "color": "#94A3B8", "size": 40, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Bell (sino) notificação",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "bell", "sino", "notificacao", "alerta"],
+        "descricao": "Ícone Bell (sino) do Lucide. Para notificações, alertas, push, novidades, lembretes.",
+        "dica": "Use com badge vermelha de notificação sobreposta. Cor accent para destaque.",
+        "elementos": [
+            {"type": "icon", "iconName": "Bell", "color": "#F59E0B", "size": 36, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Search (busca) lupa",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "search", "busca", "lupa", "pesquisa"],
+        "descricao": "Ícone Search (lupa) do Lucide. Para busca, pesquisa, explorar, encontrar.",
+        "dica": "Use em inputs de busca à esquerda. Cor muted (#94A3B8). size 20-24.",
+        "elementos": [
+            {"type": "icon", "iconName": "Search", "color": "#94A3B8", "size": 24, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Camera (câmera) foto",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "camera", "cam", "foto", "fotografia"],
+        "descricao": "Ícone Camera (câmera) do Lucide. Para galeria, fotografia, upload de imagem, portfólio.",
+        "dica": "Use em CTAs de galeria ou sobreposto a imagens. Cor branca com strokeWidth 2.",
+        "elementos": [
+            {"type": "icon", "iconName": "Camera", "color": "#FFFFFF", "size": 40, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone Target (alvo) precisão",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "target", "alvo", "precisao", "objetivo", "meta"],
+        "descricao": "Ícone Target (alvo) do Lucide. Para metas, objetivos, precisão, marketing direcionado.",
+        "dica": "Use em cards de serviço. Cor accent. size 32-40. Funciona bem com texto 'Foco em resultados'.",
+        "elementos": [
+            {"type": "icon", "iconName": "Target", "color": "#3B82F6", "size": 36, "strokeWidth": 2}
+        ]
+    },
+    {
+        "nome": "Ícone TrendingUp (crescimento) gráfico",
+        "categoria": "icons",
+        "tags": ["icon", "lucide", "trending", "crescimento", "grafico", "up", "resultado"],
+        "descricao": "Ícone TrendingUp (linha crescendo) do Lucide. Para resultados, crescimento, métricas, analytics.",
+        "dica": "Use em cards de métrica: número grande + label + ícone no canto. Cor verde para positivo.",
+        "elementos": [
+            {"type": "icon", "iconName": "TrendingUp", "color": "#22C55E", "size": 32, "strokeWidth": 2}
+        ]
+    },
+    # ── BEZIERS / PATHS ──
+    {
+        "nome": "Curva bezier decorativa (3 vértices)",
+        "categoria": "paths",
+        "tags": ["path", "bezier", "curve", "curva", "decorative", "swoosh"],
+        "descricao": "Path bezier com 3 vértices (2 mirror + extremidades straight). Aberto (closePath:false). Para linhas decorativas, dividers, arcos.",
+        "dica": "Use strokeWidth 2-4 com cor accent. O path é aberto — não preenche. Posicione como divider entre seções.",
+        "elementos": [
+            {
+                "type": "path", "fillColor": "transparent", "strokeColor": "#3B82F6", "strokeWidth": 3,
+                "vertices": [{"x": 30, "y": 80, "type": "straight"}, {"x": 120, "y": 20, "type": "mirrored", "handleIn": {"x": 70, "y": 60}, "handleOut": {"x": 170, "y": -20}}, {"x": 210, "y": 80, "type": "mirrored", "handleIn": {"x": 180, "y": 40}, "handleOut": {"x": 240, "y": 120}}]
+            }
+        ]
+    },
+    {
+        "nome": "Arco bezier fechado (ondulação)",
+        "categoria": "paths",
+        "tags": ["path", "bezier", "arc", "arco", "wave", "onda"],
+        "descricao": "Path bezier fechado com 4 vértices formando uma ondulação/flexão. Útil como forma orgânica decorativa.",
+        "dica": "Preencha com gradiente sutil. Use como background shape orgânico substituindo rect.",
+        "elementos": [
+            {
+                "type": "path", "fillColor": "linear-gradient(180deg, rgba(59,130,246,0.15), transparent)", "strokeColor": "transparent", "strokeWidth": 0,
+                "vertices": [{"x": 0, "y": 60, "type": "mirrored", "handleOut": {"x": 40, "y": 0}}, {"x": 120, "y": 20, "type": "mirrored", "handleIn": {"x": 80, "y": 40}, "handleOut": {"x": 160, "y": 0}}, {"x": 240, "y": 60, "type": "mirrored", "handleIn": {"x": 200, "y": 40}, "handleOut": {"x": 260, "y": 80}}, {"x": 0, "y": 120, "type": "straight"}]
+            }
+        ]
+    },
+    # ── BADGES (expandidas) ──
+    {
+        "nome": "Badge Outline Premium (borda dourada)",
+        "categoria": "badges",
+        "tags": ["badge", "outline", "borda", "gold", "dourado", "premium"],
+        "descricao": "Badge com borda dourada e texto escuro. Ideal para selos 'Premium', 'VIP', 'Exclusivo'.",
+        "dica": "Use borderRadius:50 (pill). backgroundColor transparente com border dourada. Texto centralizado com letterSpacing 2.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "x": 0, "y": 0, "backgroundColor": "transparent", "borderRadius": 50, "borderWidth": 1.5, "borderColor": "#C9A84C", "borderStyle": "solid"},
+            {"type": "text", "content": "PREMIUM", "fontFamily": "Inter", "fontSize": 11, "fontWeight": 800, "color": "#C9A84C", "letterSpacing": 2, "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Gradient Status (AO VIVO)",
+        "categoria": "badges",
+        "tags": ["badge", "gradient", "status", "ao vivo", "live", "pill"],
+        "descricao": "Badge pill gradiente vermelho com dot circular branco. Ideal para status 'AO VIVO', 'LIVE', 'AGORA'.",
+        "dica": "Dois shapes: pill bg (verde ou vermelho) + dot branco + texto. letterSpacing alto para impacto.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "linear-gradient(135deg, #E53935, #C62828)", "borderRadius": 20},
+            {"type": "shape", "shapeType": "circle", "x": 10, "y": 10, "width": 8, "height": 8, "backgroundColor": "#FFFFFF", "opacity": 0.9, "borderRadius": 999},
+            {"type": "text", "content": "AO VIVO", "fontFamily": "Inter", "fontSize": 14, "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": 1.5, "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Pill Sólida (Promoção)",
+        "categoria": "badges",
+        "tags": ["badge", "pill", "solid", "promocao", "tag", "venda"],
+        "descricao": "Badge pill sólida com cor sólida vibrante (amarelo/laranja). Para tags de desconto, oferta, promoção.",
+        "dica": "Cor amarelo (#F59E0B) ou vermelho (#E53935). borderRadius 50. Posicione no canto superior direito do card.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "#F59E0B", "borderRadius": 50, "borderWidth": 0},
+            {"type": "text", "content": "-30%", "fontFamily": "Inter", "fontSize": 20, "fontWeight": 800, "color": "#FFFFFF", "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Número (contador)",
+        "categoria": "badges",
+        "tags": ["badge", "contador", "numero", "circle", "notificacao"],
+        "descricao": "Badge circular com número. Ideal para contadores de notificação, steps numerados, indicadores.",
+        "dica": "shapeType:circle com width===height (ex 36x36). fontSize 16, fontWeight 700. Cor accent com texto branco.",
+        "elementos": [
+            {"type": "shape", "shapeType": "circle", "backgroundColor": "#E94560", "borderRadius": 999, "borderWidth": 0},
+            {"type": "text", "content": "1", "fontFamily": "Inter", "fontSize": 16, "fontWeight": 700, "color": "#FFFFFF", "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Icon + Texto (Híbrida)",
+        "categoria": "badges",
+        "tags": ["badge", "icon", "hibrido", "hybrid", "tag"],
+        "descricao": "Badge que combina ícone Lucide + texto. Para tags de categoria com identificação visual.",
+        "dica": "Ícone à esquerda (size 16-20), texto à direita. Fundo pill com bg semitransparente. letterSpacing 1.5.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "rgba(54,217,255,0.15)", "borderRadius": 20, "borderWidth": 1, "borderColor": "rgba(54,217,255,0.3)", "borderStyle": "solid"},
+            {"type": "icon", "iconName": "Zap", "x": 14, "y": 10, "width": 20, "height": 20, "color": "#36D9FF", "size": 16, "strokeWidth": 2},
+            {"type": "text", "content": "TECH", "fontFamily": "Inter", "fontSize": 11, "fontWeight": 800, "color": "#36D9FF", "letterSpacing": 1.5, "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Gradient Glass (Premium Translúcida)",
+        "categoria": "badges",
+        "tags": ["badge", "glass", "translucido", "premium", "pill", "gradient"],
+        "descricao": "Badge pill com gradiente + backdropFilter glass. Efeito premium translúcido para criativos modernos.",
+        "dica": "backdropFilter com blur 8. Fundo gradiente sutil. Borda 1px rgba branco. Texto centralizado com tracking alto.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06))", "backdropFilter": {"blur": 8}, "borderRadius": 50, "borderWidth": 1, "borderColor": "rgba(255,255,255,0.2)", "borderStyle": "solid"},
+            {"type": "text", "content": "EXCLUSIVO", "fontFamily": "Inter", "fontSize": 12, "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": 2.5, "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Icon Premium (Award)",
+        "categoria": "badges",
+        "tags": ["badge", "icon", "premium", "award", "pill"],
+        "descricao": "Badge pill com ícone Award + texto 'PREMIUM'. Fundo gradiente dourado para selo de excelência.",
+        "dica": "Icon size 16, strokeWidth 2.5. Cor do ícone igual ao texto (#1B1B2F). letterSpacing 2 para impacto.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "linear-gradient(90deg, #E8D4A0, #C5A55A)", "borderRadius": 50, "borderWidth": 0},
+            {"type": "icon", "iconName": "Award", "color": "#1B1B2F", "size": 16, "strokeWidth": 2.5},
+            {"type": "text", "content": "PREMIUM", "fontFamily": "Inter", "fontSize": 12, "fontWeight": 800, "color": "#1B1B2F", "letterSpacing": 2, "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Icon Check (Aprovado/Verificado)",
+        "categoria": "badges",
+        "tags": ["badge", "icon", "check", "verified", "pill", "green"],
+        "descricao": "Badge pill verde com ícone Check + texto 'APROVADO'. Para selos de verificação, aprovação, garantia.",
+        "dica": "Fundo verde (#059669) com texto branco. Check size 16. Ideal para 'VERIFICADO', 'APROVADO', 'GARANTIA'.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "#059669", "borderRadius": 50, "borderWidth": 0},
+            {"type": "icon", "iconName": "Check", "color": "#FFFFFF", "size": 16, "strokeWidth": 3},
+            {"type": "text", "content": "APROVADO", "fontFamily": "Inter", "fontSize": 12, "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": 1.5, "textAlign": "center"}
+        ]
+    },
+    {
+        "nome": "Badge Icon Zap (Tech/Rápido)",
+        "categoria": "badges",
+        "tags": ["badge", "icon", "zap", "tech", "pill", "cyan"],
+        "descricao": "Badge pill cyan com ícone Zap + texto. Visual tech moderno para tags de velocidade, desempenho, digital.",
+        "dica": "Fundo cyan (#36D9FF) com texto escuro (#031019). Zap size 16, strokeWidth 2.5. Ideal para 'DIGITAL', 'RÁPIDO', 'TECH'.",
+        "elementos": [
+            {"type": "shape", "shapeType": "rect", "backgroundColor": "#36D9FF", "borderRadius": 50, "borderWidth": 0},
+            {"type": "icon", "iconName": "Zap", "color": "#031019", "size": 16, "strokeWidth": 2.5},
+            {"type": "text", "content": "TECH", "fontFamily": "Inter", "fontSize": 12, "fontWeight": 800, "color": "#031019", "letterSpacing": 1.5, "textAlign": "center"}
+        ]
+    },
 ]
 
 CATEGORIAS = {
@@ -1131,6 +1434,7 @@ CATEGORIAS = {
     "badges": "Badges e Pills: tags, selos, indicadores",
     "shadows": "Sombras: glow colorido, double, faint, neon",
     "glassmorphism": "Glassmorphism: backdropFilter, blur, transparência",
+    "icons": "Ícones Lucide: Zap, Heart, Star, Check, Play, User, Globe, Bell, MapPin, setas, etc",
     "images": "Imagens: full-bleed, clip-path, overlay, filtros",
     "accents": "Accents e Dividers: linhas, barras, ornamentos",
     "paths": "Paths: bezier, arcos, formas customizadas",
@@ -1150,6 +1454,8 @@ CATEGORIAS_SINONIMOS = {
     "pill": "badges",
     "badge": "badges",
     "tag": "badges",
+    "selo": "badges",
+    "stamp": "badges",
     "glow": "glows",
     "ring": "glows",
     "shadow": "shadows",
@@ -1157,6 +1463,9 @@ CATEGORIAS_SINONIMOS = {
     "blur": "glassmorphism",
     "image": "images",
     "img": "images",
+    "icon": "icons",
+    "icons": "icons",
+    "lucide": "icons",
     "divider": "accents",
     "accent": "accents",
     "ornament": "accents",

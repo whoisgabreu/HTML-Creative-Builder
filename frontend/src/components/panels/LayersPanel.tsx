@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Eye, EyeOff, Lock, Unlock } from 'lucide-react'
 import type { Element } from '@/types'
+import { LayerThumbnail } from './LayerThumbnail'
 
 const typeLabels: Record<string, string> = {
   text: 'Texto',
@@ -16,10 +17,10 @@ const typeLabels: Record<string, string> = {
   group: 'Grupo',
 }
 
-function LayerItem({ element, index, dropIndex, onDragStart, onDragOver, onDragEnd, onDrop }: {
+function LayerItem({ element, index, isDragOver, onDragStart, onDragOver, onDragEnd, onDrop }: {
   element: Element
   index: number
-  dropIndex: number | null
+  isDragOver: boolean
   onDragStart: (id: string) => void
   onDragOver: (e: React.DragEvent, idx: number) => void
   onDragEnd: () => void
@@ -27,7 +28,6 @@ function LayerItem({ element, index, dropIndex, onDragStart, onDragOver, onDragE
 }) {
   const { selectedElementId, selectElement, updateElement } = useEditorStore()
   const isSelected = selectedElementId === element.id
-  const showLineAfter = dropIndex === index + 1
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -52,58 +52,68 @@ function LayerItem({ element, index, dropIndex, onDragStart, onDragOver, onDragE
   }, [])
 
   return (
-    <div>
-      {dropIndex === index && (
-        <div className="h-0.5 bg-primary rounded-full mx-2" />
-      )}
+    <div
+      draggable
+      className={`rounded-lg border cursor-pointer transition-all overflow-hidden bg-background ${
+        isSelected ? 'border-primary ring-1 ring-primary' : 'border-border'
+      } ${isDragOver ? 'border-primary ring-2 ring-primary/50' : ''}
+      ${!element.visible ? 'opacity-50' : ''}`}
+      onClick={() => selectElement(element.id)}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', element.id)
+        onDragStart(element.id)
+      }}
+      onDragOver={(e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        onDragOver(e, index)
+      }}
+      onDragEnd={onDragEnd}
+      onDrop={(e) => {
+        e.preventDefault()
+        onDrop(e, index)
+      }}
+    >
       <div
-        draggable
-        className={`flex items-center gap-1 px-2 py-1.5 rounded cursor-pointer text-xs hover:bg-accent ${
-          isSelected ? 'bg-accent border border-primary' : ''
-        } ${!element.visible ? 'opacity-40' : ''}`}
-        onClick={() => selectElement(element.id)}
-        onDragStart={(e) => {
-          e.dataTransfer.effectAllowed = 'move'
-          e.dataTransfer.setData('text/plain', element.id)
-          onDragStart(element.id)
-        }}
-        onDragOver={(e) => {
-          e.preventDefault()
-          e.dataTransfer.dropEffect = 'move'
-          onDragOver(e, index)
-        }}
-        onDragEnd={onDragEnd}
-        onDrop={(e) => {
-          e.preventDefault()
-          onDrop(e, index)
+        className="relative flex items-center justify-center min-h-[80px]"
+        style={{
+          backgroundImage: 'repeating-conic-gradient(#cbd5e1 0% 25%, #f1f5f9 0% 50%)',
+          backgroundSize: '8px 8px',
         }}
       >
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            updateElement(element.id, { visible: !element.visible })
-          }}
-          className="text-muted-foreground hover:text-foreground shrink-0"
-          title={element.visible ? 'Ocultar' : 'Mostrar'}
-        >
-          {element.visible ? <Eye className="size-3" /> : <EyeOff className="size-3" />}
-        </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            updateElement(element.id, { locked: !element.locked })
-          }}
-          className="text-muted-foreground hover:text-foreground shrink-0"
-          title={element.locked ? 'Desbloquear' : 'Bloquear'}
-        >
-          {element.locked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
-        </button>
+        <LayerThumbnail element={element} />
+        <div className="absolute top-1 left-1 flex gap-0.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              updateElement(element.id, { visible: !element.visible })
+            }}
+            className="bg-background/80 backdrop-blur-sm rounded p-0.5 text-muted-foreground hover:text-foreground"
+            title={element.visible ? 'Ocultar' : 'Mostrar'}
+          >
+            {element.visible ? <Eye className="size-3" /> : <EyeOff className="size-3" />}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              updateElement(element.id, { locked: !element.locked })
+            }}
+            className="bg-background/80 backdrop-blur-sm rounded p-0.5 text-muted-foreground hover:text-foreground"
+            title={element.locked ? 'Desbloquear' : 'Bloquear'}
+          >
+            {element.locked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-1.5 py-1 space-y-0.5">
         {editing ? (
           <input
             ref={inputRef}
-            className="flex-1 min-w-0 bg-background border border-primary rounded px-1 py-0.5 text-xs outline-none"
+            className="w-full bg-background border border-primary rounded px-1 py-0.5 text-[10px] outline-none"
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
             onBlur={finishEdit}
@@ -115,19 +125,14 @@ function LayerItem({ element, index, dropIndex, onDragStart, onDragOver, onDragE
           />
         ) : (
           <span
-            className="flex-1 truncate ml-1 cursor-text"
+            className="text-[10px] font-medium truncate block cursor-text"
             onDoubleClick={(e) => { e.stopPropagation(); startEdit() }}
           >
             {displayName}
           </span>
         )}
-        <span className="text-[10px] text-muted-foreground w-4 text-right shrink-0">
-          {element.zIndex}
-        </span>
+        <span className="text-[9px] text-muted-foreground">z {element.zIndex}</span>
       </div>
-      {showLineAfter && (
-        <div className="h-0.5 bg-primary rounded-full mx-2" />
-      )}
     </div>
   )
 }
@@ -135,7 +140,7 @@ function LayerItem({ element, index, dropIndex, onDragStart, onDragOver, onDragE
 export function LayersPanel() {
   const { project, selectedElementId, selectElement, removeElement, bringToFront, sendToBack, reorderLayers } = useEditorStore()
   const dragIdRef = useRef<string | null>(null)
-  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
 
   const sorted = [...project.elements].sort((a, b) => b.zIndex - a.zIndex)
 
@@ -143,22 +148,19 @@ export function LayersPanel() {
     dragIdRef.current = id
   }
 
-  const handleDragOver = (e: React.DragEvent, idx: number) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const y = e.clientY - rect.top
-    const insertAfter = y > rect.height / 2
-    setDropIndex(insertAfter ? idx + 1 : idx)
+  const handleDragOver = (_e: React.DragEvent, idx: number) => {
+    setDragOverIndex(idx)
   }
 
   const handleDragEnd = () => {
     dragIdRef.current = null
-    setDropIndex(null)
+    setDragOverIndex(null)
   }
 
   const handleDrop = (_e: React.DragEvent, dropIdx: number) => {
     const draggedId = dragIdRef.current
     dragIdRef.current = null
-    setDropIndex(null)
+    setDragOverIndex(null)
     if (!draggedId) return
 
     const currentIndex = sorted.findIndex((el) => el.id === draggedId)
@@ -166,8 +168,8 @@ export function LayersPanel() {
 
     const newOrder = sorted.map((el) => el.id)
     newOrder.splice(currentIndex, 1)
-    if (dropIdx > currentIndex) dropIdx--
-    newOrder.splice(dropIdx, 0, draggedId)
+    const adjustedDrop = dropIdx > currentIndex ? dropIdx - 1 : dropIdx
+    newOrder.splice(adjustedDrop, 0, draggedId)
 
     if (newOrder.length === project.elements.filter((el) => newOrder.includes(el.id)).length) {
       reorderLayers(newOrder)
@@ -175,36 +177,37 @@ export function LayersPanel() {
   }
 
   return (
-    <Card className="w-60 border-r rounded-none h-full">
-      <CardHeader className="py-3 px-4">
+    <Card className="w-72 border-r rounded-none h-full flex flex-col">
+      <CardHeader className="py-3 px-4 shrink-0">
         <CardTitle className="text-sm">Camadas</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
-        <ScrollArea className="h-[calc(100vh-12rem)]">
-          <div className="px-2 py-1 space-y-0.5">
-            {sorted.length === 0 && (
-              <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                Nenhum elemento
-              </p>
-            )}
-            {sorted.map((element, idx) => (
-              <LayerItem
-                key={element.id}
-                element={element}
-                index={idx}
-                dropIndex={dropIndex}
-                onDragStart={handleDragStart}
-                onDragOver={handleDragOver}
-                onDragEnd={handleDragEnd}
-                onDrop={handleDrop}
-              />
-            ))}
-          </div>
+      <CardContent className="flex-1 overflow-hidden p-0">
+        <ScrollArea className="h-full">
+          {sorted.length === 0 ? (
+            <p className="text-xs text-muted-foreground px-2 py-8 text-center">
+              Nenhum elemento
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 p-2">
+              {sorted.map((element, idx) => (
+                <LayerItem
+                  key={element.id}
+                  element={element}
+                  index={idx}
+                  isDragOver={dragOverIndex === idx}
+                  onDragStart={handleDragStart}
+                  onDragOver={handleDragOver}
+                  onDragEnd={handleDragEnd}
+                  onDrop={handleDrop}
+                />
+              ))}
+            </div>
+          )}
         </ScrollArea>
         {selectedElementId && (
           <>
             <Separator />
-            <div className="p-2 flex gap-1">
+            <div className="p-2 flex gap-1 shrink-0">
               <Button
                 variant="outline"
                 size="sm"

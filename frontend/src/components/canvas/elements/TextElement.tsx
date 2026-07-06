@@ -20,6 +20,7 @@ export function TextElement({ element, listening = true, stageScale, onEditText 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     if (element.locked || !listening) return
     if (e.button !== 0) return
+    if (e.ctrlKey || e.metaKey) return
 
     const now = Date.now()
     if (now - lastClickRef.current < 350) {

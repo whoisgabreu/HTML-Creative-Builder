@@ -7,6 +7,7 @@ import { ButtonElement } from './ButtonElement'
 import { PathElement } from './PathElement'
 import { ContainerElement } from './ContainerElement'
 import { GroupElement } from './GroupElement'
+import { IconElement } from './IconElement'
 
 interface Props {
   element: Element
@@ -46,6 +47,8 @@ export function RenderElement({ element, dragDisabled, listening = true, stageSc
       return <ButtonElement element={element as import('@/types').ButtonElement} dragDisabled={dragDisabled} listening={listening} stageScale={stageScale} />
     case 'path':
       return <PathElement element={element as import('@/types').PathElement} dragDisabled={dragDisabled} listening={listening} stageScale={stageScale} />
+    case 'icon':
+      return <IconElement element={element as import('@/types').IconElement} dragDisabled={dragDisabled} listening={listening} stageScale={stageScale} />
     case 'group': {
       const group = element as GroupElementType
       const childElements = project.elements
