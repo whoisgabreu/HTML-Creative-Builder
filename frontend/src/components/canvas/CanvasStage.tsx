@@ -217,7 +217,7 @@ export function CanvasStage() {
 
   const handleFinishEdit = useCallback(() => {
     if (!editingText) return
-    updateElement(editingText.id, { content: editingText.value })
+    updateElement(editingText.id, { content: editingText.value, height: editingText.height })
     setEditingText(null)
   }, [editingText, updateElement])
 
@@ -329,8 +329,25 @@ export function CanvasStage() {
 
         {editingText && (
           <textarea
+            ref={(el) => {
+              if (el) {
+                el.style.height = 'auto'
+                el.style.height = el.scrollHeight + 'px'
+              }
+            }}
             value={editingText.value}
-            onChange={(e) => setEditingText({ ...editingText, value: e.target.value })}
+            onChange={(e) => {
+              const ta = e.target
+              const newValue = ta.value
+              ta.style.height = 'auto'
+              const newScrollH = ta.scrollHeight
+              ta.style.height = newScrollH + 'px'
+              setEditingText({
+                ...editingText,
+                value: newValue,
+                height: newScrollH / scale,
+              })
+            }}
             onBlur={handleFinishEdit}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFinishEdit() }
@@ -342,6 +359,7 @@ export function CanvasStage() {
               left: editingText.x * scale,
               top: editingText.y * scale,
               width: editingText.width * scale,
+              minHeight: 20,
               height: editingText.height * scale,
               fontSize: (editingText.fontSize || 16) * scale,
               fontFamily: editingText.fontFamily,

@@ -123,7 +123,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
         line-height: ${t.lineHeight ?? 1.2};
         letter-spacing: ${t.letterSpacing ?? 0}px;
         margin: 0;
-        overflow: hidden;
+        overflow: visible;
       `.replace(/\n\s+/g, ' ')
     }
     case 'image': {

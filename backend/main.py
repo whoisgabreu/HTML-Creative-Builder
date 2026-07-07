@@ -1,6 +1,7 @@
 import sys
 import os
 import json
+import hashlib
 import asyncio
 import logging
 import urllib.parse
@@ -26,7 +27,7 @@ from exporters.html_exporter import generate_html
 from services.rag_service import get_rag_service
 from services.screenshot_service import get_screenshot_service
 from services.auth_service import get_auth_service
-from mcp.server import mcp_server
+from mcp.new_server import component_mcp_server as mcp_server
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="HTML Creative Builder API",
     description="API para criação e exportação de criativos HTML + MCP Server",
-    version="2.1.0",
+    version="2.2.0",
 )
 
 app.add_middleware(
@@ -325,7 +326,8 @@ async def mcp_streamable_http(request: Request):
     body = await request.json()
     session_id = request.headers.get("Mcp-Session-Id", "")
     if not session_id:
-        session_id = os.urandom(8).hex()
+        auth = request.headers.get("Authorization", "")
+        session_id = hashlib.sha256(auth.encode()).hexdigest()[:16]
 
     headers = {"Mcp-Session-Id": session_id}
 

@@ -110,7 +110,7 @@ export function getTextStyle(element: TextElement): React.CSSProperties {
     lineHeight: element.lineHeight ?? 1.2,
     letterSpacing: element.letterSpacing ?? 0,
     margin: 0,
-    overflow: 'hidden',
+    overflow: 'visible',
   }
 }
 
