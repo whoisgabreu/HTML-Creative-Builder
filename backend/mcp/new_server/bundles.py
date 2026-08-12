@@ -1,7 +1,7 @@
 import logging
 from typing import Any
 
-from .creative_state import CreativeState, PALETTES
+from .creative_state import CreativeState, PALETTES, estimate_text_height
 
 logger = logging.getLogger("mcp.new_server.bundles")
 
@@ -13,7 +13,7 @@ def _add_rect(state: CreativeState, x: float, y: float, w: float, h: float, bg: 
         "x": x, "y": y, "width": w, "height": h,
         "backgroundColor": bg, "borderRadius": br,
         "borderWidth": bw, "borderColor": bc, "borderStyle": "solid",
-    })
+    })["id"]
 
 
 def _add_glow(state: CreativeState, color: str, x: float, y: float, w: float, h: float,
@@ -24,7 +24,7 @@ def _add_glow(state: CreativeState, color: str, x: float, y: float, w: float, h:
         "backgroundColor": color, "opacity": opacity,
         "blendMode": blend, "filter": {"blur": blur},
         "borderWidth": 0,
-    })
+    })["id"]
 
 
 def _add_line(state: CreativeState, x: float, y: float, w: float, h: float, color: str, opacity: float = 1.0) -> str:
@@ -33,33 +33,37 @@ def _add_line(state: CreativeState, x: float, y: float, w: float, h: float, colo
         "x": x, "y": y, "width": w, "height": h,
         "backgroundColor": color, "opacity": opacity,
         "borderWidth": 0,
-    })
+    })["id"]
 
 
 def _add_headline(state: CreativeState, text: str, x: float, y: float, fs: float,
                   fw: int, color: str, ff: str = "Inter", ls: float = 0,
-                  align: str = "left", shadow: str = "") -> str:
+                  align: str = "left", shadow: str = "", w: int = 0, h: int = 0) -> str:
+    box_w = w or 600
+    line_h = 1.1
+    box_h = h or estimate_text_height(text, int(fs), box_w, line_h, ls)
     el = {
         "type": "text", "content": text,
-        "x": x, "y": y, "width": 600, "height": 80,
+        "x": x, "y": y, "width": box_w, "height": box_h,
         "fontFamily": ff, "fontSize": fs, "fontWeight": fw,
-        "color": color, "textAlign": align, "lineHeight": 1.1,
+        "color": color, "textAlign": align, "lineHeight": line_h,
         "letterSpacing": ls,
     }
     if shadow:
         el["textShadow"] = shadow
-    return state.add_element("headline", el)
+    return state.add_element("headline", el)["id"]
 
 
 def _add_paragraph(state: CreativeState, text: str, x: float, y: float, w: float,
                    fs: float, color: str, ff: str = "Inter",
-                   lh: float = 1.5, align: str = "left") -> str:
+                   lh: float = 1.5, align: str = "left", h: int = 0) -> str:
+    box_h = h or estimate_text_height(text, int(fs), int(w), lh, 0)
     return state.add_element("paragraph", {
         "type": "text", "content": text,
-        "x": x, "y": y, "width": w, "height": 60,
+        "x": x, "y": y, "width": w, "height": box_h,
         "fontFamily": ff, "fontSize": fs, "fontWeight": 400,
         "color": color, "textAlign": align, "lineHeight": lh, "letterSpacing": 0,
-    })
+    })["id"]
 
 
 def _add_button(state: CreativeState, text: str, x: float, y: float, w: float, h: float,
@@ -71,7 +75,7 @@ def _add_button(state: CreativeState, text: str, x: float, y: float, w: float, h
         "fontFamily": "Inter", "fontSize": fs, "fontWeight": fw,
         "color": tc, "backgroundColor": bg, "borderRadius": br,
         "borderWidth": 0, "textAlign": "center", "letterSpacing": ls,
-    })
+    })["id"]
 
 
 def handle_createHero(state: CreativeState, args: dict) -> dict:
@@ -157,7 +161,7 @@ def handle_createSplitLayout(state: CreativeState, args: dict) -> dict:
         "width": int(cw * 0.5), "height": ch,
         "objectFit": "cover",
         "filter": {"brightness": 70},
-    })
+    })["id"]
     ids.append(img)
 
     overlay = state.add_element("overlay", {
@@ -167,7 +171,7 @@ def handle_createSplitLayout(state: CreativeState, args: dict) -> dict:
         "backgroundColor": "#1B1B2F",
         "blendMode": "multiply",
         "borderWidth": 0,
-    })
+    })["id"]
     ids.append(overlay)
 
     if side == "right":
@@ -202,7 +206,7 @@ def handle_createGlassCard(state: CreativeState, args: dict) -> dict:
     x, y = args["x"], args["y"]
     w, h = args["width"], args["height"]
 
-    cid = state.add_element("container", {
+    c = state.add_element("container", {
         "type": "container",
         "x": x, "y": y,
         "width": w, "height": h,
@@ -217,7 +221,7 @@ def handle_createGlassCard(state: CreativeState, args: dict) -> dict:
         "overflowHidden": True,
         "shadows": [{"color": "rgba(0,0,0,0.15)", "blur": 24, "offsetX": 0, "offsetY": 8}],
     })
-    return {"componentId": cid, "type": "glass_card", "elementCount": state.element_count()}
+    return {"componentId": c["id"], "type": "glass_card", "elementCount": state.element_count()}
 
 
 def handle_createStatsCard(state: CreativeState, args: dict) -> dict:
@@ -241,7 +245,7 @@ def handle_createStatsCard(state: CreativeState, args: dict) -> dict:
         "children": [],
         "overflowHidden": True,
         "shadows": [{"color": "rgba(0,0,0,0.1)", "blur": 16, "offsetX": 0, "offsetY": 4}],
-    })
+    })["id"]
     ids.append(glass)
 
     stat_el = _add_headline(state, stat, x + 20, y + 15, 36, 800, "#FFFFFF",

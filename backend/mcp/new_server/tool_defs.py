@@ -1,14 +1,42 @@
 TOOL_DEFINITIONS = [
     {
+        "name": "batchTools",
+        "description": "EXECUÇÃO EM LOTE. PASSO PRINCIPAL PARA CRIAR O CRIATIVO COMPLETO. Aceita uma lista de ferramentas com seus argumentos e executa tudo em sequência no mesmo estado, retornando resultados agregados. Use UMA chamada de batchTools em vez de N chamadas individuais — economiza ~90% dos tokens de ferramenta. Planeje todo o layout mentalmente, monte a lista na ordem correta (background -> decorativos -> containers -> textos -> botoes -> export) e envie tudo de uma vez. Para ajustes, chame batchTools novamente com as alteracoes.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tools": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "Nome da ferramenta a executar (ex: setBackground, addHeadline, addRect, addCircle, createHero, exportCreative)"
+                            },
+                            "arguments": {
+                                "type": "object",
+                                "description": "Argumentos da ferramenta conforme o schema individual de cada ferramenta"
+                            },
+                        },
+                        "required": ["name", "arguments"],
+                    },
+                    "description": "Lista de ferramentas para executar em sequencia. A ordem importa: elementos de fundo primeiro, foreground depois.",
+                },
+            },
+            "required": ["tools"],
+        },
+    },
+    {
         "name": "getDesignGuide",
-        "description": "PASSO 1 opcional. Retorna guia de design com persona, princípios premium, patterns, anti-patterns e estratégia por plataforma. Chame antes de criar para alinhar o estilo visual do criativo.",
+        "description": "PASSO 1 opcional. Retorna guia de design com persona, workflow, principios premium, patterns, anti-patterns e estrategia por plataforma. Chame antes de criar para alinhar o estilo visual do criativo.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "focus": {
                     "type": "string",
-                    "enum": ["persona", "philosophy", "principles", "typography", "color", "composition", "patterns", "antipatterns", "platforms"],
-                    "description": "Seção específica do guia. Se omitido, retorna o guia completo.",
+                    "enum": ["workflow", "persona", "philosophy", "principles", "typography", "color", "composition", "patterns", "antipatterns", "platforms"],
+                    "description": "Secao especifica do guia. Se omitido, retorna o guia completo.",
                     "default": "",
                 },
             },
@@ -236,6 +264,7 @@ TOOL_DEFINITIONS = [
                 "textAlign": {"type": "string", "enum": ["left", "center", "right"], "description": "Alinhamento", "default": "left"},
                 "textShadow": {"type": "string", "description": "Text-shadow CSS (ex: '2px 2px 4px rgba(0,0,0,0.5)')", "default": ""},
                 "textStroke": {"type": "string", "description": "Text-stroke CSS (ex: '1px #000')", "default": ""},
+                "nowrap": {"type": "boolean", "description": "Se true, impede quebra de linha (white-space: nowrap). Use para headlines que nao devem quebrar mesmo com width subestimado.", "default": False},
             },
             "required": ["text", "x", "y", "fontSize", "color"],
         },
@@ -255,6 +284,7 @@ TOOL_DEFINITIONS = [
                 "fontFamily": {"type": "string", "description": "Fonte", "default": "Inter"},
                 "lineHeight": {"type": "number", "description": "Altura da linha (unitless)", "default": 1.5},
                 "textAlign": {"type": "string", "enum": ["left", "center", "right"], "description": "Alinhamento", "default": "left"},
+                "nowrap": {"type": "boolean", "description": "Se true, impede quebra de linha (white-space: nowrap). Use para paragrafos que nao devem quebrar.", "default": False},
             },
             "required": ["text", "x", "y", "width", "fontSize", "color"],
         },

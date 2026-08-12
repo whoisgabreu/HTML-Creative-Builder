@@ -228,7 +228,7 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
             f"text-align: {element.get('textAlign', 'left')}; "
             f"line-height: {element.get('lineHeight', 1.2)}; "
             f"letter-spacing: {element.get('letterSpacing', 0)}px; "
-            f"margin: 0; overflow: hidden;"
+            f"margin: 0; {'overflow: hidden; white-space: nowrap;' if element.get('nowrap') else ''}"
         )
     elif el_type == "image":
         return (
@@ -240,7 +240,7 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
         return base
     elif el_type == "shape":
         radius = (
-            "50%" if element.get("shapeType") == "circle"
+            "50%" if element.get("shapeType") in ("circle", "ellipse")
             else f"{element.get('borderRadius', 0)}px"
         )
         return (

@@ -2,13 +2,23 @@ import json
 import logging
 from typing import Any
 
-from .creative_state import CreativeState, PALETTES, get_session
+from .creative_state import CreativeState, PALETTES, get_session, estimate_text_height, estimate_text_width
 
 logger = logging.getLogger("mcp.new_server")
 
 
 def _err(msg: str) -> dict:
     return {"error": msg}
+
+
+def _result(component_id: str, state: CreativeState, extra: dict | None = None,
+            overlaps: list | None = None) -> dict:
+    r = {"componentId": component_id, "elementCount": state.element_count()}
+    if overlaps:
+        r["overlapWarnings"] = overlaps
+    if extra:
+        r.update(extra)
+    return r
 
 
 def handle_getDesignGuide(state: CreativeState, args: dict) -> dict:
@@ -56,8 +66,8 @@ def handle_setBackground(state: CreativeState, args: dict) -> dict:
     if blend:
         el["blendMode"] = blend
 
-    cid = state.add_element("rect", el)
-    return {"componentId": cid, "type": bg_type, "elementCount": state.element_count()}
+    c = state.add_element("rect", el)
+    return _result(c["id"], state, {"type": bg_type}, c["overlaps"])
 
 
 def handle_setPalette(state: CreativeState, args: dict) -> dict:
@@ -70,8 +80,7 @@ def handle_setPalette(state: CreativeState, args: dict) -> dict:
 
 def handle_addRect(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "rect",
+        "type": "shape", "shapeType": "rect",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": args["bgColor"],
@@ -80,15 +89,14 @@ def handle_addRect(state: CreativeState, args: dict) -> dict:
         "borderColor": args.get("borderColor", "#000000"),
         "borderStyle": "solid",
     }
-    cid = state.add_element("rect", el)
-    return {"componentId": cid, "type": "rect", "elementCount": state.element_count()}
+    c = state.add_element("rect", el)
+    return _result(c["id"], state, {"type": "rect"}, c["overlaps"])
 
 
 def handle_addCircle(state: CreativeState, args: dict) -> dict:
     size = args["size"]
     el = {
-        "type": "shape",
-        "shapeType": "circle",
+        "type": "shape", "shapeType": "circle",
         "x": args["x"], "y": args["y"],
         "width": size, "height": size,
         "backgroundColor": args.get("bgColor", "#3b82f6"),
@@ -97,14 +105,13 @@ def handle_addCircle(state: CreativeState, args: dict) -> dict:
         "borderColor": args.get("borderColor", "#000000"),
         "borderStyle": "solid",
     }
-    cid = state.add_element("circle", el)
-    return {"componentId": cid, "type": "circle", "elementCount": state.element_count()}
+    c = state.add_element("circle", el)
+    return _result(c["id"], state, {"type": "circle"}, c["overlaps"])
 
 
 def handle_addEllipse(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "ellipse",
+        "type": "shape", "shapeType": "ellipse",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": args["bgColor"],
@@ -116,28 +123,26 @@ def handle_addEllipse(state: CreativeState, args: dict) -> dict:
         el["blendMode"] = blend
     if blur:
         el["filter"] = {"blur": blur}
-    cid = state.add_element("ellipse", el)
-    return {"componentId": cid, "type": "ellipse", "elementCount": state.element_count()}
+    c = state.add_element("ellipse", el)
+    return _result(c["id"], state, {"type": "ellipse"}, c["overlaps"])
 
 
 def handle_addTriangle(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "triangle",
+        "type": "shape", "shapeType": "triangle",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": args["bgColor"],
         "borderWidth": 0,
     }
-    cid = state.add_element("triangle", el)
-    return {"componentId": cid, "type": "triangle", "elementCount": state.element_count()}
+    c = state.add_element("triangle", el)
+    return _result(c["id"], state, {"type": "triangle"}, c["overlaps"])
 
 
 def handle_addRing(state: CreativeState, args: dict) -> dict:
     size = args["size"]
     el = {
-        "type": "shape",
-        "shapeType": "circle",
+        "type": "shape", "shapeType": "circle",
         "x": args["x"], "y": args["y"],
         "width": size, "height": size,
         "backgroundColor": "transparent",
@@ -148,28 +153,26 @@ def handle_addRing(state: CreativeState, args: dict) -> dict:
         "opacity": args.get("opacity", 1.0),
         "rotation": args.get("rotation", 0),
     }
-    cid = state.add_element("ring", el)
-    return {"componentId": cid, "type": "ring", "elementCount": state.element_count()}
+    c = state.add_element("ring", el)
+    return _result(c["id"], state, {"type": "ring"}, c["overlaps"])
 
 
 def handle_addLine(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "rect",
+        "type": "shape", "shapeType": "rect",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": args["color"],
         "opacity": args.get("opacity", 1.0),
         "borderWidth": 0,
     }
-    cid = state.add_element("line", el)
-    return {"componentId": cid, "type": "line", "elementCount": state.element_count()}
+    c = state.add_element("line", el)
+    return _result(c["id"], state, {"type": "line"}, c["overlaps"])
 
 
 def handle_addGlow(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "ellipse",
+        "type": "shape", "shapeType": "ellipse",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": args["color"],
@@ -178,28 +181,26 @@ def handle_addGlow(state: CreativeState, args: dict) -> dict:
         "filter": {"blur": args["blur"]},
         "borderWidth": 0,
     }
-    cid = state.add_element("glow", el)
-    return {"componentId": cid, "type": "glow", "elementCount": state.element_count()}
+    c = state.add_element("glow", el)
+    return _result(c["id"], state, {"type": "glow"}, c["overlaps"])
 
 
 def handle_addOverlay(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "rect",
+        "type": "shape", "shapeType": "rect",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": args["bgColor"],
         "blendMode": args["blendMode"],
         "borderWidth": 0,
     }
-    cid = state.add_element("overlay", el)
-    return {"componentId": cid, "type": "overlay", "elementCount": state.element_count()}
+    c = state.add_element("overlay", el)
+    return _result(c["id"], state, {"type": "overlay"}, c["overlaps"])
 
 
 def handle_addFrame(state: CreativeState, args: dict) -> dict:
     el = {
-        "type": "shape",
-        "shapeType": "rect",
+        "type": "shape", "shapeType": "rect",
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "backgroundColor": "transparent",
@@ -207,8 +208,8 @@ def handle_addFrame(state: CreativeState, args: dict) -> dict:
         "borderColor": args["borderColor"],
         "borderStyle": "solid",
     }
-    cid = state.add_element("frame", el)
-    return {"componentId": cid, "type": "frame", "elementCount": state.element_count()}
+    c = state.add_element("frame", el)
+    return _result(c["id"], state, {"type": "frame"}, c["overlaps"])
 
 
 def handle_addContainer(state: CreativeState, args: dict) -> dict:
@@ -228,24 +229,34 @@ def handle_addContainer(state: CreativeState, args: dict) -> dict:
     blur = args.get("backdropBlur", 0)
     if blur:
         el["backdropFilter"] = {"blur": blur}
-    cid = state.add_element("container", el)
-    return {"componentId": cid, "type": "container", "elementCount": state.element_count()}
+    c = state.add_element("container", el)
+    return _result(c["id"], state, {"type": "container"}, c["overlaps"])
 
 
 def handle_addHeadline(state: CreativeState, args: dict) -> dict:
+    text = args["text"]
+    font_size = args["fontSize"]
+    letter_spacing = args.get("letterSpacing", 0)
+    line_height = 1.1
+    box_width = args.get("width", 0) or 0
+    if not box_width:
+        box_width = estimate_text_width(text, font_size)
+    box_height = args.get("height", 0) or 0
+    if not box_height:
+        box_height = estimate_text_height(text, font_size, box_width, line_height, letter_spacing)
     el = {
         "type": "text",
-        "content": args["text"],
+        "content": text,
         "x": args["x"], "y": args["y"],
-        "width": args.get("width", 600),
-        "height": args.get("height", 80),
+        "width": box_width,
+        "height": box_height,
         "fontFamily": args.get("fontFamily", "Inter"),
-        "fontSize": args["fontSize"],
+        "fontSize": font_size,
         "fontWeight": args.get("fontWeight", 800),
         "color": args["color"],
         "textAlign": args.get("textAlign", "left"),
-        "lineHeight": 1.1,
-        "letterSpacing": args.get("letterSpacing", 0),
+        "lineHeight": line_height,
+        "letterSpacing": letter_spacing,
     }
     tshad = args.get("textShadow", "")
     tstrk = args.get("textStroke", "")
@@ -253,66 +264,106 @@ def handle_addHeadline(state: CreativeState, args: dict) -> dict:
         el["textShadow"] = tshad
     if tstrk:
         el["textStroke"] = tstrk
-    cid = state.add_element("headline", el)
-    return {"componentId": cid, "type": "headline", "elementCount": state.element_count()}
+    if args.get("nowrap", False):
+        el["nowrap"] = True
+    c = state.add_element("headline", el)
+    return _result(c["id"], state, {"type": "headline", "width": box_width, "height": box_height}, c["overlaps"])
 
 
 def handle_addParagraph(state: CreativeState, args: dict) -> dict:
+    text = args["text"]
+    font_size = args["fontSize"]
+    box_width = args["width"]
+    line_height = args.get("lineHeight", 1.5)
+    box_height = args.get("height", 0) or 0
+    if not box_height:
+        box_height = estimate_text_height(text, font_size, box_width, line_height, 0)
+    nowrap = args.get("nowrap", False)
     el = {
         "type": "text",
-        "content": args["text"],
+        "content": text,
         "x": args["x"], "y": args["y"],
-        "width": args["width"],
-        "height": args.get("height", 60),
+        "width": box_width,
+        "height": box_height,
         "fontFamily": args.get("fontFamily", "Inter"),
-        "fontSize": args["fontSize"],
+        "fontSize": font_size,
         "fontWeight": 400,
         "color": args["color"],
         "textAlign": args.get("textAlign", "left"),
-        "lineHeight": args.get("lineHeight", 1.5),
+        "lineHeight": line_height,
         "letterSpacing": 0,
     }
-    cid = state.add_element("paragraph", el)
-    return {"componentId": cid, "type": "paragraph", "elementCount": state.element_count()}
+    if nowrap:
+        el["nowrap"] = True
+    c = state.add_element("paragraph", el)
+    return _result(c["id"], state, {"type": "paragraph", "height": box_height}, c["overlaps"])
 
 
 def handle_addBadge(state: CreativeState, args: dict) -> dict:
+    text = args["text"]
+    variant = args.get("variant", "solid")
     bg = args.get("bgColor", "#3b82f6")
     tc = args.get("textColor", "#ffffff")
     bc = args.get("borderColor", "")
     fs = args.get("fontSize", 12)
-    text = args["text"]
-    text_len = len(text) * (fs * 0.65)
-    box_w = max(text_len + 32, 60)
+    ls = args.get("letterSpacing", 1.5)
+    icon = args.get("icon", "")
+
+    eff_char = fs * 0.65 + ls
+    box_w = max(int(len(text) * eff_char) + 32, 60)
     box_h = fs + 16
-    el = {
-        "type": "shape",
-        "shapeType": "rect",
+
+    border_w = 0
+    border_c = "#000000"
+    bg_color = bg
+    txt_color = tc
+
+    if variant == "outline":
+        bg_color = "transparent"
+        border_w = 2
+        border_c = bg
+        txt_color = bg
+    elif variant == "ghost":
+        bg_color = "transparent"
+        border_w = 0
+    else:
+        border_w = 2 if bc else 0
+        border_c = bc or "#000000"
+
+    pill = {
+        "type": "shape", "shapeType": "rect",
         "x": args["x"], "y": args["y"],
         "width": box_w, "height": box_h,
-        "backgroundColor": bg,
+        "backgroundColor": bg_color,
         "borderRadius": box_h / 2,
-        "borderWidth": 2 if bc else 0,
-        "borderColor": bc or "#000000",
+        "borderWidth": border_w,
+        "borderColor": border_c,
         "borderStyle": "solid",
     }
     text_el = {
         "type": "text",
         "content": text.upper(),
-        "x": args["x"], "y": args["y"] + (box_h - fs) / 2,
+        "x": args["x"], "y": args["y"] + (box_h - fs) / 2 + 1,
         "width": box_w,
-        "height": fs + 4,
+        "height": fs + 2,
         "fontFamily": "Inter",
         "fontSize": fs,
         "fontWeight": 700,
-        "color": tc,
+        "color": txt_color,
         "textAlign": "center",
         "lineHeight": 1,
-        "letterSpacing": 1.5,
+        "letterSpacing": ls,
+        "isBadgeText": True,
+        "nowrap": True,
     }
-    cid = state.add_element("badge", el)
-    text_el["id"] = state.add_element("badge", text_el)
-    return {"componentId": cid, "type": "badge", "elementCount": state.element_count()}
+    if icon:
+        pill["icon"] = icon
+
+    pc = state.add_element("badge", pill)
+    tc2 = state.add_element("badge", text_el)
+    all_overlaps = (pc["overlaps"] or []) + (tc2["overlaps"] or [])
+    return _result(pc["id"], state, {"type": "badge", "textId": tc2["id"]},
+                   all_overlaps)
 
 
 def handle_addButton(state: CreativeState, args: dict) -> dict:
@@ -333,8 +384,8 @@ def handle_addButton(state: CreativeState, args: dict) -> dict:
         "textAlign": "center",
         "letterSpacing": args.get("letterSpacing", 0),
     }
-    cid = state.add_element("button", el)
-    return {"componentId": cid, "type": "button", "elementCount": state.element_count()}
+    c = state.add_element("button", el)
+    return _result(c["id"], state, {"type": "button"}, c["overlaps"])
 
 
 def handle_addImage(state: CreativeState, args: dict) -> dict:
@@ -358,8 +409,8 @@ def handle_addImage(state: CreativeState, args: dict) -> dict:
         if contrast != 100:
             flt["contrast"] = contrast
         el["filter"] = flt
-    cid = state.add_element("image", el)
-    return {"componentId": cid, "type": "image", "elementCount": state.element_count()}
+    c = state.add_element("image", el)
+    return _result(c["id"], state, {"type": "image"}, c["overlaps"])
 
 
 def handle_addPath(state: CreativeState, args: dict) -> dict:
@@ -377,8 +428,8 @@ def handle_addPath(state: CreativeState, args: dict) -> dict:
         "strokeLinecap": "round",
         "strokeLinejoin": "round",
     }
-    cid = state.add_element("path", el)
-    return {"componentId": cid, "type": "path", "elementCount": state.element_count()}
+    c = state.add_element("path", el)
+    return _result(c["id"], state, {"type": "path"}, c["overlaps"])
 
 
 def _get_text_element(state: CreativeState, cid: str) -> dict | None:
@@ -442,10 +493,7 @@ def handle_setElementColor(state: CreativeState, args: dict) -> dict:
 def handle_setElementBorder(state: CreativeState, args: dict) -> dict:
     if state.get_element(args["componentId"]) is None:
         return _err(f"Elemento '{args['componentId']}' não encontrado")
-    updates = {
-        "borderWidth": args["width"],
-        "borderColor": args["color"],
-    }
+    updates = {"borderWidth": args["width"], "borderColor": args["color"]}
     if "radius" in args:
         updates["borderRadius"] = args["radius"]
     state.update_element(args["componentId"], updates)
@@ -455,12 +503,7 @@ def handle_setElementBorder(state: CreativeState, args: dict) -> dict:
 def handle_setElementShadow(state: CreativeState, args: dict) -> dict:
     if state.get_element(args["componentId"]) is None:
         return _err(f"Elemento '{args['componentId']}' não encontrado")
-    shadow = {
-        "color": args["color"],
-        "blur": args["blur"],
-        "offsetX": 0,
-        "offsetY": args.get("offsetY", 4),
-    }
+    shadow = {"color": args["color"], "blur": args["blur"], "offsetX": 0, "offsetY": args.get("offsetY", 4)}
     state.update_element(args["componentId"], {"shadows": [shadow]})
     return {"componentId": args["componentId"], "elementCount": state.element_count()}
 
@@ -658,7 +701,43 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     }
 
 
+async def handle_batchTools(state: CreativeState, args: dict) -> dict:
+    import asyncio
+    from .server import ALL_HANDLERS
+    tools = args["tools"]
+    results = []
+    errors = []
+    all_overlaps = []
+    for tool_call in tools:
+        name = tool_call["name"]
+        arguments = tool_call.get("arguments", {})
+        handler = ALL_HANDLERS.get(name)
+        if handler is None:
+            errors.append({"tool": name, "error": f"Ferramenta desconhecida: {name}"})
+            continue
+        try:
+            if asyncio.iscoroutinefunction(handler):
+                result = await handler(state, arguments)
+            else:
+                result = handler(state, arguments)
+            if "overlapWarnings" in result:
+                all_overlaps.extend(result["overlapWarnings"] if isinstance(result["overlapWarnings"], list) else [])
+            results.append({"tool": name, "result": result})
+        except Exception as e:
+            errors.append({"tool": name, "error": str(e)})
+    r = {
+        "results": results,
+        "errors": errors,
+        "totalElements": state.element_count(),
+        "canvas": dict(state.canvas),
+    }
+    if all_overlaps:
+        r["allOverlaps"] = all_overlaps
+    return r
+
+
 TOOL_HANDLERS = {
+    "batchTools": handle_batchTools,
     "getDesignGuide": handle_getDesignGuide,
     "createCreative": handle_createCreative,
     "setBackground": handle_setBackground,

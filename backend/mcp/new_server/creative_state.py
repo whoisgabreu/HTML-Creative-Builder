@@ -29,6 +29,34 @@ ID_PREFIXES = {
     "image": "img", "path": "path",
 }
 
+LAYER_MAP = {
+    "background": 0,
+    "decorative": 1,
+    "content":    2,
+    "text":       3,
+    "action":     4,
+    "overlay":    5,
+}
+
+TYPE_TO_LAYER = {
+    "rect": "content", "glow": "decorative", "line": "decorative",
+    "ellipse": "content", "circle": "content", "triangle": "content",
+    "ring": "content", "frame": "content", "container": "content",
+    "image": "content", "path": "content",
+    "headline": "text", "paragraph": "text",
+    "badge": "action", "btn": "action",
+    "overlay": "overlay",
+}
+
+LAYER_DESCRIPTIONS = {
+    "background": "Fundo do canvas (setBackground). Deve ser o primeiro elemento.",
+    "decorative": "Efeitos visuais: glows, linhas de grid, elementos decorativos.",
+    "content":    "Elementos estruturais: retangulos, circulos, containers, imagens, paths.",
+    "text":       "Textos: headlines, paragrafos. Podem compartilhar a camada sem sobrepor.",
+    "action":     "Elementos de acao: badges, botoes. Ultima camada antes de overlays.",
+    "overlay":    "Sobreposicoes com blend mode. Ficam acima de tudo.",
+}
+
 
 class CreativeState:
     def __init__(self, width: int = 1080, height: int = 1080, palette_id: str | None = None):
@@ -36,7 +64,7 @@ class CreativeState:
         self.palette_id: str | None = palette_id
         self.elements: list[dict[str, Any]] = []
         self.next_ids: dict[str, int] = {}
-        self.z_counter: int = 1
+        self.layer_counters: dict[str, int] = {}
         self.created_at: float = time.time()
         self.last_access: float = time.time()
 
@@ -47,16 +75,49 @@ class CreativeState:
         self.next_ids[type_key] = nid + 1
         return f"{prefix}_{nid}"
 
-    def _next_z(self) -> int:
-        z = self.z_counter
-        self.z_counter += 1
-        return z
+    def _next_z(self, type_key: str) -> int:
+        layer_name = TYPE_TO_LAYER.get(type_key, "content")
+        base = LAYER_MAP.get(layer_name, 2) * 100
+        self.layer_counters[layer_name] = self.layer_counters.get(layer_name, 0) + 1
+        return base + self.layer_counters[layer_name]
 
-    def add_element(self, type_key: str, element: dict[str, Any]) -> str:
+    @staticmethod
+    def _rects_overlap(a: dict, b: dict) -> bool:
+        ax1, ay1 = a.get("x", 0), a.get("y", 0)
+        ax2 = ax1 + a.get("width", 0)
+        ay2 = ay1 + a.get("height", 0)
+        bx1, by1 = b.get("x", 0), b.get("y", 0)
+        bx2 = bx1 + b.get("width", 0)
+        by2 = by1 + b.get("height", 0)
+        return ax1 < bx2 and ax2 > bx1 and ay1 < by2 and ay2 > by1
+
+    def _check_layer_overlap(self, element: dict) -> list[dict]:
+        z = element.get("zIndex", 0)
+        layer = z // 100
+        eid = element.get("id", "")
+        conflicts = []
+        for el in self.elements:
+            if el.get("id") == eid:
+                continue
+            if el.get("zIndex", 0) // 100 != layer:
+                continue
+            if self._rects_overlap(element, el):
+                conflicts.append({
+                    "id": el["id"],
+                    "x": el.get("x", 0),
+                    "y": el.get("y", 0),
+                    "width": el.get("width", 0),
+                    "height": el.get("height", 0),
+                    "type": el.get("type", ""),
+                })
+        return conflicts
+
+    def add_element(self, type_key: str, element: dict[str, Any]) -> dict:
         element["id"] = self._next_id(type_key)
-        element["zIndex"] = self._next_z()
+        element["zIndex"] = self._next_z(type_key)
         self.elements.append(element)
-        return element["id"]
+        overlaps = self._check_layer_overlap(element)
+        return {"id": element["id"], "overlaps": overlaps}
 
     def get_element(self, component_id: str) -> dict[str, Any] | None:
         for el in self.elements:
@@ -98,7 +159,7 @@ class CreativeState:
         import copy
         new_el = copy.deepcopy(el)
         new_el["id"] = self._next_id("el")
-        new_el["zIndex"] = self._next_z()
+        new_el["zIndex"] = self._next_z(new_el.get("type", "el").lower())
         name = new_el.get("name", "")
         if name:
             new_el["name"] = f"{name} (cópia)"
@@ -183,6 +244,18 @@ def get_session(session_id: str) -> CreativeState | None:
 
 def delete_session(session_id: str):
     sessions.pop(session_id, None)
+
+
+def estimate_text_height(text: str, font_size: int, box_width: int,
+                          line_height: float = 1.2, letter_spacing: float = 0) -> int:
+    avg_char = font_size * 0.6 + letter_spacing
+    chars_per_line = max(1, int(box_width / avg_char))
+    num_lines = max(1, (len(text) + chars_per_line - 1) // chars_per_line)
+    return int(num_lines * font_size * line_height)
+
+
+def estimate_text_width(text: str, font_size: int) -> int:
+    return int(len(text) * (font_size * 0.6))
 
 
 def cleanup_expired_sessions():

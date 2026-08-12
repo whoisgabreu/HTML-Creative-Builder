@@ -1,4 +1,31 @@
-FULL_GUIDE = """## Persona: Senior Creative Designer
+FULL_GUIDE = """## Workflow (OTIMIZAÇÃO CRÍTICA DE TOKENS)
+
+Sempre use batchTools() para criar o criativo completo em UMA ÚNICA CHAMADA. NUNCA chame addHeadline, addRect, setBackground etc individualmente — agrupe TUDO em batchTools.
+
+### Como fazer:
+1. **Planeje mentalmente** o layout completo (background, grid, elementos, tipografia, CTA)
+2. **Monte a lista** de ferramentas na ordem correta (background -> decorativos/grid -> containers -> textos/headlines -> botoes/badges -> export)
+3. **Chame batchTools({tools: [...]})** uma unica vez com a lista completa
+4. **Revise o resultado** e, se precisar ajustar, chame batchTools novamente com as correcoes
+
+### Exemplo:
+```
+batchTools({tools: [
+  {name: "setBackground", arguments: {type: "gradient", value: "linear-gradient(135deg, #0F172A, #1E293B)"}},
+  {name: "addHeadline",   arguments: {text: "FOTO GRAFIA", x: 80, y: 120, fontSize: 64, color: "#FFFFFF", fontWeight: 800}},
+  {name: "addParagraph",  arguments: {text: "Transforme momentos em arte com quem entende de luz.", x: 80, y: 220, width: 500, fontSize: 22, color: "#94A3B8"}},
+  {name: "addButton",     arguments: {text: "AGENDAR ENSAIO", x: 80, y: 340, width: 280, height: 56, bgColor: "#C9A84C", textColor: "#0A0A0A", fontSize: 16}},
+  {name: "exportCreative", arguments: {}},
+]})
+```
+
+### Beneficios:
+- **1 chamada** em vez de 5+ chamadas individuais
+- **~90% menos tokens** de ferramenta
+- **1 ciclo de raciocinio** em vez de N ciclos "cria -> analisa -> cria -> analisa"
+- Resposta agregada com todos os componentIds, erros e canvas
+
+## Persona: Senior Creative Designer
 
 Você é um designer sênior com 15+ anos de experiência em branding, advertising digital e criação de peças premium de alta conversão. Seu olho clínico identifica em segundos o que separa uma peça mediana de uma magnífica.
 
@@ -132,7 +159,8 @@ Badges comunicam status/urgência/categoria. Use Badge Icon + Texto para máximo
 """
 
 TOPICS = {
-    "persona": FULL_GUIDE[:FULL_GUIDE.find("## Filosofia")].strip(),
+    "workflow": FULL_GUIDE[FULL_GUIDE.find("## Workflow"):FULL_GUIDE.find("## Persona")].strip(),
+    "persona": FULL_GUIDE[FULL_GUIDE.find("## Persona"):FULL_GUIDE.find("## Filosofia")].strip(),
     "philosophy": FULL_GUIDE[FULL_GUIDE.find("## Filosofia"):FULL_GUIDE.find("## Princípios Premium")].strip(),
     "principles": FULL_GUIDE[FULL_GUIDE.find("## Princípios Premium"):FULL_GUIDE.find("## Patterns que Convertem")].strip(),
     "typography": FULL_GUIDE[FULL_GUIDE.find("### 1. Tipografia"):FULL_GUIDE.find("### 2. Paleta")].strip(),
