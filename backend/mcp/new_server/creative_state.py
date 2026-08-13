@@ -59,9 +59,11 @@ LAYER_DESCRIPTIONS = {
 
 
 class CreativeState:
-    def __init__(self, width: int = 1080, height: int = 1080, palette_id: str | None = None):
+    def __init__(self, width: int = 1080, height: int = 1080, palette_id: str | None = None,
+                 user_id: str | None = None):
         self.canvas: dict[str, int] = {"width": width, "height": height}
         self.palette_id: str | None = palette_id
+        self.user_id: str | None = user_id
         self.elements: list[dict[str, Any]] = []
         self.next_ids: dict[str, int] = {}
         self.layer_counters: dict[str, int] = {}

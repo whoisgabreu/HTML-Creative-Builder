@@ -159,6 +159,7 @@ export interface Project {
   canvas: Canvas
   elements: Element[]
   palette?: Palette
+  thumbnail?: string
 }
 
 export interface CanvasPresetOption {

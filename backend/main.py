@@ -4,6 +4,8 @@ import json
 import hashlib
 import asyncio
 import logging
+import secrets
+import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -23,10 +25,13 @@ from api.routes import router as projects_router
 from api.upload import router as upload_router
 from api.templates import router as templates_router
 from api.components import router as components_router
+from api.auth import router as auth_router
 from exporters.html_exporter import generate_html
 from services.rag_service import get_rag_service
 from services.screenshot_service import get_screenshot_service
 from services.auth_service import get_auth_service
+from services import user_service
+from database import init_db, get_connection
 from mcp.new_server import component_mcp_server as mcp_server
 
 logging.basicConfig(level=logging.INFO)
@@ -50,6 +55,7 @@ app.include_router(projects_router)
 app.include_router(upload_router)
 app.include_router(templates_router)
 app.include_router(components_router)
+app.include_router(auth_router)
 
 uploads_dir = os.path.join(os.path.dirname(__file__), "uploads")
 os.makedirs(uploads_dir, exist_ok=True)
@@ -284,12 +290,41 @@ async def oauth_revoke(request: Request):
 
 # === MCP Endpoints ===
 
-def _validate_auth(request: Request) -> bool:
+_admin_user_id_cache: str | None = None
+
+
+def _admin_user_id() -> str | None:
+    global _admin_user_id_cache
+    if _admin_user_id_cache:
+        return _admin_user_id_cache
+    email = os.getenv("ADMIN_EMAIL", "admin@local")
+    user = user_service.get_user_by_email(email)
+    if not user:
+        return None
+    _admin_user_id_cache = user["id"]
+    return user["id"]
+
+
+def _validate_auth(request: Request) -> str | None:
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.startswith("Bearer "):
-        return False
+        return None
     token = auth_header[len("Bearer "):]
-    return get_auth_service().validate_token(token)
+
+    # 1) Chave MCP individual do usuário (fonte primária)
+    key = user_service.resolve_mcp_key(token)
+    if key:
+        return key["user_id"]
+
+    # 2) Token estático legado → admin
+    if token and token == os.getenv("MCP_ACCESS_TOKEN", ""):
+        return _admin_user_id()
+
+    # 3) Tokens emitidos pelo fluxo OAuth legado → admin
+    if get_auth_service().validate_token(token):
+        return _admin_user_id()
+
+    return None
 
 
 def _unauthorized(request: Request) -> Response:
@@ -304,11 +339,12 @@ def _unauthorized(request: Request) -> Response:
 
 @app.get("/mcp")
 async def mcp_sse(request: Request):
-    if not _validate_auth(request):
+    user_id = _validate_auth(request)
+    if user_id is None:
         return _unauthorized(request)
 
     return StreamingResponse(
-        mcp_server.handle_sse(),
+        mcp_server.handle_sse(user_id),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -320,7 +356,8 @@ async def mcp_sse(request: Request):
 
 @app.post("/mcp")
 async def mcp_streamable_http(request: Request):
-    if not _validate_auth(request):
+    user_id = _validate_auth(request)
+    if user_id is None:
         return _unauthorized(request)
 
     body = await request.json()
@@ -339,12 +376,12 @@ async def mcp_streamable_http(request: Request):
     if isinstance(body, list):
         results = []
         for msg in body:
-            resp = await mcp_server.handle_message(session_id, json.dumps(msg).encode())
+            resp = await mcp_server.handle_message(session_id, json.dumps(msg).encode(), user_id)
             if resp:
                 results.append(json.loads(resp))
         return _respond(json.dumps(results))
 
-    resp = await mcp_server.handle_message(session_id, json.dumps(body).encode())
+    resp = await mcp_server.handle_message(session_id, json.dumps(body).encode(), user_id)
     if resp:
         return _respond(resp)
     return _respond(status=202)
@@ -352,11 +389,12 @@ async def mcp_streamable_http(request: Request):
 
 @app.post("/mcp/message/{session_id}")
 async def mcp_message(session_id: str, request: Request):
-    if not _validate_auth(request):
+    user_id = _validate_auth(request)
+    if user_id is None:
         return _unauthorized(request)
 
     body = await request.body()
-    resp = await mcp_server.handle_message(session_id, body)
+    resp = await mcp_server.handle_message(session_id, body, user_id)
     if resp:
         return Response(content=resp, media_type="application/json")
     return Response(status_code=202)
@@ -402,6 +440,25 @@ async def _lazy_init_screenshot():
 
 @app.on_event("startup")
 async def startup():
+    init_db()
+
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@local")
+    admin_password = os.getenv("ADMIN_PASSWORD", "admin")
+    admin = user_service.get_user_by_email(admin_email)
+    if not admin:
+        admin = user_service.create_user(admin_email, admin_password, "Admin")
+        logger.info("Conta admin criada: %s", admin_email)
+    else:
+        admin = user_service.get_user_by_id(admin["id"])
+
+    # Atribui dados legados (sem dono) à conta admin
+    conn = get_connection()
+    conn.execute("UPDATE projects SET user_id = ? WHERE user_id IS NULL", (admin["id"],))
+    conn.execute("UPDATE templates SET user_id = ? WHERE user_id IS NULL", (admin["id"],))
+    conn.execute("UPDATE components SET user_id = ? WHERE user_id IS NULL", (admin["id"],))
+    conn.commit()
+    conn.close()
+
     auth = get_auth_service()
     token = os.getenv("MCP_ACCESS_TOKEN", "")
     client_id = os.getenv("OAUTH_CLIENT_ID", "")
@@ -433,6 +490,8 @@ async def startup():
     print("\n" + "=" * 60)
     print("  HTML Creative Builder — MCP Config")
     print("=" * 60)
+    print(f"  Conta admin:        {admin_email}")
+    print(f"  Admin password:     {admin_password}")
     if client_id:
         print(f"  Client ID:          {client_id}")
     if token:

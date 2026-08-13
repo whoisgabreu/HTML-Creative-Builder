@@ -153,6 +153,7 @@ class ProjectResponse(BaseModel):
     name: str
     canvas: CanvasModel
     elements: list[ProjectElement]
+    thumbnail: Optional[str] = None
 
 
 class TemplateCreate(BaseModel):
@@ -173,13 +174,13 @@ class TemplateResponse(BaseModel):
 class ComponentCreate(BaseModel):
     name: str
     category: str = "general"
-    elementData: dict
+    elementData: Union[dict, list]
 
 
 class ComponentResponse(BaseModel):
     id: str
     name: str
     category: str
-    elementData: dict
+    elementData: Union[dict, list]
     thumbnail: Optional[str] = None
     created_at: str

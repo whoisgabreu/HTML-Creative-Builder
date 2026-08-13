@@ -1,15 +1,51 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Dashboard } from '@/pages/Dashboard'
 import { Templates } from '@/pages/Templates'
 import { EditorLayout } from '@/components/layout/EditorLayout'
+import { Login } from '@/pages/Login'
+import { Register } from '@/pages/Register'
+import { Settings } from '@/pages/Settings'
+import RequireAuth from '@/components/auth/RequireAuth'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/editor/:id?" element={<EditorLayout />} />
-        <Route path="/templates" element={<Templates />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <Dashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/editor/:id?"
+          element={
+            <RequireAuth>
+              <EditorLayout />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/templates"
+          element={
+            <RequireAuth>
+              <Templates />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <RequireAuth>
+              <Settings />
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

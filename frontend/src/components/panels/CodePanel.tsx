@@ -46,7 +46,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     }
     const insetShadows = shadows.filter((s) => s.inset)
     if (insetShadows.length > 0) {
-      const prop = element.type === 'text' ? 'text-shadow' : 'box-shadow'
+      const prop = 'box-shadow'
       const values = insetShadows.map((s) => {
         const spread = s.spread ?? 0
         return `${s.offsetX || 0}px ${s.offsetY || 0}px ${s.blur}px ${spread}px ${s.color} inset`

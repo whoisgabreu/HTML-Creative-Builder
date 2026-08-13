@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from database import get_connection, init_db
 from models.project import ProjectCreate, ProjectUpdate, ProjectResponse
 from exporters.html_exporter import generate_html
+from api.auth import get_current_user
 import json
 import uuid
 
@@ -14,13 +15,13 @@ def startup():
 
 
 @router.post("", response_model=ProjectResponse)
-def create_project(project: ProjectCreate):
+def create_project(project: ProjectCreate, user: dict = Depends(get_current_user)):
     conn = get_connection()
     project_id = str(uuid.uuid4())
     data = json.dumps(project.model_dump())
     conn.execute(
-        "INSERT INTO projects (id, name, data) VALUES (?, ?, ?)",
-        (project_id, project.name, data),
+        "INSERT INTO projects (id, name, data, user_id) VALUES (?, ?, ?, ?)",
+        (project_id, project.name, data, user["id"]),
     )
     conn.commit()
     row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
@@ -29,20 +30,21 @@ def create_project(project: ProjectCreate):
 
 
 @router.get("", response_model=list[ProjectResponse])
-def list_projects():
+def list_projects(user: dict = Depends(get_current_user)):
     conn = get_connection()
     rows = conn.execute(
-        "SELECT * FROM projects ORDER BY updated_at DESC"
+        "SELECT * FROM projects WHERE user_id = ? ORDER BY updated_at DESC",
+        (user["id"],),
     ).fetchall()
     conn.close()
     return [parse_project(row) for row in rows]
 
 
 @router.get("/{project_id}", response_model=ProjectResponse)
-def get_project(project_id: str):
+def get_project(project_id: str, user: dict = Depends(get_current_user)):
     conn = get_connection()
     row = conn.execute(
-        "SELECT * FROM projects WHERE id = ?", (project_id,)
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
     ).fetchone()
     conn.close()
     if not row:
@@ -51,10 +53,10 @@ def get_project(project_id: str):
 
 
 @router.put("/{project_id}", response_model=ProjectResponse)
-def update_project(project_id: str, project: ProjectUpdate):
+def update_project(project_id: str, project: ProjectUpdate, user: dict = Depends(get_current_user)):
     conn = get_connection()
     existing = conn.execute(
-        "SELECT * FROM projects WHERE id = ?", (project_id,)
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
     ).fetchone()
     if not existing:
         conn.close()
@@ -79,10 +81,10 @@ def update_project(project_id: str, project: ProjectUpdate):
 
 
 @router.delete("/{project_id}")
-def delete_project(project_id: str):
+def delete_project(project_id: str, user: dict = Depends(get_current_user)):
     conn = get_connection()
     existing = conn.execute(
-        "SELECT * FROM projects WHERE id = ?", (project_id,)
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
     ).fetchone()
     if not existing:
         conn.close()
@@ -94,10 +96,10 @@ def delete_project(project_id: str):
 
 
 @router.post("/{project_id}/export")
-def export_project(project_id: str):
+def export_project(project_id: str, user: dict = Depends(get_current_user)):
     conn = get_connection()
     row = conn.execute(
-        "SELECT * FROM projects WHERE id = ?", (project_id,)
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
     ).fetchone()
     conn.close()
     if not row:
@@ -115,4 +117,5 @@ def parse_project(row):
         "name": data.get("name", row["name"]),
         "canvas": data.get("canvas", {"width": 1080, "height": 1080}),
         "elements": data.get("elements", []),
+        "thumbnail": data.get("thumbnail"),
     }

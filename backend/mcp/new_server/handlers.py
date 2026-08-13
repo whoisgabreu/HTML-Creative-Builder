@@ -668,6 +668,9 @@ def handle_sendToBack(state: CreativeState, args: dict) -> dict:
 async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     import sys
     import os
+    import json as _json
+    import uuid
+    from datetime import datetime
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
     from exporters.html_exporter import generate_html
     import base64
@@ -676,6 +679,7 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     html = generate_html(project)
 
     png_b64 = ""
+    png_bytes = None
     try:
         from services.screenshot_service import get_screenshot_service
         ss = get_screenshot_service()
@@ -693,12 +697,60 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     except Exception as e:
         logger.warning(f"Screenshot error: {e}")
 
-    return {
+    saved_id = None
+    png_url = ""
+    if state.user_id:
+        try:
+            saved_id = _save_creative_to_library(state.user_id, project, png_bytes)
+            png_url = f"/uploads/creatives/{state.user_id}/{saved_id}.png"
+        except Exception as e:
+            logger.warning(f"Save creative to library failed: {e}")
+
+    result = {
         "json": project,
         "html": html,
         "png": f"data:image/png;base64,{png_b64}" if png_b64 else "",
         "elementCount": state.element_count(),
     }
+    if saved_id:
+        result["savedProjectId"] = saved_id
+        result["savedToLibrary"] = True
+        result["pngUrl"] = png_url
+    return result
+
+
+def _save_creative_to_library(user_id: str, project: dict, png_bytes: bytes | None) -> str:
+    import os
+    import json as _json
+    import uuid
+    from datetime import datetime
+
+    from database import get_connection
+
+    project_id = str(uuid.uuid4())
+    now = datetime.now()
+    name = f"Criativo via IA — {now.strftime('%d/%m/%Y %H:%M')}"
+    project["name"] = name
+    project["id"] = project_id
+
+    if png_bytes:
+        creatives_dir = os.path.join(
+            os.path.dirname(__file__), "..", "..", "uploads", "creatives", user_id
+        )
+        os.makedirs(creatives_dir, exist_ok=True)
+        png_path = os.path.join(creatives_dir, f"{project_id}.png")
+        with open(png_path, "wb") as f:
+            f.write(png_bytes)
+        project["thumbnail"] = f"/uploads/creatives/{user_id}/{project_id}.png"
+
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO projects (id, name, data, user_id) VALUES (?, ?, ?, ?)",
+        (project_id, name, _json.dumps(project, ensure_ascii=False), user_id),
+    )
+    conn.commit()
+    conn.close()
+    return project_id
 
 
 async def handle_batchTools(state: CreativeState, args: dict) -> dict:

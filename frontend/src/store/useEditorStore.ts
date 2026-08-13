@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid'
 import type {
   Project,
   Element,
+  ElementType,
   ProjectElement,
   TextElement,
   ImageElement,
@@ -27,6 +28,7 @@ import type {
 import type { GuideLine } from '@/lib/utils'
 import { shapeToPath, rectToPath } from '@/lib/pathUtils'
 import { CANVAS_PRESETS } from '@/types'
+import { apiFetch } from '@/lib/api'
 
 function migrateElementShadows(el: Record<string, unknown>): Record<string, unknown> {
   if (el.shadowColor !== undefined || el.shadowBlur !== undefined) {
@@ -58,10 +60,7 @@ function normalizeElement(el: any): Element {
   return el as Element
 }
 
-const API = 'http://localhost:8000'
-
-interface EditorState {
-  project: Project
+interface EditorState {  project: Project
   selectedElementId: string | null
   selectedElementIds: string[]
   dragMode: boolean
@@ -763,54 +762,48 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // === API ACTIONS ===
 
   loadProjects: async () => {
-    const res = await fetch(`${API}/api/projects`)
-    const data = await res.json()
+    const data = await apiFetch('/api/projects')
     set({ projects: data })
   },
 
   loadProject: async (id) => {
-    const res = await fetch(`${API}/api/projects/${id}`)
-    if (!res.ok) return
-    const data = await res.json()
-    if (data.elements) {
-      data.elements = data.elements.map((el: any) => normalizeElement(migrateElementShadows(el)))
+    try {
+      const data = await apiFetch<Project>(`/api/projects/${id}`)
+      if (data.elements) {
+        data.elements = data.elements.map((el: any) => normalizeElement(migrateElementShadows(el)))
+      }
+      set({ project: data })
+    } catch {
+      /* projeto não encontrado ou sem acesso */
     }
-    set({ project: data })
   },
 
   saveProject: async () => {
     const state = get()
     const existing = state.projects.find((p) => p.id === state.project.id)
+    const payload = {
+      name: state.project.name,
+      canvas: state.project.canvas,
+      elements: state.project.elements,
+    }
     if (existing) {
-      await fetch(`${API}/api/projects/${state.project.id}`, {
+      await apiFetch(`/api/projects/${state.project.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: state.project.name,
-          canvas: state.project.canvas,
-          elements: state.project.elements,
-        }),
+        body: JSON.stringify(payload),
       })
     } else {
-      await fetch(`${API}/api/projects`, {
+      await apiFetch('/api/projects', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: state.project.name,
-          canvas: state.project.canvas,
-          elements: state.project.elements,
-        }),
+        body: JSON.stringify(payload),
       })
     }
   },
 
   createProject: async () => {
-    const res = await fetch(`${API}/api/projects`, {
+    const data = await apiFetch<{ id: string }>('/api/projects', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: 'Novo Criativo' }),
     })
-    const data = await res.json()
     set({
       project: {
         id: data.id,
@@ -823,21 +816,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   deleteProject: async (id: string) => {
-    await fetch(`${API}/api/projects/${id}`, { method: 'DELETE' })
+    await apiFetch(`/api/projects/${id}`, { method: 'DELETE' })
     set((state) => ({ projects: state.projects.filter((p) => p.id !== id) }))
   },
 
   loadTemplates: async () => {
-    const res = await fetch(`${API}/api/templates`)
-    const data = await res.json()
+    const data = await apiFetch('/api/templates')
     set({ templates: data })
   },
 
   saveAsTemplate: async (name, category) => {
     const state = get()
-    await fetch(`${API}/api/templates`, {
+    await apiFetch('/api/templates', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name,
         category,
@@ -879,22 +870,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   deleteTemplate: async (id: string) => {
-    await fetch(`${API}/api/templates/${id}`, { method: 'DELETE' })
+    await apiFetch(`/api/templates/${id}`, { method: 'DELETE' })
     set((state) => ({ templates: state.templates.filter((t) => t.id !== id) }))
   },
 
   loadComponents: async () => {
-    const res = await fetch(`${API}/api/components`)
-    const data = await res.json()
+    const data = await apiFetch('/api/components')
     set({ components: data })
   },
 
   saveAsComponent: async (name, category, elementIds) => {
     const state = get()
     const elements = state.project.elements.filter((el) => elementIds.includes(el.id))
-    await fetch(`${API}/api/components`, {
+    await apiFetch('/api/components', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name,
         category,

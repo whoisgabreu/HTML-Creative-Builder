@@ -30,9 +30,10 @@ class ComponentMCPServer:
             resp["result"] = result
         return json.dumps(resp)
 
-    async def handle_sse(self) -> AsyncGenerator[bytes, None]:
+    async def handle_sse(self, user_id: str | None = None) -> AsyncGenerator[bytes, None]:
         session_id = os.urandom(8).hex()
         self.sessions[session_id] = asyncio.Queue()
+        self.session_info[session_id] = {"initialized": False, "client": {}, "user_id": user_id}
         message_url = f"/mcp/message/{session_id}"
         yield f"event: endpoint\ndata: {message_url}\n\n".encode()
 
@@ -52,11 +53,15 @@ class ComponentMCPServer:
             self.session_info.pop(session_id, None)
             delete_session(session_id)
 
-    async def handle_message(self, session_id: str, body: bytes):
+    async def handle_message(self, session_id: str, body: bytes, user_id: str | None = None):
         try:
             msg = json.loads(body)
         except json.JSONDecodeError:
             return
+
+        if user_id:
+            info = self.session_info.setdefault(session_id, {"initialized": False, "client": {}, "user_id": user_id})
+            info["user_id"] = user_id
 
         req_id = msg.get("id")
         method = msg.get("method")
@@ -103,6 +108,9 @@ class ComponentMCPServer:
                     s = state
                 else:
                     s = get_or_create_session(session_id)
+
+                if user_id:
+                    s.user_id = user_id
 
                 if asyncio.iscoroutinefunction(handler):
                     result = await handler(s, arguments)

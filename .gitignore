@@ -2,3 +2,9 @@ venv/
 *venv
 /venv
 /venv/
+
+__pycache__/
+*.pyc
+backend/data/projects.db
+backend/data/*.db
+backend/uploads/
