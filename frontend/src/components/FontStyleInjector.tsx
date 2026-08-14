@@ -1,6 +1,5 @@
 import { useEditorStore } from '@/store/useEditorStore'
-
-const API_URL = 'http://localhost:8000'
+import { API } from '@/lib/api'
 
 const FORMAT_MAP: Record<string, string> = {
   ttf: 'truetype',
@@ -15,7 +14,7 @@ export function FontStyleInjector() {
   if (customFonts.length === 0) return null
 
   const toFullUrl = (url: string) =>
-    url.startsWith('http://') || url.startsWith('https://') ? url : `${API_URL}${url}`
+    url.startsWith('http://') || url.startsWith('https://') ? url : `${API}${url}`
 
   const css = customFonts
     .map(

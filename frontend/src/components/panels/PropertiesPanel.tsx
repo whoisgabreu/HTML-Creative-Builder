@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { API } from '@/lib/api'
 import {
   Select,
   SelectContent,
@@ -262,7 +263,31 @@ function convertGoogleDriveUrl(url: string): string {
 function VisualImage({ element }: { element: ImageElement }) {
   const { updateElement } = useEditorStore()
   const [selectedVertex, setSelectedVertex] = useState<number | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const vs = element.vertices ?? []
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetch(`${API}/api/upload/asset`, {
+        method: 'POST',
+        body: formData,
+      })
+      if (!res.ok) throw new Error('Falha no upload')
+      const data = await res.json()
+      handleUrlChange(data.url)
+    } catch {
+      alert('Erro ao enviar a imagem local.')
+    } finally {
+      setUploading(false)
+    }
+  }
 
   const handleUrlChange = (raw: string) => {
     const converted = convertGoogleDriveUrl(raw)
@@ -277,6 +302,27 @@ function VisualImage({ element }: { element: ImageElement }) {
 
   return (
     <div className="space-y-2">
+      <div>
+        <Label className="text-xs">Imagem</Label>
+        <div className="flex gap-2 mt-1">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleUpload}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            className="flex-1 text-xs"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {uploading ? 'Enviando...' : 'Enviar imagem local'}
+          </Button>
+        </div>
+      </div>
       <div>
         <Label className="text-xs">URL da Imagem</Label>
         <Input

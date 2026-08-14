@@ -80,21 +80,6 @@ def update_project(project_id: str, project: ProjectUpdate, user: dict = Depends
     return parse_project(row)
 
 
-@router.delete("/{project_id}")
-def delete_project(project_id: str, user: dict = Depends(get_current_user)):
-    conn = get_connection()
-    existing = conn.execute(
-        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
-    ).fetchone()
-    if not existing:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Project not found")
-    conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
-    conn.commit()
-    conn.close()
-    return {"ok": True}
-
-
 @router.post("/{project_id}/export")
 def export_project(project_id: str, user: dict = Depends(get_current_user)):
     conn = get_connection()
@@ -108,6 +93,77 @@ def export_project(project_id: str, user: dict = Depends(get_current_user)):
     data = json.loads(row["data"])
     html = generate_html(data)
     return {"html": html, "filename": f"{data['name']}.html"}
+
+
+@router.post("/{project_id}/cover")
+async def update_project_cover(project_id: str, user: dict = Depends(get_current_user)):
+    import os
+
+    from services.screenshot_service import get_screenshot_service
+
+    conn = get_connection()
+    existing = conn.execute(
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
+    ).fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    current_data = json.loads(existing["data"])
+    html = generate_html(current_data)
+    canvas = current_data.get("canvas", {"width": 1080, "height": 1080})
+    w = int(canvas.get("width", 1080))
+    h = int(canvas.get("height", 1080))
+
+    ss = get_screenshot_service()
+    if not ss.ready:
+        try:
+            await ss.initialize()
+        except Exception:
+            pass
+    if not ss.ready:
+        conn.close()
+        raise HTTPException(status_code=503, detail="Screenshot service indisponível")
+
+    png_bytes, _ = await ss.render(html, w, h)
+    if not png_bytes:
+        conn.close()
+        raise HTTPException(status_code=503, detail="Falha ao gerar a capa")
+
+    creatives_dir = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "uploads", "creatives", user["id"],
+    )
+    os.makedirs(creatives_dir, exist_ok=True)
+    png_path = os.path.join(creatives_dir, f"{project_id}.png")
+    with open(png_path, "wb") as f:
+        f.write(png_bytes)
+
+    thumb = f"/uploads/creatives/{user['id']}/{project_id}.png"
+    current_data["thumbnail"] = thumb
+    new_data = json.dumps(current_data)
+    conn.execute(
+        "UPDATE projects SET data = ?, name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (new_data, current_data.get("name", existing["name"]), project_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"thumbnail": thumb}
+
+
+@router.delete("/{project_id}")
+def delete_project(project_id: str, user: dict = Depends(get_current_user)):
+    conn = get_connection()
+    existing = conn.execute(
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
+    ).fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Project not found")
+    conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+    conn.commit()
+    conn.close()
+    return {"ok": True}
 
 
 def parse_project(row):

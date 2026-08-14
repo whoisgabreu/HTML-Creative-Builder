@@ -5,7 +5,9 @@ import { EditorLayout } from '@/components/layout/EditorLayout'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
 import { Settings } from '@/pages/Settings'
+import { Admin } from '@/pages/Admin'
 import RequireAuth from '@/components/auth/RequireAuth'
+import RequireAdmin from '@/components/auth/RequireAdmin'
 
 function App() {
   return (
@@ -43,6 +45,14 @@ function App() {
             <RequireAuth>
               <Settings />
             </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAdmin>
+              <Admin />
+            </RequireAdmin>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

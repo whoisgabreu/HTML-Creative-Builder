@@ -23,7 +23,12 @@ class CreateKeyBody(BaseModel):
 
 
 def _public_user(user: dict) -> dict:
-    return {"id": user["id"], "email": user["email"], "name": user["name"]}
+    return {
+        "id": user["id"],
+        "email": user["email"],
+        "name": user["name"],
+        "is_admin": user_service.is_admin_email(user["email"]),
+    }
 
 
 def _token_response(user: dict) -> dict:

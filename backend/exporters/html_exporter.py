@@ -234,7 +234,7 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
         return (
             f"{base} "
             f"border-radius: {element.get('borderRadius', 0)}px; "
-            f"object-fit: cover;"
+            f"object-fit: {element.get('objectFit', 'cover')};"
         )
     elif el_type == "icon":
         return base
@@ -299,7 +299,7 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
         if path_data:
             escaped = path_data.replace("'", "\\'")
             clip = f"clip-path: path('{escaped}');-webkit-clip-path: path('{escaped}');"
-            return f'<div style="{style} {clip}">\n  <img src="{src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />\n</div>'
+            return f'<div style="{style} {clip}">\n  <img src="{src}" alt="" style="width:100%;height:100%;object-fit:{element.get("objectFit", "cover")};display:block;" />\n</div>'
         return f'<img src="{src}" alt="" style="{style}" />'
     elif el_type == "shape":
         return f'<div style="{style}"></div>'

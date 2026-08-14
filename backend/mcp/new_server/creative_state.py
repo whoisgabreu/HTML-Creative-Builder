@@ -1,5 +1,6 @@
 import time
 import logging
+import math
 from typing import Any
 
 logger = logging.getLogger("mcp.new_server")
@@ -26,7 +27,7 @@ ID_PREFIXES = {
     "ring": "ring", "line": "line", "glow": "glow", "overlay": "overlay",
     "frame": "frame", "container": "container", "headline": "headline",
     "paragraph": "paragraph", "badge": "badge", "button": "btn",
-    "image": "img", "path": "path",
+    "image": "img", "path": "path", "background": "bg",
 }
 
 LAYER_MAP = {
@@ -39,6 +40,7 @@ LAYER_MAP = {
 }
 
 TYPE_TO_LAYER = {
+    "background": "background",
     "rect": "content", "glow": "decorative", "line": "decorative",
     "ellipse": "content", "circle": "content", "triangle": "content",
     "ring": "content", "frame": "content", "container": "content",
@@ -64,6 +66,8 @@ class CreativeState:
         self.canvas: dict[str, int] = {"width": width, "height": height}
         self.palette_id: str | None = palette_id
         self.user_id: str | None = user_id
+        self.name: str | None = None
+        self.project_id: str | None = None
         self.elements: list[dict[str, Any]] = []
         self.next_ids: dict[str, int] = {}
         self.layer_counters: dict[str, int] = {}
@@ -178,6 +182,28 @@ class CreativeState:
             return 0
         return min(el.get("zIndex", 1) for el in self.elements)
 
+    def rebuild_counters(self):
+        """Reconstrói next_ids e layer_counters a partir dos elementos carregados,
+        para que novos elementos não colidam com ids e z-index existentes."""
+        suffix_by_prefix: dict[str, int] = {}
+        z_by_layer: dict[str, int] = {}
+        for el in self.elements:
+            eid = el.get("id", "")
+            for prefix in set(ID_PREFIXES.values()):
+                marker = f"{prefix}_"
+                if eid.startswith(marker):
+                    suffix = eid[len(marker):]
+                    if suffix.isdigit():
+                        n = int(suffix)
+                        suffix_by_prefix[prefix] = max(suffix_by_prefix.get(prefix, 0), n)
+            z = el.get("zIndex", 0)
+            base = (z // 100) * 100
+            for layer_name, layer_base in LAYER_MAP.items():
+                if base == layer_base * 100:
+                    z_by_layer[layer_name] = max(z_by_layer.get(layer_name, 0), z - layer_base * 100)
+        self.next_ids = {tk: suffix_by_prefix.get(prefix, 0) + 1 for tk, prefix in ID_PREFIXES.items()}
+        self.layer_counters = z_by_layer
+
     def bring_to_front(self, component_id: str) -> bool:
         el = self.get_element(component_id)
         if el is None:
@@ -196,6 +222,26 @@ class CreativeState:
 
     def element_count(self) -> int:
         return len(self.elements)
+
+    def find_background(self) -> dict[str, Any] | None:
+        """Retorna o elemento de fundo atual: shape/image full-canvas mais baixo.
+
+        Um background cobre todo o canvas (x<=0, y<=0, w/h>=canvas) e é o
+        elemento inferior da pilha. Usado pelo setBackground para substituir
+        o fundo anterior em vez de empilhar outro."""
+        w = self.canvas.get("width", 0)
+        h = self.canvas.get("height", 0)
+        candidates = [
+            el for el in self.elements
+            if el.get("type") in ("shape", "image")
+            and el.get("x", 0) <= 0
+            and el.get("y", 0) <= 0
+            and el.get("width", 0) >= w
+            and el.get("height", 0) >= h
+        ]
+        if not candidates:
+            return None
+        return min(candidates, key=lambda el: el.get("zIndex", 0))
 
     def touch(self):
         self.last_access = time.time()
@@ -256,8 +302,15 @@ def estimate_text_height(text: str, font_size: int, box_width: int,
     return int(num_lines * font_size * line_height)
 
 
-def estimate_text_width(text: str, font_size: int) -> int:
-    return int(len(text) * (font_size * 0.6))
+def estimate_text_width(text: str, font_size: int, letter_spacing: float = 0) -> int:
+    """Estima a largura do texto (px) de forma conservadora para não cortar.
+
+    Usa a maior linha (texto pode ter \\n) e um fator acima da média real
+    (Inter 800 ~0.5-0.62em) com margem de segurança, mais letter-spacing."""
+    lines = (text or "").split("\n")
+    longest = max(len(line) for line in lines) if lines else 0
+    per_char = font_size * 0.68 + letter_spacing
+    return int(math.ceil(longest * per_char * 1.02))
 
 
 def cleanup_expired_sessions():

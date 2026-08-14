@@ -186,3 +186,95 @@ def resolve_mcp_key(raw_key: str) -> Optional[dict]:
     conn.commit()
     conn.close()
     return {"key_id": row["id"], "user_id": row["user_id"]}
+
+
+# === Admin ===
+
+def is_admin_email(email: str) -> bool:
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@local").strip().lower()
+    return (email or "").strip().lower() == admin_email
+
+
+def is_admin(user: dict) -> bool:
+    return is_admin_email(user.get("email", ""))
+
+
+def count_users() -> int:
+    conn = get_connection()
+    row = conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()
+    conn.close()
+    return int(row["c"])
+
+
+def count_projects() -> int:
+    conn = get_connection()
+    row = conn.execute("SELECT COUNT(*) AS c FROM projects").fetchone()
+    conn.close()
+    return int(row["c"])
+
+
+def avg_projects_per_user() -> float:
+    users = count_users()
+    if users == 0:
+        return 0.0
+    return round(count_projects() / users, 2)
+
+
+def list_users() -> list[dict]:
+    conn = get_connection()
+    rows = conn.execute(
+        """
+        SELECT u.id, u.email, u.name, u.created_at,
+               COUNT(p.id) AS project_count
+        FROM users u
+        LEFT JOIN projects p ON p.user_id = u.id
+        GROUP BY u.id
+        ORDER BY u.created_at DESC
+        """
+    ).fetchall()
+    conn.close()
+    return [
+        {
+            "id": row["id"],
+            "email": row["email"],
+            "name": row["name"],
+            "createdAt": row["created_at"],
+            "projectCount": int(row["project_count"]),
+            "isAdmin": is_admin_email(row["email"]),
+        }
+        for row in rows
+    ]
+
+
+def reset_password(user_id: str, new_password: str) -> bool:
+    conn = get_connection()
+    cur = conn.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (hash_password(new_password), user_id),
+    )
+    conn.commit()
+    ok = cur.rowcount > 0
+    conn.close()
+    return ok
+
+
+def delete_user(user_id: str) -> bool:
+    conn = get_connection()
+    cur = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    if cur.rowcount == 0:
+        conn.close()
+        return False
+    conn.execute("DELETE FROM projects WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM templates WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM components WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM api_keys WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+    import shutil
+    creatives_dir = os.path.join(
+        os.path.dirname(__file__), "..", "uploads", "creatives", user_id
+    )
+    if os.path.isdir(creatives_dir):
+        shutil.rmtree(creatives_dir, ignore_errors=True)
+    return True

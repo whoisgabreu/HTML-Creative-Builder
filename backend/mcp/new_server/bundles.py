@@ -229,6 +229,8 @@ def handle_createStatsCard(state: CreativeState, args: dict) -> dict:
     label = args["label"]
     x, y = args["x"], args["y"]
     w = args.get("width", 280)
+    pad = 20
+    content_w = max(1, w - 2 * pad)
 
     ids = []
     glass = state.add_element("container", {
@@ -241,20 +243,24 @@ def handle_createStatsCard(state: CreativeState, args: dict) -> dict:
         "borderWidth": 1,
         "borderColor": "rgba(255,255,255,0.15)",
         "borderStyle": "solid",
-        "padding": 20,
+        "padding": pad,
         "children": [],
         "overflowHidden": True,
         "shadows": [{"color": "rgba(0,0,0,0.1)", "blur": 16, "offsetX": 0, "offsetY": 4}],
     })["id"]
     ids.append(glass)
 
-    stat_el = _add_headline(state, stat, x + 20, y + 15, 36, 800, "#FFFFFF",
-                            "Inter", -1, "center")
+    stat_el = _add_headline(state, stat, x + pad, y + 15, 36, 800, "#FFFFFF",
+                            "Inter", -1, "center", w=content_w)
     ids.append(stat_el)
 
-    label_el = _add_headline(state, label.upper(), x + 20, y + 60, 12, 600,
-                             "rgba(255,255,255,0.6)", "Inter", 2, "center")
+    label_el = _add_headline(state, label.upper(), x + pad, y + 60, 12, 600,
+                             "rgba(255,255,255,0.6)", "Inter", 2, "center", w=content_w)
     ids.append(label_el)
+
+    container = state.get_element(glass)
+    if container is not None:
+        container["children"] = [stat_el, label_el]
 
     return {"componentIds": ids, "type": "stats_card", "elementCount": state.element_count()}
 

@@ -1,5 +1,8 @@
+import base64
 import json
 import logging
+import re
+import time
 from typing import Any
 
 from .creative_state import CreativeState, PALETTES, get_session, estimate_text_height, estimate_text_width
@@ -21,6 +24,86 @@ def _result(component_id: str, state: CreativeState, extra: dict | None = None,
     return r
 
 
+# === Base64 / Data URL de imagens ===
+
+_IMAGE_MIME_EXT = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/svg+xml": ".svg",
+}
+_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _sniff_image_mime(data: bytes) -> str | None:
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if b"<svg" in data[:1024].lower():
+        return "image/svg+xml"
+    return None
+
+
+def _decode_base64_image(value: str, mime_hint: str = "") -> tuple[bytes, str] | None:
+    """Decodifica base64 cru ou Data URL. Retorna (bytes, mime) ou None se não for imagem base64."""
+    v = (value or "").strip()
+    if not v:
+        return None
+    mime = ""
+    payload = v
+    if v.startswith("data:"):
+        m = re.match(r"^data:([^;,]+);base64,(.*)$", v, re.S)
+        if not m:
+            return None
+        mime = m.group(1).lower()
+        payload = m.group(2)
+    elif mime_hint:
+        mime = mime_hint.lower()
+    if mime and mime not in _IMAGE_MIME_EXT:
+        raise ValueError(
+            f"Tipo de imagem não suportado: {mime}. Use: {', '.join(sorted(_IMAGE_MIME_EXT))}"
+        )
+    try:
+        raw = re.sub(r"\s+", "", payload)
+        raw += "=" * (-len(raw) % 4)
+        data = base64.b64decode(raw, validate=True)
+    except Exception:
+        return None
+    if not data:
+        return None
+    sniffed = _sniff_image_mime(data)
+    if sniffed is None:
+        return None
+    mime = mime or sniffed
+    if len(data) > _IMAGE_MAX_BYTES:
+        raise ValueError(f"Imagem muito grande: {len(data)} bytes (máx {_IMAGE_MAX_BYTES})")
+    return data, mime
+
+
+def _save_base64_image(value: str, mime_hint: str = "") -> str:
+    """Salva uma imagem base64/Data URL no servidor e retorna a URL pública."""
+    decoded = _decode_base64_image(value, mime_hint)
+    if decoded is None:
+        raise ValueError("Base64 inválido ou imagem não suportada (png/jpeg/webp/gif/svg)")
+    data, mime = decoded
+    from services.file_service import save_file
+    return save_file(data, f"image{_IMAGE_MIME_EXT[mime]}", "image")
+
+
+def _resolve_image_src(src: str, mime_hint: str = "") -> str:
+    """Se src for base64/Data URL, salva no servidor e retorna a URL; senão devolve src."""
+    try:
+        return _save_base64_image(src, mime_hint)
+    except ValueError:
+        return src
+
+
 def handle_getDesignGuide(state: CreativeState, args: dict) -> dict:
     from .design_guide import get_design_guide
     focus = args.get("focus", "")
@@ -31,6 +114,12 @@ def handle_createCreative(state: CreativeState, args: dict) -> dict:
     width = args.get("width", 1080)
     height = args.get("height", 1080)
     palette_id = args.get("paletteId") or None
+    state.elements = []
+    state.next_ids = {}
+    state.layer_counters = {}
+    state.created_at = time.time()
+    state.name = None
+    state.project_id = None
     state.canvas["width"] = width
     state.canvas["height"] = height
     state.palette_id = palette_id
@@ -40,6 +129,148 @@ def handle_createCreative(state: CreativeState, args: dict) -> dict:
         "paletteId": palette_id,
         "elementCount": 0,
     }
+
+
+def _match_palette_id(palette: dict | None) -> str | None:
+    if not palette:
+        return None
+    for pid, data in PALETTES.items():
+        if data.get("primary") == palette.get("primary") and data.get("secondary") == palette.get("secondary"):
+            return pid
+    return None
+
+
+def _load_project_rows(query: str, params: tuple) -> list[dict]:
+    from database import get_connection
+    conn = get_connection()
+    rows = conn.execute(query, params).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+
+def handle_loadCreative(state: CreativeState, args: dict) -> dict:
+    if not state.user_id:
+        return _err("Sessão sem usuário autenticado. Use uma API key de usuário para editar criativos existentes.")
+
+    project_id = args.get("projectId") or None
+    name = (args.get("name") or "").strip()
+
+    if not project_id and not name:
+        return _err("Informe 'name' ou 'projectId' do criativo para editar.")
+
+    if project_id:
+        rows = _load_project_rows(
+            "SELECT id, name, data, updated_at FROM projects WHERE id = ? AND user_id = ?",
+            (project_id, state.user_id),
+        )
+        if not rows:
+            return _err(f"Criativo '{project_id}' não encontrado na sua biblioteca.")
+        row = rows[0]
+    else:
+        rows = _load_project_rows(
+            "SELECT id, name, data, updated_at FROM projects WHERE user_id = ? ORDER BY updated_at DESC",
+            (state.user_id,),
+        )
+        exact = [r for r in rows if r["name"].strip().lower() == name.lower()]
+        if len(exact) == 1:
+            row = exact[0]
+        elif len(exact) > 1:
+            return _err(
+                f"Vários criativos com o nome '{name}'. Informe o projectId de um deles: "
+                + ", ".join(f"{r['id']} ({r['name']})" for r in exact)
+            )
+        else:
+            contains = [r for r in rows if name.lower() in r["name"].strip().lower()]
+            if len(contains) == 1:
+                row = contains[0]
+            elif len(contains) > 1:
+                return _err(
+                    f"Vários criativos contendo '{name}'. Informe o projectId de um deles: "
+                    + ", ".join(f"{r['id']} ({r['name']})" for r in contains)
+                )
+            elif not rows:
+                return _err("Sua biblioteca está vazia. Crie um criativo antes de tentar editá-lo.")
+            else:
+                recent = ", ".join(f"{r['id']} ({r['name']})" for r in rows[:10])
+                return _err(f"Criativo '{name}' não encontrado. Informe o projectId de um destes da sua biblioteca: {recent}")
+
+    import json as _json
+    project = _json.loads(row["data"])
+    elements = project.get("elements", [])
+    element_ids = {el.get("id") for el in elements}
+    elements = [
+        el for el in elements
+        if not (
+            el.get("type") == "container"
+            and el.get("id") in ("clip", "container_clip")
+            and set(el.get("children") or []) == (element_ids - {el.get("id")})
+        )
+    ]
+
+    state.elements = list(elements)
+    state.next_ids = {}
+    state.layer_counters = {}
+    state.rebuild_counters()
+    state.created_at = time.time()
+    state.name = project.get("name") or row["name"]
+    state.project_id = row["id"]
+    state.canvas["width"] = int(project.get("canvas", {}).get("width", 1080))
+    state.canvas["height"] = int(project.get("canvas", {}).get("height", 1080))
+    state.palette_id = _match_palette_id(project.get("palette"))
+
+    summary = [{
+        "id": el.get("id"),
+        "type": el.get("type"),
+        "x": el.get("x"),
+        "y": el.get("y"),
+        "width": el.get("width"),
+        "height": el.get("height"),
+    } for el in state.elements]
+
+    return {
+        "creativeId": id(state),
+        "projectId": row["id"],
+        "name": state.name,
+        "canvas": dict(state.canvas),
+        "paletteId": state.palette_id,
+        "elementCount": state.element_count(),
+        "elements": summary,
+    }
+
+
+def handle_listCreatives(state: CreativeState, args: dict) -> dict:
+    if not state.user_id:
+        return _err("Sessão sem usuário autenticado. Use uma API key de usuário para listar seus criativos.")
+
+    query = (args.get("query") or "").strip()
+    limit = max(1, min(int(args.get("limit", 20)), 100))
+
+    import json as _json
+    if query:
+        rows = _load_project_rows(
+            "SELECT id, name, data, updated_at FROM projects WHERE user_id = ? AND lower(name) LIKE ? ORDER BY updated_at DESC LIMIT ?",
+            (state.user_id, f"%{query.lower()}%", limit),
+        )
+    else:
+        rows = _load_project_rows(
+            "SELECT id, name, data, updated_at FROM projects WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?",
+            (state.user_id, limit),
+        )
+
+    items = []
+    for r in rows:
+        data = {}
+        try:
+            data = _json.loads(r["data"])
+        except Exception:
+            pass
+        items.append({
+            "projectId": r["id"],
+            "name": data.get("name") or r["name"],
+            "canvas": data.get("canvas", {"width": 1080, "height": 1080}),
+            "updatedAt": r["updated_at"],
+        })
+    return {"creatives": items, "count": len(items)}
 
 
 def handle_setBackground(state: CreativeState, args: dict) -> dict:
@@ -56,7 +287,7 @@ def handle_setBackground(state: CreativeState, args: dict) -> dict:
     }
     if bg_type == "image":
         el["type"] = "image"
-        el["src"] = value
+        el["src"] = _resolve_image_src(value)
         el["objectFit"] = "cover"
     elif bg_type == "gradient":
         el["backgroundColor"] = value
@@ -66,7 +297,11 @@ def handle_setBackground(state: CreativeState, args: dict) -> dict:
     if blend:
         el["blendMode"] = blend
 
-    c = state.add_element("rect", el)
+    existing = state.find_background()
+    if existing is not None:
+        state.remove_element(existing["id"])
+
+    c = state.add_element("background", el)
     return _result(c["id"], state, {"type": bg_type}, c["overlaps"])
 
 
@@ -240,7 +475,7 @@ def handle_addHeadline(state: CreativeState, args: dict) -> dict:
     line_height = 1.1
     box_width = args.get("width", 0) or 0
     if not box_width:
-        box_width = estimate_text_width(text, font_size)
+        box_width = estimate_text_width(text, font_size, letter_spacing)
     box_height = args.get("height", 0) or 0
     if not box_height:
         box_height = estimate_text_height(text, font_size, box_width, line_height, letter_spacing)
@@ -391,7 +626,7 @@ def handle_addButton(state: CreativeState, args: dict) -> dict:
 def handle_addImage(state: CreativeState, args: dict) -> dict:
     el = {
         "type": "image",
-        "src": args["src"],
+        "src": _resolve_image_src(args["src"]),
         "x": args["x"], "y": args["y"],
         "width": args["width"], "height": args["height"],
         "objectFit": args.get("objectFit", "cover"),
@@ -411,6 +646,18 @@ def handle_addImage(state: CreativeState, args: dict) -> dict:
         el["filter"] = flt
     c = state.add_element("image", el)
     return _result(c["id"], state, {"type": "image"}, c["overlaps"])
+
+
+def handle_addImageFromBase64(state: CreativeState, args: dict) -> dict:
+    try:
+        url = _save_base64_image(args["data"], args.get("mimeType", ""))
+    except ValueError as e:
+        return _err(str(e))
+    image_args = dict(args)
+    image_args["src"] = url
+    image_args.pop("data", None)
+    image_args.pop("mimeType", None)
+    return handle_addImage(state, image_args)
 
 
 def handle_addPath(state: CreativeState, args: dict) -> dict:
@@ -675,11 +922,12 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     from exporters.html_exporter import generate_html
     import base64
 
-    project = state.to_project_json()
+    project = state.to_project_json(state.name or "Creative Export")
     html = generate_html(project)
 
     png_b64 = ""
     png_bytes = None
+    render_warnings: list[str] = []
     try:
         from services.screenshot_service import get_screenshot_service
         ss = get_screenshot_service()
@@ -691,7 +939,7 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
         if ss.ready:
             canvas_w = state.canvas["width"]
             canvas_h = state.canvas["height"]
-            png_bytes = await ss.html_to_png(html, canvas_w, canvas_h)
+            png_bytes, render_warnings = await ss.render(html, canvas_w, canvas_h)
             if png_bytes:
                 png_b64 = base64.b64encode(png_bytes).decode("utf-8")
     except Exception as e:
@@ -701,7 +949,12 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     png_url = ""
     if state.user_id:
         try:
-            saved_id = _save_creative_to_library(state.user_id, project, png_bytes)
+            if state.project_id:
+                saved_id = _update_creative_in_library(state.user_id, state.project_id, project, png_bytes)
+            else:
+                saved_id = _save_creative_to_library(state.user_id, project, png_bytes)
+                state.project_id = saved_id
+                state.name = project.get("name") or state.name
             png_url = f"/uploads/creatives/{state.user_id}/{saved_id}.png"
         except Exception as e:
             logger.warning(f"Save creative to library failed: {e}")
@@ -712,6 +965,9 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
         "png": f"data:image/png;base64,{png_b64}" if png_b64 else "",
         "elementCount": state.element_count(),
     }
+    if render_warnings:
+        result["renderWarnings"] = render_warnings
+        logger.warning("exportCreative: recursos visuais com falha: %s", render_warnings)
     if saved_id:
         result["savedProjectId"] = saved_id
         result["savedToLibrary"] = True
@@ -747,6 +1003,41 @@ def _save_creative_to_library(user_id: str, project: dict, png_bytes: bytes | No
     conn.execute(
         "INSERT INTO projects (id, name, data, user_id) VALUES (?, ?, ?, ?)",
         (project_id, name, _json.dumps(project, ensure_ascii=False), user_id),
+    )
+    conn.commit()
+    conn.close()
+    return project_id
+
+
+def _update_creative_in_library(user_id: str, project_id: str, project: dict, png_bytes: bytes | None) -> str:
+    import os
+    import json as _json
+
+    from database import get_connection
+
+    if png_bytes:
+        creatives_dir = os.path.join(
+            os.path.dirname(__file__), "..", "..", "uploads", "creatives", user_id
+        )
+        os.makedirs(creatives_dir, exist_ok=True)
+        png_path = os.path.join(creatives_dir, f"{project_id}.png")
+        with open(png_path, "wb") as f:
+            f.write(png_bytes)
+        project["thumbnail"] = f"/uploads/creatives/{user_id}/{project_id}.png"
+
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT id FROM projects WHERE id = ? AND user_id = ?", (project_id, user_id)
+    ).fetchone()
+    if not row:
+        conn.close()
+        raise ValueError(f"Projeto '{project_id}' não encontrado para atualização")
+
+    name = project.get("name") or "Creative Export"
+    project["id"] = project_id
+    conn.execute(
+        "UPDATE projects SET data = ?, name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?",
+        (_json.dumps(project, ensure_ascii=False), name, project_id, user_id),
     )
     conn.commit()
     conn.close()
@@ -809,6 +1100,7 @@ TOOL_HANDLERS = {
     "addBadge": handle_addBadge,
     "addButton": handle_addButton,
     "addImage": handle_addImage,
+    "addImageFromBase64": handle_addImageFromBase64,
     "addPath": handle_addPath,
     "setText": handle_setText,
     "setFont": handle_setFont,
@@ -838,4 +1130,6 @@ TOOL_HANDLERS = {
     "bringToFront": handle_bringToFront,
     "sendToBack": handle_sendToBack,
     "exportCreative": handle_exportCreative,
+    "loadCreative": handle_loadCreative,
+    "listCreatives": handle_listCreatives,
 }

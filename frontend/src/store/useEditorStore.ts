@@ -155,6 +155,17 @@ interface EditorState {  project: Project
   getSelectedElement: () => Element | undefined
   getSelectedElements: () => Element[]
   getSortedElements: () => Element[]
+
+  // Save / history state
+  isSaving: boolean
+  isDirty: boolean
+  isPersisted: boolean
+  undoStack: Project[]
+  redoStack: Project[]
+
+  undo: () => void
+  redo: () => void
+  saveCover: () => Promise<void>
 }
 
 function getNextZIndex(elements: Element[]): number {
@@ -220,15 +231,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   canvasZoom: 1,
   canvasPanX: 0,
   canvasPanY: 0,
+  isSaving: false,
+  isDirty: false,
+  isPersisted: false,
+  undoStack: [],
+  redoStack: [],
 
-  setProject: (project) => set({
-    project: {
-      ...project,
-      elements: project.elements.map((el: any) => normalizeElement(migrateElementShadows(el)) as Element),
-    },
-  }),
+  setProject: (project) => {
+    resetHistory({ isPersisted: false, isDirty: true })
+    set({
+      project: {
+        ...project,
+        elements: project.elements.map((el: any) => normalizeElement(migrateElementShadows(el)) as Element),
+      },
+    })
+  },
 
   setCanvasSize: (preset, customWidth, customHeight) => {
+    pushUndoSnapshot()
     const option = CANVAS_PRESETS.find((p) => p.value === preset)
     if (preset === 'custom' && customWidth && customHeight) {
       set((state) => ({
@@ -247,12 +267,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
   },
 
-  setProjectName: (name) =>
+  setProjectName: (name) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: { ...state.project, name },
-    })),
+    }))
+  },
 
-  addElement: (element) =>
+  addElement: (element) => {
+    pushUndoSnapshot()
     set((state) => {
       const newElement = {
         ...element,
@@ -268,9 +291,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         selectedElementId: newElement.id,
         selectedElementIds: [newElement.id],
       }
-    }),
+    })
+  },
 
-  addElements: (elements) =>
+  addElements: (elements) => {
+    pushUndoSnapshot()
     set((state) => {
       let maxZ = getNextZIndex(state.project.elements)
       const counters: Record<string, number> = {}
@@ -295,9 +320,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         selectedElementId: newElements.length === 1 ? newElements[0].id : null,
         selectedElementIds: newElements.map((e) => e.id),
       }
-    }),
+    })
+  },
 
-  updateElement: (id, updates) =>
+  updateElement: (id, updates) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -305,9 +332,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           el.id === id ? ({ ...el, ...updates } as Element) : el
         ),
       },
-    })),
+    }))
+  },
 
-  removeElement: (id) =>
+  removeElement: (id) => {
+    pushUndoSnapshot()
     set((state) => {
       const childIds = id ? getAllChildIds(state.project.elements, id) : []
       const idsToRemove = new Set([id, ...childIds])
@@ -330,9 +359,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
         selectedElementIds: state.selectedElementIds.filter((eid) => eid !== id),
       }
-    }),
+    })
+  },
 
-  moveElement: (id, x, y) =>
+  moveElement: (id, x, y) => {
+    pushUndoSnapshot()
     set((state) => {
       const childIds = getAllChildIds(state.project.elements, id)
       const idsToMove = new Set([id, ...childIds])
@@ -348,9 +379,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ),
         },
       }
-    }),
+    })
+  },
 
-  resizeElement: (id, width, height) =>
+  resizeElement: (id, width, height) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -358,9 +391,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           el.id === id ? { ...el, width, height } : el
         ),
       },
-    })),
+    }))
+  },
 
-  rotateElement: (id, rotation) =>
+  rotateElement: (id, rotation) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -368,9 +403,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           el.id === id ? { ...el, rotation } : el
         ),
       },
-    })),
+    }))
+  },
 
-  reorderLayer: (id, newZIndex) =>
+  reorderLayer: (id, newZIndex) => {
+    pushUndoSnapshot()
     set((state) => {
       const maxZ = Math.max(...state.project.elements.map((e) => e.zIndex))
       const clampedZ = Math.max(1, Math.min(newZIndex, maxZ))
@@ -382,9 +419,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ),
         },
       }
-    }),
+    })
+  },
 
-  bringToFront: (id) =>
+  bringToFront: (id) => {
+    pushUndoSnapshot()
     set((state) => {
       const maxZ = Math.max(...state.project.elements.map((e) => e.zIndex))
       return {
@@ -395,9 +434,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ),
         },
       }
-    }),
+    })
+  },
 
-  sendToBack: (id) =>
+  sendToBack: (id) => {
+    pushUndoSnapshot()
     set((state) => {
       const minZ = Math.min(...state.project.elements.map((e) => e.zIndex))
       return {
@@ -408,9 +449,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ),
         },
       }
-    }),
+    })
+  },
 
-  reorderLayers: (orderedIds) =>
+  reorderLayers: (orderedIds) => {
+    pushUndoSnapshot()
     set((state) => {
       const count = orderedIds.length
       const zMap = new Map(orderedIds.map((id, i) => [id, count - i]))
@@ -422,7 +465,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ),
         },
       }
-    }),
+    })
+  },
 
   selectElement: (id) => set({ selectedElementId: id, selectedElementIds: id ? [id] : [] }),
 
@@ -462,6 +506,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // === GROUP ACTIONS ===
 
   groupElements: (childIds) => {
+    pushUndoSnapshot()
     const state = get()
     const maxZ = getNextZIndex(state.project.elements)
     const groupId = uuidv4()
@@ -495,7 +540,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return groupId
   },
 
-  ungroupElements: (groupId) =>
+  ungroupElements: (groupId) => {
+    pushUndoSnapshot()
     set((state) => {
       const group = state.project.elements.find((e) => e.id === groupId)
       if (group?.type !== 'group') return state
@@ -507,9 +553,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         selectedElementId: null,
         selectedElementIds: [],
       }
-    }),
+    })
+  },
 
-  addToGroup: (groupId, elementId) =>
+  addToGroup: (groupId, elementId) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -523,9 +571,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           return el
         }),
       },
-    })),
+    }))
+  },
 
-  removeFromGroup: (groupId, elementId) =>
+  removeFromGroup: (groupId, elementId) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -537,9 +587,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           return el
         }),
       },
-    })),
+    }))
+  },
 
-  addToContainer: (containerId, elementId) =>
+  addToContainer: (containerId, elementId) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -554,9 +606,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           return el
         }),
       },
-    })),
+    }))
+  },
 
-  removeFromContainer: (containerId, elementId) =>
+  removeFromContainer: (containerId, elementId) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -568,9 +622,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           return el
         }),
       },
-    })),
+    }))
+  },
 
-  convertToPath: (id) =>
+  convertToPath: (id) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -609,16 +665,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           return pathEl
         }),
       },
-    })),
+    }))
+  },
 
   // === PALETTE ===
 
-  setProjectPalette: (palette) =>
+  setProjectPalette: (palette) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: { ...state.project, palette },
-    })),
+    }))
+  },
 
-  applyPaletteToElement: (elementId, palette) =>
+  applyPaletteToElement: (elementId, palette) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -638,9 +698,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           }
         }),
       },
-    })),
+    }))
+  },
 
-  applyPaletteToProject: (palette) =>
+  applyPaletteToProject: (palette) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -660,11 +722,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           }
         }) as Element[],
       },
-    })),
+    }))
+  },
 
   // === PRESETS ===
 
-  applyTextPreset: (elementId, preset) =>
+  applyTextPreset: (elementId, preset) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -688,9 +752,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           } as Element
         }),
       },
-    })),
+    }))
+  },
 
-  applyButtonPreset: (elementId, preset) =>
+  applyButtonPreset: (elementId, preset) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -709,9 +775,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           } as Element
         }),
       },
-    })),
+    }))
+  },
 
-  applyShadowPreset: (elementId, preset) =>
+  applyShadowPreset: (elementId, preset) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -723,9 +791,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           } as Element
         }),
       },
-    })),
+    }))
+  },
 
-  applyBorderPreset: (elementId, preset) =>
+  applyBorderPreset: (elementId, preset) => {
+    pushUndoSnapshot()
     set((state) => ({
       project: {
         ...state.project,
@@ -745,7 +815,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           return el
         }),
       },
-    })),
+    }))
+  },
 
   // === FONTS ===
 
@@ -772,7 +843,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       if (data.elements) {
         data.elements = data.elements.map((el: any) => normalizeElement(migrateElementShadows(el)))
       }
-      set({ project: data })
+      resetHistory({ isPersisted: true, isDirty: false })
+      set((s) => ({
+        project: data,
+        projects: s.projects.some((p) => p.id === data.id) ? s.projects : [data, ...s.projects],
+      }))
     } catch {
       /* projeto não encontrado ou sem acesso */
     }
@@ -780,22 +855,34 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   saveProject: async () => {
     const state = get()
-    const existing = state.projects.find((p) => p.id === state.project.id)
-    const payload = {
-      name: state.project.name,
-      canvas: state.project.canvas,
-      elements: state.project.elements,
-    }
-    if (existing) {
-      await apiFetch(`/api/projects/${state.project.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      })
-    } else {
-      await apiFetch('/api/projects', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
+    set({ isSaving: true })
+    try {
+      const payload = {
+        name: state.project.name,
+        canvas: state.project.canvas,
+        elements: state.project.elements,
+      }
+      if (state.isPersisted) {
+        await apiFetch(`/api/projects/${state.project.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        })
+      } else {
+        const created = await apiFetch<Project>('/api/projects', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        })
+        set((s) => ({
+          project: { ...s.project, id: created.id },
+          projects: s.projects.some((p) => p.id === created.id)
+            ? s.projects
+            : [created, ...s.projects],
+        }))
+      }
+      set({ isSaving: false, isDirty: false, isPersisted: true })
+    } catch (err) {
+      set({ isSaving: false })
+      throw err
     }
   },
 
@@ -804,14 +891,17 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       method: 'POST',
       body: JSON.stringify({ name: 'Novo Criativo' }),
     })
-    set({
-      project: {
-        id: data.id,
-        name: 'Novo Criativo',
-        canvas: { width: 1080, height: 1080 },
-        elements: [],
-      },
-    })
+    const project: Project = {
+      id: data.id,
+      name: 'Novo Criativo',
+      canvas: { width: 1080, height: 1080 },
+      elements: [],
+    }
+    resetHistory({ isPersisted: true, isDirty: false })
+    set((s) => ({
+      project,
+      projects: s.projects.some((p) => p.id === data.id) ? s.projects : [project, ...s.projects],
+    }))
     return data.id
   },
 
@@ -856,6 +946,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
       return el
     })
+    resetHistory({ isPersisted: false, isDirty: false })
     set({
       project: {
         id: newId,
@@ -911,6 +1002,56 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     get().addElements(remapped)
   },
 
+  // === HISTORY ===
+
+  undo: () => {
+    const state = get()
+    if (state.undoStack.length === 0) return
+    const prev = state.undoStack[state.undoStack.length - 1]
+    set({
+      undoStack: state.undoStack.slice(0, -1),
+      redoStack: [...state.redoStack, cloneProject(state.project)],
+      project: prev,
+      selectedElementId: null,
+      selectedElementIds: [],
+      isDirty: true,
+    })
+    lastUndoAt = 0
+  },
+
+  redo: () => {
+    const state = get()
+    if (state.redoStack.length === 0) return
+    const next = state.redoStack[state.redoStack.length - 1]
+    set({
+      redoStack: state.redoStack.slice(0, -1),
+      undoStack: [...state.undoStack, cloneProject(state.project)],
+      project: next,
+      selectedElementId: null,
+      selectedElementIds: [],
+      isDirty: true,
+    })
+    lastUndoAt = 0
+  },
+
+  saveCover: async () => {
+    const state = get()
+    set({ isSaving: true })
+    try {
+      const data = await apiFetch<{ thumbnail: string }>(
+        `/api/projects/${state.project.id}/cover`,
+        { method: 'POST' }
+      )
+      set((s) => ({
+        project: { ...s.project, thumbnail: data.thumbnail },
+        isSaving: false,
+      }))
+    } catch (err) {
+      set({ isSaving: false })
+      throw err
+    }
+  },
+
   // === GETTERS ===
 
   getElement: (id) => get().project.elements.find((el) => el.id === id),
@@ -930,3 +1071,38 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return [...get().project.elements].sort((a, b) => a.zIndex - b.zIndex)
   },
 }))
+
+// === HISTORY HELPERS ===
+
+const UNDO_COALESCE_MS = 400
+let lastUndoAt = 0
+
+function cloneProject(project: Project): Project {
+  return JSON.parse(JSON.stringify(project))
+}
+
+function pushUndoSnapshot(): void {
+  const state = useEditorStore.getState()
+  const now = Date.now()
+  const coalescing = state.undoStack.length > 0 && now - lastUndoAt < UNDO_COALESCE_MS
+  if (coalescing) {
+    useEditorStore.setState({ isDirty: true })
+    return
+  }
+  lastUndoAt = now
+  useEditorStore.setState({
+    undoStack: [...state.undoStack, cloneProject(state.project)],
+    redoStack: [],
+    isDirty: true,
+  })
+}
+
+function resetHistory(opts: { isPersisted?: boolean; isDirty?: boolean } = {}): void {
+  lastUndoAt = 0
+  useEditorStore.setState({
+    undoStack: [],
+    redoStack: [],
+    isDirty: opts.isDirty ?? false,
+    isPersisted: opts.isPersisted ?? false,
+  })
+}

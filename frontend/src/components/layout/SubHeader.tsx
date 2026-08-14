@@ -17,10 +17,17 @@ import {
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { LivePreview } from '@/components/panels/LivePreview'
-import { ChevronDown, Eye, FileCode, Image, Archive, FileJson, Upload, Save, Plus, Type, Square, Box, Pointer, Sparkles, PenTool } from 'lucide-react'
+import { API } from '@/lib/api'
+import { ChevronDown, Eye, FileCode, Image, Archive, FileJson, Upload, Save, Plus, Type, Square, Box, Pointer, Sparkles, PenTool, Undo2, Redo2, Camera } from 'lucide-react'
 
 export function SubHeader() {
-  const { project, setProject, setProjectName, saveProject, saveAsTemplate, loadTemplates } = useEditorStore()
+  const { project, setProject, setProjectName, saveProject, saveAsTemplate, loadTemplates, saveCover } = useEditorStore()
+  const undo = useEditorStore((s) => s.undo)
+  const redo = useEditorStore((s) => s.redo)
+  const canUndo = useEditorStore((s) => s.undoStack.length > 0)
+  const canRedo = useEditorStore((s) => s.redoStack.length > 0)
+  const isSaving = useEditorStore((s) => s.isSaving)
+  const [coverError, setCoverError] = useState<string | null>(null)
   const addElement = useEditorStore((s) => s.addElement)
   const addToContainer = useEditorStore((s) => s.addToContainer)
   const getElement = useEditorStore((s) => s.getElement)
@@ -42,6 +49,8 @@ export function SubHeader() {
   const [addOpen, setAddOpen] = useState(false)
   const addRef = useRef<HTMLDivElement>(null)
   const jsonInputRef = useRef<HTMLInputElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
+  const [imageUploading, setImageUploading] = useState(false)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -106,7 +115,7 @@ export function SubHeader() {
     addInContainer(el)
   }
 
-  const addImage = () => {
+  const addImageWithSrc = (src: string) => {
     const el: ImageElement = {
       id: uuidv4(),
       type: 'image',
@@ -119,12 +128,38 @@ export function SubHeader() {
       opacity: 1,
       visible: true,
       locked: false,
-      src: 'https://placehold.co/400x400/e2e8f0/64748b?text=Imagem',
+      src,
       borderRadius: 0,
       vertices: [],
       pathData: '',
     }
     addInContainer(el)
+  }
+
+  const addImage = () => {
+    imageInputRef.current?.click()
+  }
+
+  const handleImageInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setImageUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetch(`${API}/api/upload/asset`, {
+        method: 'POST',
+        body: formData,
+      })
+      if (!res.ok) throw new Error('Falha no upload')
+      const data = await res.json()
+      addImageWithSrc(data.url)
+    } catch {
+      alert('Erro ao enviar a imagem local.')
+    } finally {
+      setImageUploading(false)
+    }
   }
 
   const addShape = () => {
@@ -420,7 +455,7 @@ export function SubHeader() {
 
   const addItems = [
     { icon: Type, label: 'Texto', action: addText },
-    { icon: Image, label: 'Imagem', action: addImage },
+    { icon: Image, label: imageUploading ? 'Enviando...' : 'Imagem', action: addImage },
     { icon: Square, label: 'Forma', action: addShape },
     { icon: Box, label: 'Container', action: addContainer },
     { icon: Pointer, label: 'Botão', action: addButton },
@@ -431,6 +466,13 @@ export function SubHeader() {
 
   return (
     <>
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleImageInput}
+      />
       <div className="flex items-center justify-between px-4 py-2 bg-white border-b shrink-0">
         <div className="flex items-center gap-2">
           <div className="relative" ref={addRef}>
@@ -453,6 +495,48 @@ export function SubHeader() {
                 ))}
               </div>
             )}
+          </div>
+          <div className="flex items-center gap-1 border-l pl-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+              disabled={!canUndo}
+              onClick={() => undo()}
+              title="Desfazer (Ctrl+Z)"
+            >
+              <Undo2 className="size-3.5 mr-1" />
+              Desfazer
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+              disabled={!canRedo}
+              onClick={() => redo()}
+              title="Refazer (Ctrl+Shift+Z)"
+            >
+              <Redo2 className="size-3.5 mr-1" />
+              Refazer
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs ml-1"
+              disabled={isSaving}
+              onClick={async () => {
+                try {
+                  setCoverError(null)
+                  await saveCover()
+                } catch (e) {
+                  setCoverError(e instanceof Error ? e.message : 'Falha ao gerar a capa')
+                }
+              }}
+              title="Gerar novo PNG do preview e salvar como capa na biblioteca"
+            >
+              <Camera className="size-3.5 mr-1" />
+              {isSaving ? 'Gerando…' : 'Capa'}
+            </Button>
           </div>
         </div>
 
@@ -635,6 +719,15 @@ export function SubHeader() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {coverError && (
+        <div className="px-4 py-2 bg-red-50 border-b border-red-200 text-xs text-red-700 flex items-center justify-between">
+          <span>Erro ao gerar capa: {coverError}</span>
+          <button type="button" className="underline" onClick={() => setCoverError(null)}>
+            Fechar
+          </button>
+        </div>
+      )}
 
       {/* Export PNG Dialog */}
       <Dialog open={pngDialogOpen} onOpenChange={setPngDialogOpen}>

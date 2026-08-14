@@ -5,8 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { CustomFont } from '@/types'
-
-const API_URL = 'http://localhost:8000'
+import { API } from '@/lib/api'
 
 export function FontUploader() {
   const { customFonts, addCustomFont, removeCustomFont } = useEditorStore()
@@ -24,7 +23,7 @@ export function FontUploader() {
     formData.append('file', file)
 
     try {
-      const res = await fetch(`${API_URL}/api/upload/font`, {
+      const res = await fetch(`${API}/api/upload/font`, {
         method: 'POST',
         body: formData,
       })

@@ -5,6 +5,11 @@ export interface AuthUser {
   id: string
   email: string
   name: string
+  isAdmin: boolean
+}
+
+function toAuthUser(u: { id: string; email: string; name: string; is_admin?: boolean }): AuthUser {
+  return { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin }
 }
 
 interface AuthState {
@@ -23,21 +28,21 @@ export const useAuthStore = create<AuthState>((set) => ({
   initialized: false,
 
   login: async (email, password) => {
-    const data = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/login', {
+    const data = await apiFetch<{ token: string; user: { id: string; email: string; name: string; is_admin?: boolean } }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
     setToken(data.token)
-    set({ token: data.token, user: data.user, initialized: true })
+    set({ token: data.token, user: toAuthUser(data.user), initialized: true })
   },
 
   register: async (name, email, password) => {
-    const data = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/register', {
+    const data = await apiFetch<{ token: string; user: { id: string; email: string; name: string; is_admin?: boolean } }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ name, email, password }),
     })
     setToken(data.token)
-    set({ token: data.token, user: data.user, initialized: true })
+    set({ token: data.token, user: toAuthUser(data.user), initialized: true })
   },
 
   loadMe: async () => {
@@ -47,8 +52,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       return
     }
     try {
-      const user = await apiFetch<AuthUser>('/api/auth/me')
-      set({ user, initialized: true })
+      const user = await apiFetch<{ id: string; email: string; name: string; is_admin?: boolean }>('/api/auth/me')
+      set({ user: toAuthUser(user), initialized: true })
     } catch {
       set({ token: null, user: null, initialized: true })
     }

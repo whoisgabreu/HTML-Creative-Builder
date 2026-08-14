@@ -44,7 +44,7 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "createCreative",
-        "description": "PASSO 2 (após getDesignGuide opcional). Cria um novo documento vazio. Todas as funções seguintes usam o creativeId retornado. O estado é mantido no servidor entre chamadas.",
+        "description": "PASSO 2 (após getDesignGuide opcional). Cria um novo documento vazio, limpando qualquer elemento anterior do estado da sessão. Todas as funções seguintes usam o creativeId retornado. O estado é mantido no servidor entre chamadas.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -330,11 +330,11 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "addImage",
-        "description": "Adiciona uma imagem.",
+        "description": "Adiciona uma imagem. O src pode ser uma URL pública, uma URL local (/uploads/...), um Data URL (data:image/png;base64,...) ou uma string base64 crua — base64 é automaticamente salvo no servidor.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "src": {"type": "string", "description": "URL, path ou base64 da imagem"},
+                "src": {"type": "string", "description": "URL, path, Data URL ou base64 da imagem"},
                 "x": {"type": "number", "description": "Posição X"},
                 "y": {"type": "number", "description": "Posição Y"},
                 "width": {"type": "number", "description": "Largura"},
@@ -346,6 +346,27 @@ TOOL_DEFINITIONS = [
                 "borderRadius": {"type": "number", "description": "Arredondamento", "default": 0},
             },
             "required": ["src", "x", "y", "width", "height"],
+        },
+    },
+    {
+        "name": "addImageFromBase64",
+        "description": "Adiciona uma imagem gerada por IA (ex.: resposta em base64 de um modelo de imagem). Recebe a string base64 (crua ou Data URL), salva a imagem no servidor e cria o elemento de imagem com a URL resultante. Suporta PNG, JPEG, WebP, GIF e SVG (máx 8 MB decodificado).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "data": {"type": "string", "description": "String base64 da imagem (com ou sem prefixo data:image/png;base64,)"},
+                "mimeType": {"type": "string", "description": "Tipo MIME da imagem (ex.: image/png, image/jpeg). Opcional — detectado automaticamente.", "default": ""},
+                "x": {"type": "number", "description": "Posição X"},
+                "y": {"type": "number", "description": "Posição Y"},
+                "width": {"type": "number", "description": "Largura"},
+                "height": {"type": "number", "description": "Altura"},
+                "objectFit": {"type": "string", "enum": ["cover", "contain", "fill"], "description": "Modo de ajuste", "default": "cover"},
+                "brightness": {"type": "number", "description": "Brilho (percentual, 100 = normal)", "default": 100},
+                "contrast": {"type": "number", "description": "Contraste (percentual, 100 = normal)", "default": 100},
+                "pathData": {"type": "string", "description": "SVG path para clipping", "default": ""},
+                "borderRadius": {"type": "number", "description": "Arredondamento", "default": 0},
+            },
+            "required": ["data", "x", "y", "width", "height"],
         },
     },
     {
@@ -778,6 +799,28 @@ TOOL_DEFINITIONS = [
                 "bgColor": {"type": "string", "description": "Cor/base do gradiente de fundo", "default": ""},
                 "paletteId": {"type": "string", "description": "Paleta para determinar cores do fundo", "default": ""},
                 "glowColor": {"type": "string", "description": "Cor do glow decorativo", "default": ""},
+            },
+        },
+    },
+    {
+        "name": "listCreatives",
+        "description": "Lista os criativos da biblioteca do usuário logado. Use para descobrir o nome/projectId exato antes de editar com loadCreative.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Filtro opcional por nome (case-insensitive)", "default": ""},
+                "limit": {"type": "number", "description": "Máximo de resultados (1-100)", "default": 20},
+            },
+        },
+    },
+    {
+        "name": "loadCreative",
+        "description": "Carrega um criativo existente da biblioteca do usuário no estado da sessão para edição. Informe o projectId (exato) ou o name. Requer sessão autenticada com API key de usuário. Após carregar, use as ferramentas de edição e exportCreative atualiza o criativo original (mesmo id).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Nome do criativo (busca case-insensitive). Se ambíguo, retorna candidatos com projectId."},
+                "projectId": {"type": "string", "description": "ID único do criativo na biblioteca"},
             },
         },
     },

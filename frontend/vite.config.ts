@@ -10,4 +10,16 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    proxy: {
+      '/api': { target: 'http://localhost:8000', changeOrigin: true },
+      '/uploads': { target: 'http://localhost:8000', changeOrigin: true },
+      '/register': { target: 'http://localhost:8000', changeOrigin: true },
+      '/auth': { target: 'http://localhost:8000', changeOrigin: true },
+      '/token': { target: 'http://localhost:8000', changeOrigin: true },
+      '/revoke': { target: 'http://localhost:8000', changeOrigin: true },
+      '/.well-known': { target: 'http://localhost:8000', changeOrigin: true },
+      '/mcp': { target: 'http://localhost:8000', changeOrigin: true },
+    },
+  },
 })

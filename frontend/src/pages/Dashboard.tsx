@@ -14,7 +14,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
-import { Trash2, LogOut, KeyRound } from 'lucide-react'
+import { Trash2, LogOut, KeyRound, Shield } from 'lucide-react'
 import { API } from '@/lib/api'
 
 export function Dashboard() {
@@ -54,6 +54,11 @@ export function Dashboard() {
           <Button variant="outline" size="sm" onClick={() => navigate('/templates')}>
             Templates
           </Button>
+          {user?.isAdmin && (
+            <Button variant="outline" size="sm" onClick={() => navigate('/admin')}>
+              <Shield /> Admin
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => navigate('/settings')}>
             <KeyRound /> MCP Key
           </Button>

@@ -22,6 +22,9 @@ from mcp.new_server.server import component_mcp_server
 class _FakeScreenshot:
     ready = True
 
+    async def render(self, html, w, h):
+        return b"FAKEPNG", []
+
     async def html_to_png(self, html, w, h):
         return b"FAKEPNG"
 
