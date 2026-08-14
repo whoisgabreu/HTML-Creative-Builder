@@ -27,6 +27,7 @@ from api.templates import router as templates_router
 from api.components import router as components_router
 from api.auth import router as auth_router
 from api.admin import router as admin_router
+from api.settings import router as settings_router
 from exporters.html_exporter import generate_html
 from services.rag_service import get_rag_service
 from services.screenshot_service import get_screenshot_service
@@ -58,6 +59,7 @@ app.include_router(templates_router)
 app.include_router(components_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(settings_router)
 
 uploads_dir = os.path.join(os.path.dirname(__file__), "uploads")
 os.makedirs(uploads_dir, exist_ok=True)

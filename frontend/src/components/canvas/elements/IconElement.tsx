@@ -1,7 +1,8 @@
 import type { IconElement as IconElementType } from '@/types'
-import { getBaseStyle } from './elementStyles'
+import { getBaseStyle, getPointerEvents, getElementCursor } from './elementStyles'
 import { useElementInteraction } from '../hooks/useElementInteraction'
 import { getIconPaths } from '@/lib/iconData'
+import { useEditorStore } from '@/store/useEditorStore'
 
 interface Props {
   element: IconElementType
@@ -11,14 +12,15 @@ interface Props {
 }
 
 export function IconElement({ element, listening = true, stageScale }: Props) {
+  const tool = useEditorStore((s) => s.tool)
   const { onPointerDown } = useElementInteraction({ element, scale: stageScale, disabled: !listening })
   const iconData = getIconPaths(element.iconName)
   if (!iconData) return null
 
   const style: React.CSSProperties = {
     ...getBaseStyle(element),
-    cursor: element.locked ? 'default' : 'move',
-    pointerEvents: listening && !element.locked ? 'auto' : 'none',
+    cursor: element.locked ? 'default' : getElementCursor(tool),
+    pointerEvents: getPointerEvents(listening, element.locked, tool),
     userSelect: 'none',
     display: 'flex',
     alignItems: 'center',

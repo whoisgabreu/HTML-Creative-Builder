@@ -5,13 +5,16 @@ import { SubHeader } from './SubHeader'
 import { Toolbar } from '@/components/panels/Toolbar'
 import { LayersPanel } from '@/components/panels/LayersPanel'
 import { PropertiesPanel } from '@/components/panels/PropertiesPanel'
-import { PalettePanel } from '@/components/panels/PalettePanel'
 import { FontUploader } from '@/components/panels/FontUploader'
 import { ComponentLibrary } from '@/components/panels/ComponentLibrary'
 import { FontStyleInjector } from '@/components/FontStyleInjector'
+import { GoogleFontsLoader } from '@/components/GoogleFontsLoader'
 import { CanvasStage } from '@/components/canvas/CanvasStage'
 import { CanvasSizeSelector } from '@/components/canvas/CanvasSizeSelector'
 import { useEditorStore } from '@/store/useEditorStore'
+import { useSettingsStore } from '@/store/useSettingsStore'
+import { TOOL_META } from '@/lib/tools'
+import { normalizeCombo } from '@/lib/shortcutUtils'
 
 export function EditorLayout() {
   const { id } = useParams()
@@ -22,6 +25,16 @@ export function EditorLayout() {
   useEffect(() => {
     if (id) loadProject(id)
   }, [id])
+
+  useEffect(() => {
+    let cancelled = false
+    void useSettingsStore.getState().load().then(() => {
+      if (cancelled) return
+      const { canvas } = useSettingsStore.getState()
+      useEditorStore.setState({ snapToGrid: canvas.snapToGrid, gridSize: canvas.gridSize })
+    })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null) => {
@@ -36,17 +49,52 @@ export function EditorLayout() {
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey
-      if (!mod) return
-      const key = e.key.toLowerCase()
       if (isEditableTarget(e.target)) return
-      if (key === 'z') {
+      const combo = normalizeCombo(e)
+      if (!combo) return
+
+      const shortcuts = useSettingsStore.getState().shortcuts
+      const state = useEditorStore.getState()
+
+      const toolMeta = TOOL_META.find((t) => shortcuts[`tool.${t.id}`] === combo)
+      if (toolMeta) {
         e.preventDefault()
-        if (e.shiftKey) redo()
-        else undo()
-      } else if (key === 'y') {
+        state.setTool(toolMeta.id)
+        return
+      }
+
+      if (shortcuts['action.undo'] === combo) {
         e.preventDefault()
-        redo()
+        state.undo()
+        return
+      }
+      if (shortcuts['action.redo'] === combo) {
+        e.preventDefault()
+        state.redo()
+        return
+      }
+      if (shortcuts['action.deselect'] === combo) {
+        e.preventDefault()
+        state.selectElement(null)
+        return
+      }
+      if (shortcuts['action.delete'] === combo && state.selectedElementId) {
+        e.preventDefault()
+        state.removeElement(state.selectedElementId)
+        return
+      }
+      if (shortcuts['action.group'] === combo && state.selectedElementIds.length > 1) {
+        e.preventDefault()
+        state.groupElements(state.selectedElementIds)
+        return
+      }
+      if (shortcuts['action.ungroup'] === combo) {
+        const el = state.selectedElementId ? state.getElement(state.selectedElementId) : null
+        if (el?.type === 'group') {
+          e.preventDefault()
+          state.ungroupElements(el.id)
+          return
+        }
       }
     }
 
@@ -57,6 +105,7 @@ export function EditorLayout() {
   return (
     <div className="h-screen flex flex-col bg-gray-50">
       <FontStyleInjector />
+      <GoogleFontsLoader />
       <Header />
       <SubHeader />
       <Toolbar />
@@ -66,7 +115,6 @@ export function EditorLayout() {
         <CanvasStage />
         <div className="w-72 flex flex-col overflow-y-auto">
           <PropertiesPanel />
-          <PalettePanel />
           <ComponentLibrary />
           <FontUploader />
         </div>

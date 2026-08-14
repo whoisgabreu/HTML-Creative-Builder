@@ -1,5 +1,16 @@
-import type { Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, PathElement } from '@/types'
+import type { Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, PathElement, ToolMode } from '@/types'
 import { isGradient } from '@/lib/gradientUtils'
+
+export function getPointerEvents(listening: boolean, locked: boolean, tool: ToolMode): React.CSSProperties['pointerEvents'] {
+  return listening && !locked && tool !== 'hand' ? 'auto' : 'none'
+}
+
+export function getElementCursor(tool: ToolMode): string {
+  if (tool === 'move') return 'move'
+  if (tool === 'text') return 'text'
+  if (tool === 'hand') return 'grab'
+  return 'default'
+}
 
 export function getBaseStyle(element: Element, overrides?: React.CSSProperties): React.CSSProperties {
   const transforms: string[] = []

@@ -16,7 +16,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { AdvancedProperties } from './AdvancedProperties'
 import { CodePanel } from './CodePanel'
 import { ColorPicker } from '@/components/ui/color-picker'
-import { isGradient, setGradientAngle, gradientFirstColor } from '@/lib/gradientUtils'
+import { isGradient, gradientFirstColor } from '@/lib/gradientUtils'
+import { GradientEditor } from '@/components/ui/GradientEditor'
 import { shapeToPath, verticesToPathData, removeVertex, toggleVertexType, insertVertex } from '@/lib/pathUtils'
 import type {
   TextElement,
@@ -30,6 +31,7 @@ import type {
   Element,
   Vertex,
 } from '@/types'
+import { Minus } from 'lucide-react'
 import { getIconPaths, ICON_NAMES } from '@/lib/iconData'
 import { TEXT_PRESETS, BUTTON_PRESETS } from '@/data/presets'
 
@@ -484,32 +486,7 @@ function VisualShape({ element }: { element: ShapeElement }) {
         </div>
       </div>
       {isGrad ? (
-        <div className="space-y-2">
-          <div>
-            <Label className="text-xs">Gradiente</Label>
-            <Input
-              value={bg}
-              onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
-              className="font-mono text-xs"
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Ângulo</Label>
-            <div className="flex gap-1 flex-wrap">
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-                <Button
-                  key={angle}
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 w-10 px-0"
-                  onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bg, angle) })}
-                >
-                  {angle}°
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
       ) : (
         <div>
           <Label className="text-xs">Cor de Fundo</Label>
@@ -554,32 +531,7 @@ function VisualContainer({ element }: { element: ContainerElement }) {
         </div>
       </div>
       {isGrad ? (
-        <div className="space-y-2">
-          <div>
-            <Label className="text-xs">Gradiente</Label>
-            <Input
-              value={bg}
-              onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
-              className="font-mono text-xs"
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Ângulo</Label>
-            <div className="flex gap-1 flex-wrap">
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-                <Button
-                  key={angle}
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 w-10 px-0"
-                  onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bg, angle) })}
-                >
-                  {angle}°
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
       ) : (
         <div>
           <Label className="text-xs">Cor de Fundo</Label>
@@ -598,7 +550,15 @@ function VisualContainer({ element }: { element: ContainerElement }) {
             return (
               <div key={childId} className="flex items-center gap-2 pl-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
-                <span>{child ? child.type : 'desconhecido'}</span>
+                <span className="flex-1 truncate">{child ? child.type : 'desconhecido'}</span>
+                <button
+                  type="button"
+                  onClick={() => removeFromContainer(element.id, childId)}
+                  className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+                  title="Tirar do container"
+                >
+                  <Minus className="size-3" />
+                </button>
               </div>
             )
           })}
@@ -660,32 +620,7 @@ function VisualButton({ element }: { element: ButtonElement }) {
         </div>
       </div>
       {isGrad ? (
-        <div className="space-y-2">
-          <div>
-            <Label className="text-xs">Gradiente</Label>
-            <Input
-              value={bg}
-              onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
-              className="font-mono text-xs"
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Ângulo</Label>
-            <div className="flex gap-1 flex-wrap">
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-                <Button
-                  key={angle}
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 w-10 px-0"
-                  onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bg, angle) })}
-                >
-                  {angle}°
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
       ) : (
         <div>
           <Label className="text-xs">Cor de Fundo</Label>
@@ -721,11 +656,13 @@ function VisualGroup({ element }: { element: GroupElement }) {
   )
 }
 
-type Tab = 'visual' | 'avancado' | 'codigo'
+type Tab = 'visual' | 'codigo'
 
 export function PropertiesPanel() {
   const selectedElement = useEditorStore((s) => s.getSelectedElement())
   const updateElement = useEditorStore((s) => s.updateElement)
+  const project = useEditorStore((s) => s.project)
+  const removeFromAnyParent = useEditorStore((s) => s.removeFromAnyParent)
   const [tab, setTab] = useState<Tab>('visual')
   const [open, setOpen] = useState(true)
 
@@ -760,7 +697,6 @@ export function PropertiesPanel() {
     ? [{ key: 'visual', label: 'Visual' }]
     : [
         { key: 'visual', label: 'Visual' },
-        { key: 'avancado', label: 'Avançado' },
         { key: 'codigo', label: 'Código' },
       ]
 
@@ -803,6 +739,13 @@ export function PropertiesPanel() {
                     rows={2}
                   />
                 </div>
+                {project.elements.some(
+                  (el) => (el.type === 'container' || el.type === 'group') && (el as any).children?.includes(selectedElement.id)
+                ) && (
+                  <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => removeFromAnyParent(selectedElement.id)}>
+                    Tirar do container
+                  </Button>
+                )}
                 {selectedElement.type === 'text' && <VisualText element={selectedElement as TextElement} />}
                 {selectedElement.type === 'image' && <VisualImage element={selectedElement as ImageElement} />}
                 {selectedElement.type === 'shape' && <VisualShape element={selectedElement as ShapeElement} />}
@@ -811,10 +754,13 @@ export function PropertiesPanel() {
                 {selectedElement.type === 'group' && <VisualGroup element={selectedElement as GroupElement} />}
                 {selectedElement.type === 'path' && <VisualPath element={selectedElement as PathElement} />}
                 {selectedElement.type === 'icon' && <VisualIcon element={selectedElement as IconElement} />}
+                {!isGroup && (
+                  <>
+                    <div className="border-t pt-3" />
+                    <AdvancedProperties element={selectedElement as Element} />
+                  </>
+                )}
               </>
-            )}
-            {tab === 'avancado' && !isGroup && (
-              <AdvancedProperties element={selectedElement as Element} />
             )}
             {tab === 'codigo' && !isGroup && (
               <CodePanel element={selectedElement as Element} />

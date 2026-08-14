@@ -17,27 +17,10 @@ import { ColorPicker } from '@/components/ui/color-picker'
 import { AccordionItem } from '@/components/ui/accordion'
 import { Eye, EyeOff, Lock, Unlock, Plus, Trash2 } from 'lucide-react'
 import type { Element, FilterProps, BlendMode, TextElement, ButtonElement, ContainerElement, ImageElement, ShapeElement, ShadowDef } from '@/types'
-import { isGradient, setGradientAngle, gradientFirstColor } from '@/lib/gradientUtils'
 import { SHADOW_PRESETS } from '@/data/presets'
-
-const GOOGLE_FONTS = [
-  // Sans-serif
-  'Inter', 'Poppins', 'Roboto', 'Montserrat', 'Open Sans',
-  'Arial', 'Helvetica', 'Lato', 'Raleway', 'Nunito',
-  'Work Sans', 'DM Sans', 'Plus Jakarta Sans', 'Manrope', 'Figtree',
-  // Serif
-  'Georgia', 'Merriweather', 'Playfair Display', 'Lora', 'DM Serif Display',
-  'PT Serif', 'Bitter',
-  // Display / Decorative
-  'Anton', 'Bebas Neue', 'Oswald', 'Righteous', 'Archivo Black',
-  'Teko', 'Kanit',
-  // Handwriting
-  'Caveat', 'Dancing Script', 'Pacifico', 'Kaushan Script',
-  'Satisfy',
-  // Monospace
-  'JetBrains Mono', 'Fira Code', 'IBM Plex Mono', 'Source Code Pro',
-  'Space Mono',
-]
+import { GOOGLE_FONTS, fontFamilyCSS, loadAllWebFonts } from '@/lib/googleFonts'
+import { withAlpha, isOpaqueColor } from '@/lib/colorUtils'
+import { isGradient } from '@/lib/gradientUtils'
 
 const BLEND_MODES: { value: BlendMode; label: string }[] = [
   { value: 'normal', label: 'Normal' },
@@ -50,27 +33,50 @@ const BLEND_MODES: { value: BlendMode; label: string }[] = [
   { value: 'color-burn', label: 'Superexposição' },
 ]
 
+function FontPreview({ name }: { name: string }) {
+  return (
+    <span className="flex items-center gap-2.5 min-w-0">
+      <span className="text-lg leading-none" style={{ fontFamily: fontFamilyCSS(name) }}>Ag</span>
+      <span className="truncate" style={{ fontFamily: fontFamilyCSS(name) }}>{name}</span>
+    </span>
+  )
+}
+
 function FontFamilySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const customFonts = useEditorStore((s) => s.customFonts)
 
   return (
-    <Select value={value} onValueChange={(v: string | null) => v && onChange(v)}>
+    <Select
+      value={value}
+      onValueChange={(v: string | null) => v && onChange(v)}
+      onOpenChange={(open) => open && loadAllWebFonts()}
+    >
       <SelectTrigger>
-        <SelectValue />
+        <SelectValue>
+          {(v: string | null) => (
+            <span className="truncate" style={{ fontFamily: v ? fontFamilyCSS(v) : undefined }}>
+              {v}
+            </span>
+          )}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {customFonts.length > 0 && (
           <>
             <div className="px-2 py-1 text-[10px] font-medium text-muted-foreground">Suas Fontes</div>
             {customFonts.map((font) => (
-              <SelectItem key={font.id} value={font.name}>{font.name}</SelectItem>
+              <SelectItem key={font.id} value={font.name}>
+                <FontPreview name={font.name} />
+              </SelectItem>
             ))}
             <Separator className="my-1" />
           </>
         )}
         <div className="px-2 py-1 text-[10px] font-medium text-muted-foreground">Google Fonts</div>
         {GOOGLE_FONTS.map((font) => (
-          <SelectItem key={font} value={font}>{font}</SelectItem>
+          <SelectItem key={font} value={font}>
+            <FontPreview name={font} />
+          </SelectItem>
         ))}
       </SelectContent>
     </Select>
@@ -118,7 +124,6 @@ export function AdvancedProperties({ element }: { element: Element }) {
   const locked = element.locked
   const hasFont = element.type === 'text' || element.type === 'button'
   const hasBorder = element.type === 'shape' || element.type === 'container' || element.type === 'button' || element.type === 'image'
-  const hasBg = element.type === 'shape' || element.type === 'container' || element.type === 'button'
   const hasPadding = element.type === 'container'
 
   const t = element as TextElement
@@ -135,7 +140,6 @@ export function AdvancedProperties({ element }: { element: Element }) {
   const textAlign = hasFont ? (element.type === 'text' ? t.textAlign : b.textAlign) : 'center'
   const lineHeight = element.type === 'text' ? t.lineHeight : 1.2
   const letterSpacing = element.type === 'text' ? t.letterSpacing : 0
-  const bgColor = hasBg ? (element.type === 'shape' ? s.backgroundColor : element.type === 'container' ? c.backgroundColor : b.backgroundColor) : '#000000'
   const borderRadius = element.type === 'image' ? img.borderRadius : element.type === 'shape' ? s.borderRadius : element.type === 'container' ? c.borderRadius : element.type === 'button' ? b.borderRadius : 0
   const borderWidth = hasBorder ? (element.type === 'image' ? 0 : element.type === 'shape' ? s.borderWidth : element.type === 'container' ? c.borderWidth : b.borderWidth) : 0
   const borderColor = hasBorder ? (element.type === 'image' ? '#000000' : element.type === 'shape' ? s.borderColor : element.type === 'container' ? c.borderColor : b.borderColor) : '#000000'
@@ -162,8 +166,19 @@ export function AdvancedProperties({ element }: { element: Element }) {
     } else {
       newFilter[key] = value
     }
+
+    // Vidro: ativar o blur com preenchimento opaco → torna o fundo translúcido automaticamente
+    let translucentBg: string | undefined
+    if (key === 'blur' && value && value > 0 && (element.type === 'shape' || element.type === 'container' || element.type === 'button')) {
+      const bg = (element as ShapeElement | ContainerElement | ButtonElement).backgroundColor
+      if (bg && !isGradient(bg) && isOpaqueColor(bg)) {
+        translucentBg = withAlpha(bg, 0.25)
+      }
+    }
+
     updateElement(element.id, {
       backdropFilter: Object.keys(newFilter).length > 0 ? newFilter : undefined,
+      ...(translucentBg ? { backgroundColor: translucentBg } : {}),
     })
   }
 
@@ -283,68 +298,8 @@ export function AdvancedProperties({ element }: { element: Element }) {
       )}
 
       {/* ─── Aparência ─── */}
-      {(hasBg || hasBorder || hasPadding) && (
+      {(hasBorder || hasPadding) && (
         <AccordionItem title="Aparência">
-          {hasBg && (
-            <div className="space-y-2">
-              <div>
-                <Label className="text-xs">Tipo de Preenchimento</Label>
-                <div className="flex gap-1">
-                  <Button
-                    variant={!isGradient(bgColor) ? 'default' : 'outline'}
-                    size="sm"
-                    className="text-xs flex-1 h-7"
-                    onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bgColor) })}
-                  >
-                    Sólida
-                  </Button>
-                  <Button
-                    variant={isGradient(bgColor) ? 'default' : 'outline'}
-                    size="sm"
-                    className="text-xs flex-1 h-7"
-                    onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
-                  >
-                    Gradiente
-                  </Button>
-                </div>
-              </div>
-              {isGradient(bgColor) ? (
-                <div className="space-y-2">
-                  <div>
-                    <Label className="text-xs">Gradiente</Label>
-                    <Input
-                      value={bgColor}
-                      onChange={(e) => updateElement(element.id, { backgroundColor: e.target.value })}
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Ângulo</Label>
-                    <div className="flex gap-1 flex-wrap">
-                      {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-                        <Button
-                          key={angle}
-                          variant="outline"
-                          size="sm"
-                          className="text-xs h-7 w-10 px-0"
-                          onClick={() => updateElement(element.id, { backgroundColor: setGradientAngle(bgColor, angle) })}
-                        >
-                          {angle}°
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <Label className="text-xs">Cor de Fundo</Label>
-                    <ColorPicker value={bgColor} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
           {hasBorder && (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -515,7 +470,7 @@ export function AdvancedProperties({ element }: { element: Element }) {
 
       {/* ─── Vidro (Glassmorphism) ─── */}
       <AccordionItem title="Vidro">
-        <p className="text-[10px] text-muted-foreground mb-2">Efeito visível apenas na exportação HTML.</p>
+        <p className="text-[10px] text-muted-foreground mb-2">O efeito só aparece com preenchimento semitransparente — ao ativar o Blur isso é feito automaticamente.</p>
         <FilterControl label="Blur" value={backdropFilter.blur ?? 0} min={0} max={50} step={1} onChange={(v) => updateBackdropFilter('blur', v)} />
         <FilterControl label="Brilho" value={backdropFilter.brightness ?? 100} min={0} max={200} step={5} onChange={(v) => updateBackdropFilter('brightness', v !== 100 ? v : undefined)} />
         <FilterControl label="Contraste" value={backdropFilter.contrast ?? 100} min={0} max={200} step={5} onChange={(v) => updateBackdropFilter('contrast', v !== 100 ? v : undefined)} />
@@ -558,12 +513,6 @@ export function AdvancedProperties({ element }: { element: Element }) {
           <Label className="text-xs">Z-Index</Label>
           <Input type="number" value={element.zIndex} onChange={(e) => updateElement(element.id, { zIndex: Number(e.target.value) })} />
         </div>
-        {element.type === 'container' && (
-          <div className="flex items-center gap-2 pt-1">
-            <Switch checked={(element as ContainerElement).overflowHidden} onCheckedChange={(v) => updateElement(element.id, { overflowHidden: v })} />
-            <Label className="text-xs">Overflow oculto</Label>
-          </div>
-        )}
         <div className="flex gap-2 pt-1">
           <Button variant="outline" size="sm" className="flex-1 text-xs h-7" onClick={() => updateElement(element.id, { visible: !visible })}>
             {visible ? <Eye className="size-3.5 mr-1" /> : <EyeOff className="size-3.5 mr-1" />}

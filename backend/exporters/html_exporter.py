@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 from html import escape
@@ -30,6 +31,141 @@ def _background_css(value: str) -> str:
     if _is_gradient(value):
         return f"background: {value};"
     return f"background-color: {value};"
+
+
+def _split_gradient_args(s: str) -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    current = ""
+    for ch in s:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(current)
+            current = ""
+            continue
+        current += ch
+    if current.strip():
+        parts.append(current)
+    return parts
+
+
+def _extract_gradient_color(s: str) -> str | None:
+    hexm = re.match(r"^#[0-9a-fA-F]{3,8}", s)
+    if hexm:
+        return hexm.group(0)
+    funcm = re.match(r"^(?:rgba?|hsla?)\([^)]*\)", s, re.IGNORECASE)
+    if funcm:
+        return funcm.group(0)
+    if re.match(r"^[a-zA-Z][a-zA-Z0-9-]*$", s):
+        return s
+    return None
+
+
+def _parse_gradient_stop(arg: str) -> tuple[str, float | None] | None:
+    trimmed = arg.strip()
+    if not trimmed:
+        return None
+    m = re.search(r"(\d+(?:\.\d+)?)%\s*$", trimmed)
+    position = None
+    color_str = trimmed
+    if m:
+        position = float(m.group(1))
+        color_str = trimmed[: trimmed.rfind("%")].strip()
+    color = _extract_gradient_color(color_str)
+    if not color:
+        return None
+    return color, position
+
+
+def _fill_gradient_positions(stops: list[tuple[str, float | None]]) -> list[tuple[str, float]]:
+    if len(stops) == 1:
+        return [(stops[0][0], 0.0)]
+    if all(pos is None for _, pos in stops):
+        return [(color, i / (len(stops) - 1) * 100) for i, (color, _) in enumerate(stops)]
+
+    filled = [[color, pos] for color, pos in stops]
+    run_start = -1
+    n = len(filled)
+    for i in range(n + 1):
+        known = i < n and filled[i][1] is not None
+        if not known and run_start == -1:
+            run_start = i
+        if known or i == n:
+            if run_start != -1:
+                count = i - run_start
+                prev_pos = filled[run_start - 1][1] if run_start > 0 else 0.0
+                next_pos = filled[i][1] if i < n else 100.0
+                step = (next_pos - prev_pos) / (count + 1)
+                for k in range(count):
+                    filled[run_start + k][1] = prev_pos + step * (k + 1)
+                run_start = -1
+    return [(color, float(pos)) for color, pos in filled]
+
+
+def _svg_gradient_defs(value: str, uid: str) -> tuple[str, str]:
+    """Converte um gradiente CSS em <defs> SVG + fill url(#id). Retorna ('', cor) se não houver defs."""
+    value = value.strip()
+    m = _GRADIENT_RE.match(value)
+    if not m:
+        return "", value
+    gtype = m.group(1).replace("-gradient", "")
+    inner = value[m.end():].strip()
+    if inner.endswith(")"):
+        inner = inner[:-1].strip()
+
+    parts = _split_gradient_args(inner)
+    if not parts:
+        return "", value
+
+    angle = 135.0
+    remaining = parts
+    if gtype == "linear":
+        mdeg = re.match(r"^([-+]?\d+(?:\.\d+)?)deg$", parts[0].strip())
+        if mdeg:
+            angle = float(mdeg.group(1))
+            remaining = parts[1:]
+
+    raw_stops = [_parse_gradient_stop(p) for p in remaining]
+    stops = [s for s in raw_stops if s is not None]
+    if not stops:
+        return "", value
+
+    filled = _fill_gradient_positions(stops)
+    stop_html = "\n".join(
+        f'      <stop offset="{round(pos)}%" stop-color="{color}" />' for color, pos in filled
+    )
+
+    if gtype == "conic":
+        return "", filled[0][0]
+
+    if gtype == "radial":
+        defs = (
+            "  <defs>\n"
+            f'    <radialGradient id="{uid}" gradientUnits="objectBoundingBox" cx="0.5" cy="0.5" r="0.5">\n'
+            f"{stop_html}\n"
+            "    </radialGradient>\n"
+            "  </defs>"
+        )
+        return defs, f"url(#{uid})"
+
+    rad = math.radians(angle)
+    ux = math.sin(rad)
+    uy = -math.cos(rad)
+    half = (abs(ux) + abs(uy)) / 2
+    x1, y1 = 0.5 - ux * half, 0.5 - uy * half
+    x2, y2 = 0.5 + ux * half, 0.5 + uy * half
+    defs = (
+        "  <defs>\n"
+        f'    <linearGradient id="{uid}" gradientUnits="objectBoundingBox" '
+        f'x1="{x1:.4f}" y1="{y1:.4f}" x2="{x2:.4f}" y2="{y2:.4f}">\n'
+        f"{stop_html}\n"
+        "    </linearGradient>\n"
+        "  </defs>"
+    )
+    return defs, f"url(#{uid})"
 
 
 def _legacy_shadow(element: dict) -> list[dict]:
@@ -344,7 +480,10 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
         svg_width = element.get("width", 200)
         svg_height = element.get("height", 200)
         path_data = element.get("pathData", "")
-        fill = escape(element.get("fillColor", "#3b82f6"))
+        fill_color = element.get("fillColor", "#3b82f6")
+        el_id = re.sub(r"[^A-Za-z0-9_-]", "", str(element.get("id", "p")))
+        defs, fill = _svg_gradient_defs(fill_color, f"grad-{el_id}")
+        defs_block = f"{defs}\n" if defs else ""
         stroke = escape(element.get("strokeColor", "#000000"))
         stroke_width = element.get("strokeWidth", 0)
         linecap = element.get("strokeLinecap", "round")
@@ -356,6 +495,7 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
             f'  <svg viewBox="0 0 {svg_width} {svg_height}" '
             f'style="width:100%;height:100%;overflow:visible;" '
             f'xmlns="http://www.w3.org/2000/svg">\n'
+            f"{defs_block}"
             f'    <path d="{path_data}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" '
             f'stroke-linecap="{linecap}" stroke-linejoin="{linejoin}"{dash_attr} />\n'
             f'  </svg>\n'
@@ -395,9 +535,11 @@ def generate_html(project: dict) -> str:
         if el.get("type") in ("text", "button") and el.get("fontFamily"):
             fonts.add(el["fontFamily"])
 
+    _SYSTEM_FONTS = {"Arial", "Helvetica", "Georgia"}
     font_links = "\n".join(
         f'  <link href="https://fonts.googleapis.com/css2?family={f.replace(" ", "+")}:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />'
         for f in sorted(fonts)
+        if f not in _SYSTEM_FONTS
     )
 
     child_ids = set()

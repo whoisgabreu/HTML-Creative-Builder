@@ -87,6 +87,14 @@ def init_db():
             revoked INTEGER DEFAULT 0
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS user_settings (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL UNIQUE,
+            data TEXT NOT NULL DEFAULT '{}',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
     _migrate(conn)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_templates_user ON templates(user_id)")

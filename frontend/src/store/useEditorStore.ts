@@ -14,7 +14,6 @@ import type {
   PathElement,
   CanvasPreset,
   CanvasPresetOption,
-  Palette,
   CustomFont,
   Preset,
   TextPreset,
@@ -24,6 +23,7 @@ import type {
   Template,
   Component,
   Vertex,
+  ToolMode,
 } from '@/types'
 import type { GuideLine } from '@/lib/utils'
 import { shapeToPath, rectToPath } from '@/lib/pathUtils'
@@ -63,7 +63,7 @@ function normalizeElement(el: any): Element {
 interface EditorState {  project: Project
   selectedElementId: string | null
   selectedElementIds: string[]
-  dragMode: boolean
+  tool: ToolMode
   snapToGrid: boolean
   gridSize: number
   alignmentGuides: GuideLine[]
@@ -72,6 +72,7 @@ interface EditorState {  project: Project
   canvasZoom: number
   canvasPanX: number
   canvasPanY: number
+  hoverContainerId: string | null
   projects: Project[]
   templates: Template[]
   components: Component[]
@@ -96,7 +97,7 @@ interface EditorState {  project: Project
   selectElement: (id: string | null) => void
   toggleMultiSelect: (id: string) => void
   clearMultiSelect: () => void
-  setDragMode: (mode: boolean) => void
+  setTool: (tool: ToolMode) => void
   setSnapToGrid: (enabled: boolean) => void
   setGridSize: (size: number) => void
   setAlignmentGuides: (guides: GuideLine[]) => void
@@ -105,6 +106,7 @@ interface EditorState {  project: Project
   zoomOut: () => void
   zoomToFit: () => void
   setCanvasPan: (x: number, y: number) => void
+  setHoverContainer: (id: string | null) => void
 
   // Group actions
   groupElements: (childIds: string[]) => string
@@ -117,14 +119,12 @@ interface EditorState {  project: Project
   // Container actions
   addToContainer: (containerId: string, elementId: string) => void
   removeFromContainer: (containerId: string, elementId: string) => void
+  nestElement: (containerId: string, elementId: string, x?: number, y?: number) => void
+  removeFromAnyParent: (elementId: string) => void
+  reorderScope: (parentId: string | null, orderedIds: string[]) => void
 
   // Path actions
   convertToPath: (id: string) => void
-
-  // Palette
-  setProjectPalette: (palette: Palette) => void
-  applyPaletteToElement: (elementId: string, palette: Palette) => void
-  applyPaletteToProject: (palette: Palette) => void
 
   // Presets
   applyTextPreset: (elementId: string, preset: TextPreset) => void
@@ -219,7 +219,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   selectedElementId: null,
   selectedElementIds: [],
-  dragMode: false,
+  tool: 'select',
   snapToGrid: false,
   gridSize: 10,
   alignmentGuides: [],
@@ -231,6 +231,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   canvasZoom: 1,
   canvasPanX: 0,
   canvasPanY: 0,
+  hoverContainerId: null,
   isSaving: false,
   isDirty: false,
   isPersisted: false,
@@ -484,7 +485,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   clearMultiSelect: () => set({ selectedElementIds: [], multiSelectMode: false }),
 
-  setDragMode: (mode) => set({ dragMode: mode }),
+  setTool: (tool) => set({ tool }),
   setSnapToGrid: (enabled) => set({ snapToGrid: enabled }),
   setGridSize: (size) => set({ gridSize: size }),
   setAlignmentGuides: (guides) => set({ alignmentGuides: guides }),
@@ -502,6 +503,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ canvasZoom: 1, canvasPanX: 0, canvasPanY: 0 }),
 
   setCanvasPan: (x, y) => set({ canvasPanX: x, canvasPanY: y }),
+  setHoverContainer: (id) => set({ hoverContainerId: id }),
 
   // === GROUP ACTIONS ===
 
@@ -625,6 +627,79 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }))
   },
 
+  nestElement: (containerId, elementId, x, y) => {
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === elementId) {
+            const positioned = { ...el }
+            if (x !== undefined) positioned.x = x
+            if (y !== undefined) positioned.y = y
+            return positioned
+          }
+          if (el.type === 'container') {
+            const c = el as any
+            const children = (c.children ?? []).filter((ch: string) => ch !== elementId)
+            if (el.id === containerId) return { ...c, children: [...children, elementId] }
+            return { ...c, children }
+          }
+          if (el.type === 'group') {
+            const g = el as GroupElement
+            const children = g.children.filter((cid: string) => cid !== elementId)
+            if (el.id === containerId) return { ...g, children: [...children, elementId] }
+            return { ...g, children }
+          }
+          return el
+        }),
+      },
+      hoverContainerId: null,
+    }))
+  },
+
+  removeFromAnyParent: (elementId) => {
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.type === 'container') {
+            const c = el as any
+            return { ...c, children: (c.children ?? []).filter((ch: string) => ch !== elementId) }
+          }
+          if (el.type === 'group') {
+            const g = el as GroupElement
+            return { ...g, children: g.children.filter((cid: string) => cid !== elementId) }
+          }
+          return el
+        }),
+      },
+    }))
+  },
+
+  reorderScope: (parentId, orderedIds) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const scopeElements = parentId
+        ? (() => {
+            const parent = state.project.elements.find((el) => el.id === parentId)
+            if (!parent) return []
+            const ids = (parent as any).children ?? []
+            return state.project.elements.filter((el) => ids.includes(el.id))
+          })()
+        : state.project.elements.filter((el) => !state.project.elements.some((p) => (p.type === 'container' || p.type === 'group') && ((p as any).children ?? []).includes(el.id)))
+      const ids = orderedIds.filter((id) => scopeElements.some((el) => el.id === id))
+      const zMap = new Map(ids.map((id, i) => [id, ids.length - 1 - i]))
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) => (zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el)),
+        },
+      }
+    })
+  },
+
   convertToPath: (id) => {
     pushUndoSnapshot()
     set((state) => ({
@@ -664,63 +739,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           }
           return pathEl
         }),
-      },
-    }))
-  },
-
-  // === PALETTE ===
-
-  setProjectPalette: (palette) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: { ...state.project, palette },
-    }))
-  },
-
-  applyPaletteToElement: (elementId, palette) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.id !== elementId) return el
-          switch (el.type) {
-            case 'text':
-              return { ...el, color: palette.text } as Element
-            case 'shape':
-              return { ...el, backgroundColor: palette.accent } as Element
-            case 'container':
-              return { ...el, backgroundColor: palette.background } as Element
-            case 'button':
-              return { ...el, backgroundColor: palette.primary, color: palette.text } as Element
-            default:
-              return el
-          }
-        }),
-      },
-    }))
-  },
-
-  applyPaletteToProject: (palette) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        palette,
-        elements: state.project.elements.map((el) => {
-          switch (el.type) {
-            case 'text':
-              return { ...el, color: palette.text }
-            case 'shape':
-              return { ...el, backgroundColor: palette.accent }
-            case 'container':
-              return { ...el, backgroundColor: palette.background }
-            case 'button':
-              return { ...el, backgroundColor: palette.primary, color: palette.text }
-            default:
-              return el
-          }
-        }) as Element[],
       },
     }))
   },
@@ -925,7 +943,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         projectData: {
           canvas: state.project.canvas,
           elements: state.project.elements,
-          palette: state.project.palette,
         },
       }),
     })
@@ -953,7 +970,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         name: template.name,
         canvas: { ...template.projectData.canvas },
         elements: remapped,
-        palette: template.projectData.palette,
       },
       selectedElementId: null,
       selectedElementIds: [],

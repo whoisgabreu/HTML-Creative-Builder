@@ -1,6 +1,7 @@
 import type { Project, Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, GroupElement, PathElement, IconElement } from '@/types'
 import { getIconPaths } from '@/lib/iconData'
-import { backgroundCSSProperty } from '@/lib/gradientUtils'
+import { backgroundCSSProperty, isGradient, parseGradient, gradientToSvgFill } from '@/lib/gradientUtils'
+import { googleFontURL, isSystemFont, FONT_FORMAT_MAP } from '@/lib/googleFonts'
 
 function shadowCSS(element: Element): string {
   const shadows = element.shadows?.filter((s) => s.color && s.blur && s.blur > 0) ?? []
@@ -240,9 +241,13 @@ ${pathsHtml}
       const p = element as PathElement
       const svgWidth = element.width
       const svgHeight = element.height
+      const gradient = isGradient(p.fillColor) ? parseGradient(p.fillColor) : null
+      const svgFill = gradient ? gradientToSvgFill(gradient, `grad-${p.id}`) : null
+      const fill = svgFill ? svgFill.fill : p.fillColor
+      const defs = svgFill && svgFill.defs ? `\n${svgFill.defs}\n` : ''
       return `<div style="${cssStyle(element, offsetX, offsetY)}">
   <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width:100%;height:100%;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
-    <path d="${escapeHtml(p.pathData)}" fill="${p.fillColor}" stroke="${p.strokeColor}" stroke-width="${p.strokeWidth}" stroke-linecap="${(p as any).strokeLinecap || 'round'}" stroke-linejoin="${(p as any).strokeLinejoin || 'round'}"${(p as any).strokeDasharray ? ` stroke-dasharray="${(p as any).strokeDasharray}"` : ''} />
+${defs}    <path d="${escapeHtml(p.pathData)}" fill="${fill}" stroke="${p.strokeColor}" stroke-width="${p.strokeWidth}" stroke-linecap="${(p as any).strokeLinecap || 'round'}" stroke-linejoin="${(p as any).strokeLinejoin || 'round'}"${(p as any).strokeDasharray ? ` stroke-dasharray="${(p as any).strokeDasharray}"` : ''} />
   </svg>
 </div>`
     }
@@ -278,8 +283,8 @@ export function generateHTML(project: Project, customFonts?: Array<{ name: strin
   }
 
   const fontLinks = [...fonts]
-    .map((f) => f.replace(/\s+/g, '+'))
-    .map((f) => `  <link href="https://fonts.googleapis.com/css2?family=${f}:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />`)
+    .filter((f) => !isSystemFont(f))
+    .map((f) => `  <link href="${googleFontURL(f)}" rel="stylesheet" />`)
     .join('\n')
 
   let fontFaces = ''
@@ -288,21 +293,13 @@ export function generateHTML(project: Project, customFonts?: Array<{ name: strin
       .map(
         (font) => `  @font-face {
     font-family: '${font.name}';
-    src: url('${font.url}') format('${font.format}');
+    src: url('${font.url}') format('${FONT_FORMAT_MAP[font.format] || font.format}');
     font-weight: normal;
     font-style: normal;
   }`
       )
       .join('\n')
   }
-
-  const paletteColors = project.palette ? `
-    --color-primary: ${project.palette.primary};
-    --color-secondary: ${project.palette.secondary};
-    --color-accent: ${project.palette.accent};
-    --color-text: ${project.palette.text};
-    --color-background: ${project.palette.background};
-  ` : ''
 
   const childIds = new Set(
     sorted.flatMap((el) => {
@@ -336,7 +333,6 @@ ${fontLinks}
       overflow: hidden;
       position: relative;
       background: #ffffff;
-      ${paletteColors}
     }
 ${fontFaces}
   </style>

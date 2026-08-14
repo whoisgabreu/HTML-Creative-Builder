@@ -40,3 +40,30 @@ export function fromHexAlpha(hexAlpha: string): string {
   }
   return `rgba(${r},${g},${b},${(a / 255).toFixed(2)})`
 }
+
+export function withAlpha(color: string, alpha: number): string {
+  const HEX = /^#[0-9a-fA-F]{3,8}$/
+  const RGB = /^rgba?\(/
+  if (!HEX.test(color) && !RGB.test(color)) return color
+
+  const hex = toHexAlpha(color)
+  if (!hex || hex.length < 7) return color
+
+  const currentA = parseInt(hex.slice(7, 9), 16) || 0
+  if (currentA < 255) return color
+
+  const a = Math.round(Math.min(Math.max(alpha, 0), 1) * 255)
+  if (a === 255) return fromHexAlpha(hex)
+  return fromHexAlpha(`${hex.slice(0, 7)}${a.toString(16).padStart(2, '0')}`)
+}
+
+export function isOpaqueColor(color: string): boolean {
+  if (!color || color === 'transparent') return false
+
+  const HEX = /^#[0-9a-fA-F]{3,8}$/
+  const RGB = /^rgba?\(/
+  if (!HEX.test(color) && !RGB.test(color)) return false
+
+  const hex = toHexAlpha(color)
+  return hex.length >= 9 && hex.slice(7, 9) === 'FF'
+}

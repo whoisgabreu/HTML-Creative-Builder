@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { ImageElement as ImageElementType } from '@/types'
 import { useEditorStore } from '@/store/useEditorStore'
-import { getImageStyle } from './elementStyles'
+import { getImageStyle, getPointerEvents, getElementCursor } from './elementStyles'
 import { useElementInteraction } from '../hooks/useElementInteraction'
 import { PathEditor } from './PathEditor'
 import { sanitizeImageUrl } from '@/lib/utils'
@@ -15,6 +15,7 @@ interface Props {
 
 export function ImageElement({ element, listening = true, stageScale }: Props) {
   const [loaded, setLoaded] = useState(false)
+  const tool = useEditorStore((s) => s.tool)
   const { onPointerDown } = useElementInteraction({ element, scale: stageScale, disabled: !listening })
   const isSelected = useEditorStore((s) => s.selectedElementId === element.id || s.selectedElementIds.includes(element.id))
   const sanitizedSrc = sanitizeImageUrl(element.src)
@@ -56,8 +57,8 @@ export function ImageElement({ element, listening = true, stageScale }: Props) {
     <div
       style={{
         ...style,
-        cursor: element.locked ? 'default' : 'move',
-        pointerEvents: listening && !element.locked ? 'auto' : 'none',
+        cursor: element.locked ? 'default' : getElementCursor(tool),
+        pointerEvents: getPointerEvents(listening, element.locked, tool),
       }}
       onPointerDown={onPointerDown}
     >
@@ -67,7 +68,7 @@ export function ImageElement({ element, listening = true, stageScale }: Props) {
         </div>
       ) : imgTag}
 
-      {isSelected && hasClipPath && (
+      {isSelected && hasClipPath && tool === 'path' && (
         <PathEditor element={element} scale={stageScale} />
       )}
     </div>

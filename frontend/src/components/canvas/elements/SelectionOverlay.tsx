@@ -1,4 +1,5 @@
 import type { Element } from '@/types'
+import { useEditorStore } from '@/store/useEditorStore'
 import { useResize } from '../hooks/useResize'
 import { useRotate } from '../hooks/useRotate'
 
@@ -8,8 +9,9 @@ interface Props {
 }
 
 export function SelectionOverlay({ element, scale }: Props) {
-  const { handles } = useResize({ element, scale })
-  const { onPointerDown: onRotateDown } = useRotate({ element, scale })
+  const tool = useEditorStore((s) => s.tool)
+  const { handles } = useResize({ element, scale, disabled: tool !== 'resize' })
+  const { onPointerDown: onRotateDown } = useRotate({ element, scale, disabled: tool !== 'rotate' })
 
   const handleS = Math.max(6, 8 / scale)
 
@@ -42,7 +44,7 @@ export function SelectionOverlay({ element, scale }: Props) {
       />
 
       {/* Rotation line + handle */}
-      {(() => {
+      {tool === 'rotate' && (() => {
         const rotDist = (element.height ?? 0) / 2 + 26
         const cx = element.x + (element.width ?? 0) / 2
         const cy = element.y + (element.height ?? 0) / 2
@@ -89,7 +91,7 @@ export function SelectionOverlay({ element, scale }: Props) {
       })()}
 
       {/* Resize handles */}
-      {(() => {
+      {tool === 'resize' && (() => {
         const cw = element.width ?? 0
         const ch = element.height ?? 0
         const cx = element.x + cw / 2

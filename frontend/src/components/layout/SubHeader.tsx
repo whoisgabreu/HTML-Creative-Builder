@@ -17,8 +17,10 @@ import {
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { LivePreview } from '@/components/panels/LivePreview'
+import { ToolSwitcher } from '@/components/canvas/ToolSwitcher'
+import { CanvasSettingsDialog } from '@/components/canvas/CanvasSettingsDialog'
 import { API } from '@/lib/api'
-import { ChevronDown, Eye, FileCode, Image, Archive, FileJson, Upload, Save, Plus, Type, Square, Box, Pointer, Sparkles, PenTool, Undo2, Redo2, Camera } from 'lucide-react'
+import { ChevronDown, Eye, FileCode, Image, Archive, FileJson, Upload, Save, Plus, Type, Square, Box, Pointer, Sparkles, PenTool, Undo2, Redo2, Camera, Keyboard } from 'lucide-react'
 
 export function SubHeader() {
   const { project, setProject, setProjectName, saveProject, saveAsTemplate, loadTemplates, saveCover } = useEditorStore()
@@ -51,6 +53,7 @@ export function SubHeader() {
   const jsonInputRef = useRef<HTMLInputElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const [imageUploading, setImageUploading] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -475,6 +478,16 @@ export function SubHeader() {
       />
       <div className="flex items-center justify-between px-4 py-2 bg-white border-b shrink-0">
         <div className="flex items-center gap-2">
+          <ToolSwitcher />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setSettingsOpen(true)}
+            title="Configurações do canvas e atalhos"
+          >
+            <Keyboard className="size-4" />
+          </Button>
+          <div className="w-px h-6 bg-border mx-1" />
           <div className="relative" ref={addRef}>
             <Button variant="default" size="sm" onClick={() => setAddOpen((v) => !v)}>
               <Plus className="size-3.5 mr-1" />
@@ -748,6 +761,8 @@ export function SubHeader() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <CanvasSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
   )
 }

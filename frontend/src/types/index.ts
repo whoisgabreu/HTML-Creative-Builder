@@ -12,6 +12,8 @@ export type ElementType = 'text' | 'image' | 'shape' | 'container' | 'button' | 
 
 export type CanvasPreset = '1080x1080' | '1080x1350' | '1080x1920' | '1200x628' | '1920x1080' | 'custom'
 
+export type ToolMode = 'select' | 'move' | 'resize' | 'rotate' | 'hand' | 'text' | 'path'
+
 export interface Canvas {
   width: number
   height: number
@@ -158,7 +160,6 @@ export interface Project {
   name: string
   canvas: Canvas
   elements: Element[]
-  palette?: Palette
   thumbnail?: string
 }
 
@@ -176,27 +177,6 @@ export const CANVAS_PRESETS: CanvasPresetOption[] = [
   { label: 'Facebook Banner', value: '1200x628', width: 1200, height: 628 },
   { label: 'Hero Desktop', value: '1920x1080', width: 1920, height: 1080 },
   { label: 'Custom', value: 'custom', width: 800, height: 600 },
-]
-
-// === PALETTE ===
-
-export interface Palette {
-  id: string
-  name: string
-  primary: string
-  secondary: string
-  accent: string
-  text: string
-  background: string
-}
-
-export const PALETTES: Palette[] = [
-  { id: 'luxo', name: 'Luxo', primary: '#1A1A2E', secondary: '#16213E', accent: '#E94560', text: '#FFFFFF', background: '#0F0F1A' },
-  { id: 'tecnologia', name: 'Tecnologia', primary: '#0F172A', secondary: '#1E293B', accent: '#3B82F6', text: '#F8FAFC', background: '#020617' },
-  { id: 'saude', name: 'Saúde', primary: '#059669', secondary: '#34D399', accent: '#F59E0B', text: '#FFFFFF', background: '#ECFDF5' },
-  { id: 'advocacia', name: 'Advocacia', primary: '#1E3A5F', secondary: '#2D5F8A', accent: '#C9A84C', text: '#F8FAFC', background: '#F8FAFC' },
-  { id: 'imobiliaria', name: 'Imobiliária', primary: '#2D1B00', secondary: '#5C3D00', accent: '#C9A84C', text: '#F8FAFC', background: '#FFFBEB' },
-  { id: 'marketing', name: 'Marketing', primary: '#DB2777', secondary: '#EC4899', accent: '#F97316', text: '#FFFFFF', background: '#FFF7ED' },
 ]
 
 // === PRESETS ===
@@ -281,7 +261,6 @@ export interface Template {
   projectData: {
     canvas: Canvas
     elements: Element[]
-    palette?: Palette
   }
   thumbnail?: string
   createdAt: string

@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function TextElement({ element, listening = true, stageScale, onEditText }: Props) {
+  const tool = useEditorStore((s) => s.tool)
   const { onPointerDown: onDragDown } = useElementInteraction({ element, scale: stageScale, disabled: !listening })
   const lastClickRef = useRef(0)
   const editTriggeredRef = useRef(false)
@@ -36,6 +37,11 @@ export function TextElement({ element, listening = true, stageScale, onEditText 
     if (e.button !== 0) return
     if (e.ctrlKey || e.metaKey) return
 
+    if (tool === 'text') {
+      onEditText?.(element)
+      return
+    }
+
     const now = Date.now()
     if (now - lastClickRef.current < 350) {
       lastClickRef.current = 0
@@ -46,17 +52,18 @@ export function TextElement({ element, listening = true, stageScale, onEditText 
     lastClickRef.current = now
 
     onDragDown(e)
-  }, [element, listening, onEditText, onDragDown])
+  }, [element, listening, onEditText, onDragDown, tool])
 
   const style = getTextStyle(element)
+  const cursor = element.locked ? 'default' : tool === 'move' ? 'move' : tool === 'text' ? 'text' : 'default'
 
   return (
     <p
       ref={pRef}
       style={{
         ...style,
-        cursor: element.locked ? 'default' : 'move',
-        pointerEvents: listening && !element.locked ? 'auto' : 'none',
+        cursor,
+        pointerEvents: listening && !element.locked && tool !== 'hand' ? 'auto' : 'none',
         userSelect: 'none',
       }}
       onPointerDown={handlePointerDown}

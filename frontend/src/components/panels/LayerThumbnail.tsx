@@ -12,7 +12,7 @@ function TextThumb({ el, size }: { el: TextElement; size: number }) {
       <span
         className="break-words leading-tight text-center"
         style={{
-          fontFamily: `'${el.fontFamily}', sans-serif`,
+          fontFamily: `'${el.fontFamily ?? 'Inter'}', sans-serif`,
           fontSize: Math.min(11, (el.fontSize ?? 16) * 0.35),
           color: el.color ?? '#000',
           fontWeight: el.fontWeight ?? 400,

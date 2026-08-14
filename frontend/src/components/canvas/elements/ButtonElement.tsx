@@ -1,6 +1,7 @@
 import type { ButtonElement as ButtonElementType } from '@/types'
-import { getButtonStyle } from './elementStyles'
+import { getButtonStyle, getPointerEvents, getElementCursor } from './elementStyles'
 import { useElementInteraction } from '../hooks/useElementInteraction'
+import { useEditorStore } from '@/store/useEditorStore'
 
 interface Props {
   element: ButtonElementType
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function ButtonElement({ element, listening = true, stageScale }: Props) {
+  const tool = useEditorStore((s) => s.tool)
   const { onPointerDown } = useElementInteraction({ element, scale: stageScale, disabled: !listening })
   const style = getButtonStyle(element)
 
@@ -17,8 +19,8 @@ export function ButtonElement({ element, listening = true, stageScale }: Props) 
     <button
       style={{
         ...style,
-        cursor: element.locked ? 'default' : 'move',
-        pointerEvents: listening && !element.locked ? 'auto' : 'none',
+        cursor: element.locked ? 'default' : getElementCursor(tool),
+        pointerEvents: getPointerEvents(listening, element.locked, tool),
         userSelect: 'none',
       }}
       onPointerDown={onPointerDown}

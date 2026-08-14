@@ -104,7 +104,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     case 'text': {
       const t = element as import('@/types').TextElement
       parts.push(
-        `font-family: '${t.fontFamily}', sans-serif;`,
+        `font-family: '${t.fontFamily ?? 'Inter'}', sans-serif;`,
         `font-size: ${t.fontSize}px;`,
         `font-weight: ${t.fontWeight};`,
         `font-style: ${t.fontStyle};`,
@@ -149,7 +149,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     case 'button': {
       const b = element as import('@/types').ButtonElement
       parts.push(
-        `font-family: '${b.fontFamily}', sans-serif;`,
+        `font-family: '${b.fontFamily ?? 'Inter'}', sans-serif;`,
         `font-size: ${b.fontSize}px;`,
         `font-weight: ${b.fontWeight};`,
         `color: ${b.color};`,

@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import base64
+import json
 import os
 import secrets
 import sqlite3
@@ -186,6 +187,44 @@ def resolve_mcp_key(raw_key: str) -> Optional[dict]:
     conn.commit()
     conn.close()
     return {"key_id": row["id"], "user_id": row["user_id"]}
+
+
+# === User Settings ===
+
+def get_user_settings(user_id: str) -> dict:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT data FROM user_settings WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    conn.close()
+    if not row:
+        return {}
+    try:
+        return json.loads(row["data"]) or {}
+    except (ValueError, TypeError):
+        return {}
+
+
+def save_user_settings(user_id: str, settings: dict) -> dict:
+    import uuid as _uuid
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT id FROM user_settings WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    payload = json.dumps(settings or {})
+    if row:
+        conn.execute(
+            "UPDATE user_settings SET data = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+            (payload, user_id),
+        )
+    else:
+        conn.execute(
+            "INSERT INTO user_settings (id, user_id, data) VALUES (?, ?, ?)",
+            (str(_uuid.uuid4()), user_id, payload),
+        )
+    conn.commit()
+    conn.close()
+    return settings
 
 
 # === Admin ===

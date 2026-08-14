@@ -9,26 +9,40 @@ import {
 } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export function CanvasSizeSelector() {
   const { project, setCanvasSize } = useEditorStore()
   const [customW, setCustomW] = useState(project.canvas.width)
   const [customH, setCustomH] = useState(project.canvas.height)
+  const [customMode, setCustomMode] = useState(false)
 
-  const currentPreset = CANVAS_PRESETS.find(
+  useEffect(() => {
+    setCustomW(project.canvas.width)
+    setCustomH(project.canvas.height)
+  }, [project.canvas.width, project.canvas.height])
+
+  const currentPreset = CANVAS_PRESETS.filter((p) => p.value !== 'custom').find(
     (p) => p.width === project.canvas.width && p.height === project.canvas.height
   )
+
+  const value = customMode || !currentPreset ? 'custom' : currentPreset.value
+
+  const applyCustom = (w: number, h: number) => {
+    if (w >= 1 && h >= 1) setCanvasSize('custom', w, h)
+  }
 
   return (
     <div className="flex items-center gap-3 px-4 py-2 bg-white border-b">
       <Label className="text-xs font-medium whitespace-nowrap">Tamanho:</Label>
       <Select
-        value={currentPreset?.value || 'custom'}
+        value={value}
         onValueChange={(v: string | null) => {
           if (v === 'custom') {
-            setCanvasSize('custom', customW, customH)
+            setCustomMode(true)
+            applyCustom(customW, customH)
           } else {
+            setCustomMode(false)
             setCanvasSize(v as CanvasPreset)
           }
         }}
@@ -44,22 +58,30 @@ export function CanvasSizeSelector() {
           ))}
         </SelectContent>
       </Select>
-      {!currentPreset && (
+      {value === 'custom' && (
         <div className="flex items-center gap-2">
           <Input
             type="number"
+            min={1}
             className="w-16 h-7 text-xs"
             value={customW}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomW(Number(e.target.value))}
-            onBlur={() => setCanvasSize('custom', customW, customH)}
+            onBlur={() => applyCustom(customW, customH)}
+            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
           />
           <span className="text-xs text-muted-foreground">x</span>
           <Input
             type="number"
+            min={1}
             className="w-16 h-7 text-xs"
             value={customH}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomH(Number(e.target.value))}
-            onBlur={() => setCanvasSize('custom', customW, customH)}
+            onBlur={() => applyCustom(customW, customH)}
+            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
           />
         </div>
       )}

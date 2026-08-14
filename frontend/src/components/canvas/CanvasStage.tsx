@@ -7,9 +7,10 @@ import { SelectionOverlay } from './elements/SelectionOverlay'
 
 export function CanvasStage() {
   const {
-    project, selectElement, selectedElementId, selectedElementIds, removeElement, updateElement,
+    project, selectElement, selectedElementIds, updateElement,
     components, addComponentToCanvas, snapToGrid, gridSize, alignmentGuides,
     canvasZoom, setCanvasZoom, canvasPanX, canvasPanY, setCanvasPan,
+    tool,
   } = useEditorStore()
   const containerRef = useRef<HTMLDivElement>(null)
   const panning = useRef(false)
@@ -55,20 +56,6 @@ export function CanvasStage() {
 
   const stageW = project.canvas.width * scale
   const stageH = project.canvas.height * scale
-
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
-      if (e.key === 'Escape') { selectElement(null); return }
-      if ((e.key === 'Backspace' || e.key === 'Delete') && selectedElementId) {
-        e.preventDefault()
-        removeElement(selectedElementId)
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [selectElement, selectedElementId, removeElement])
 
   useEffect(() => {
     const container = containerRef.current
@@ -119,7 +106,7 @@ export function CanvasStage() {
   }, [scale])
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    const isPan = e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey))
+    const isPan = e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || tool === 'hand'))
 
     if (isPan) {
       e.preventDefault()
@@ -135,7 +122,7 @@ export function CanvasStage() {
     const { x: startX, y: startY, rect } = getCanvasCoords(e.clientX, e.clientY)
     let currentRect = rect
 
-    if (!isPan) {
+    if (!isPan && (tool === 'select' || tool === 'move')) {
       setRubberBand({ startX, startY, currentX: startX, currentY: startY })
     }
 
@@ -197,7 +184,7 @@ export function CanvasStage() {
 
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
-  }, [scale, selectElement, getCanvasCoords, canvasPanX, canvasPanY, setCanvasPan])
+  }, [scale, selectElement, getCanvasCoords, canvasPanX, canvasPanY, setCanvasPan, tool])
 
   const handleStartEdit = useCallback((el: TextElement) => {
     setEditingText({
@@ -231,6 +218,7 @@ export function CanvasStage() {
     <div
       ref={containerRef}
       className="flex-1 flex items-center justify-center bg-[#e2e8f0] overflow-hidden select-none"
+      style={{ cursor: tool === 'hand' ? 'grab' : 'default' }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
