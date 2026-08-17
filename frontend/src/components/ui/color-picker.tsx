@@ -23,9 +23,9 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
         />
         <span className="font-mono tabular-nums">{value}</span>
       </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner side="bottom" align="start" sideOffset={4}>
-          <Popover.Popup className="z-50 rounded-lg border bg-popover p-3 shadow-md outline-none">
+      <Popover.Portal container={document.body}>
+        <Popover.Positioner side="bottom" align="start" sideOffset={4} className="z-[99999]">
+          <Popover.Popup className="rounded-lg border bg-popover p-3 shadow-md outline-none">
             <HexAlphaColorPicker
               color={hex}
               onChange={(c) => onChange(fromHexAlpha(c))}

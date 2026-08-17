@@ -8,15 +8,42 @@ export interface Vertex {
   type: VertexType
 }
 
-export type ElementType = 'text' | 'image' | 'shape' | 'container' | 'button' | 'group' | 'path' | 'icon'
+export type ElementType = 'text' | 'image' | 'shape' | 'container' | 'button' | 'group' | 'path' | 'icon' | 'pasta'
 
 export type CanvasPreset = '1080x1080' | '1080x1350' | '1080x1920' | '1200x628' | '1920x1080' | 'custom'
 
-export type ToolMode = 'select' | 'move' | 'resize' | 'rotate' | 'hand' | 'text' | 'path'
+export type ToolMode = 'select' | 'move' | 'resize' | 'rotate' | 'hand' | 'text' | 'path' | 'eyedropper' | 'ruler'
 
 export interface Canvas {
   width: number
   height: number
+}
+
+export interface GuideConfig {
+  enabled: boolean
+  color: string
+  columns: {
+    enabled: boolean
+    count: number
+    width: number
+    gutter: number
+    centered: boolean
+  }
+  rows: {
+    enabled: boolean
+    count: number
+    height: number
+    gutter: number
+  }
+  margins: {
+    enabled: boolean
+    top: number
+    left: number
+    bottom: number
+    right: number
+  }
+  clearExisting: boolean
+  preview: boolean
 }
 
 export interface FilterProps {
@@ -33,6 +60,13 @@ export interface ShadowDef {
   offsetY: number
   inset?: boolean
   spread?: number
+}
+
+export interface DropShadowDef {
+  color: string
+  offsetX: number
+  offsetY: number
+  blur: number
 }
 
 export type BlendMode =
@@ -59,6 +93,7 @@ export interface ElementBase {
   visible: boolean
   locked: boolean
   shadows?: ShadowDef[]
+  dropShadow?: DropShadowDef[]
   filter?: FilterProps
   backdropFilter?: FilterProps
   scale?: number
@@ -67,6 +102,7 @@ export interface ElementBase {
   blendMode?: BlendMode
   customCSS?: string
   description?: string
+  clipSourceId?: string
 }
 
 export interface TextElement extends ElementBase {
@@ -99,6 +135,8 @@ export interface ShapeElement extends ElementBase {
   borderWidth: number
   borderColor: string
   borderStyle: 'solid' | 'dashed' | 'dotted'
+  vertices?: Vertex[]
+  pathData?: string
 }
 
 export interface ContainerElement extends ElementBase {
@@ -111,6 +149,8 @@ export interface ContainerElement extends ElementBase {
   borderColor: string
   borderStyle: 'solid' | 'dashed' | 'dotted'
   padding: number
+  vertices?: Vertex[]
+  pathData?: string
 }
 
 export interface ButtonElement extends ElementBase {
@@ -126,11 +166,27 @@ export interface ButtonElement extends ElementBase {
   borderColor: string
   borderStyle: 'solid' | 'dashed' | 'dotted'
   textAlign: 'center'
+  vertices?: Vertex[]
+  pathData?: string
 }
 
 export interface GroupElement extends ElementBase {
   type: 'group'
   children: string[]
+}
+
+export interface PastaElement extends ElementBase {
+  type: 'pasta'
+  children: string[]
+  overflowHidden: boolean
+  backgroundColor: string
+  borderRadius: number
+  borderWidth: number
+  borderColor: string
+  borderStyle: 'solid' | 'dashed' | 'dotted'
+  padding: number
+  vertices?: Vertex[]
+  pathData?: string
 }
 
 export interface PathElement extends ElementBase {
@@ -151,7 +207,7 @@ export interface IconElement extends ElementBase {
   strokeWidth: number
 }
 
-export type ProjectElement = TextElement | ImageElement | ShapeElement | ContainerElement | ButtonElement | GroupElement | PathElement | IconElement
+export type ProjectElement = TextElement | ImageElement | ShapeElement | ContainerElement | ButtonElement | GroupElement | PathElement | IconElement | PastaElement
 
 export type Element = ProjectElement
 

@@ -25,9 +25,7 @@ export function Header() {
       await saveProject()
       setSavedFlash(true)
       setTimeout(() => setSavedFlash(false), 2000)
-    } catch {
-      /* apiFetch já exibe o erro via redirect/throw */
-    }
+    } catch { /* */ }
   }
 
   const handleDashboard = () => {
@@ -38,25 +36,19 @@ export function Header() {
     }
   }
 
-  const handleLeave = () => {
-    setLeaveOpen(false)
-    navigate('/')
-  }
-
   return (
-    <header className="flex items-center justify-between px-4 py-2 bg-white border-b shrink-0">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" className="text-xs" onClick={handleDashboard}>
-          &larr; Dashboard
+    <>
+      <div className="fixed top-3 left-3 z-40 flex items-center gap-2 px-2 py-1.5 bg-white/80 backdrop-blur-md border border-border rounded-lg shadow-sm">
+        <Button variant="ghost" size="icon-sm" onClick={handleDashboard} title="Dashboard">
+          <span className="text-xs">&larr;</span>
         </Button>
-        <h1 className="text-sm font-bold text-primary">HTML Creative Builder</h1>
         <Input
-          className="h-7 w-48 text-xs"
+          className="h-6 w-36 text-xs bg-transparent border-none focus:ring-0 p-0"
           value={project.name}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setProjectName(e.target.value)}
+          onChange={(e) => setProjectName(e.target.value)}
         />
-        <Button size="sm" onClick={handleSave} disabled={isSaving || !isDirty} className="text-xs">
-          {savedFlash ? 'Salvo ✓' : isSaving ? 'Salvando…' : 'Salvar'}
+        <Button size="sm" variant={isDirty ? 'default' : 'ghost'} className="text-[10px] h-6 px-2" onClick={handleSave} disabled={isSaving || !isDirty}>
+          {savedFlash ? '✓' : isSaving ? '…' : 'Salvar'}
         </Button>
       </div>
 
@@ -65,15 +57,15 @@ export function Header() {
           <AlertDialogHeader>
             <AlertDialogTitle>Sair sem salvar?</AlertDialogTitle>
             <AlertDialogDescription>
-              Você tem alterações não salvas neste criativo. Sair agora descartará essas alterações.
+              Alterações não salvas serão descartadas.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setLeaveOpen(false)}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLeave}>Sair sem salvar</AlertDialogAction>
+            <AlertDialogAction onClick={() => { setLeaveOpen(false); navigate('/') }}>Sair</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </header>
+    </>
   )
 }

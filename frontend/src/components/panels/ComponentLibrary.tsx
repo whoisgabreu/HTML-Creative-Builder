@@ -42,11 +42,11 @@ export function ComponentLibrary() {
   }
 
   return (
-    <div className="border-b">
+    <div>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
+        className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
       >
         Componentes
         <svg

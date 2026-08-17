@@ -20,7 +20,7 @@ import { LivePreview } from '@/components/panels/LivePreview'
 import { ToolSwitcher } from '@/components/canvas/ToolSwitcher'
 import { CanvasSettingsDialog } from '@/components/canvas/CanvasSettingsDialog'
 import { API } from '@/lib/api'
-import { ChevronDown, Eye, FileCode, Image, Archive, FileJson, Upload, Save, Plus, Type, Square, Box, Pointer, Sparkles, PenTool, Undo2, Redo2, Camera, Keyboard } from 'lucide-react'
+import { ChevronDown, Eye, FileCode, Image, Archive, FileJson, Upload, Save, Plus, Type, Square, Box, Pointer, Sparkles, PenTool, Undo2, Redo2, Camera, Keyboard, Folder } from 'lucide-react'
 
 export function SubHeader() {
   const { project, setProject, setProjectName, saveProject, saveAsTemplate, loadTemplates, saveCover } = useEditorStore()
@@ -308,6 +308,31 @@ export function SubHeader() {
     addInContainer(el)
   }
 
+  const addPasta = () => {
+    const el = {
+      id: uuidv4(),
+      type: 'pasta' as const,
+      x: 50,
+      y: 50,
+      width: 400,
+      height: 300,
+      rotation: 0,
+      zIndex: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      children: [],
+      overflowHidden: false,
+      backgroundColor: 'rgba(200, 200, 200, 0.15)',
+      borderRadius: 8,
+      borderWidth: 2,
+      borderColor: '#94a3b8',
+      borderStyle: 'dashed' as const,
+      padding: 16,
+    }
+    addInContainer(el)
+  }
+
   const handleExport = () => {
     try {
       const html = generateHTML(project)
@@ -461,6 +486,7 @@ export function SubHeader() {
     { icon: Image, label: imageUploading ? 'Enviando...' : 'Imagem', action: addImage },
     { icon: Square, label: 'Forma', action: addShape },
     { icon: Box, label: 'Container', action: addContainer },
+    { icon: Folder, label: 'Pasta', action: addPasta },
     { icon: Pointer, label: 'Botão', action: addButton },
     { icon: Sparkles, label: 'Ícone', action: addIcon },
     { icon: PenTool, label: 'Path', action: addPath },

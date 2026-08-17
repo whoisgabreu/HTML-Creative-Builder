@@ -39,7 +39,6 @@ export function useResize({ element, scale, disabled }: UseResizeOptions): { han
       if (e.button !== 0 || e.ctrlKey || e.metaKey) return
       e.stopPropagation()
       e.preventDefault()
-      selectElement(element.id)
 
       const startX = e.clientX
       const startY = e.clientY

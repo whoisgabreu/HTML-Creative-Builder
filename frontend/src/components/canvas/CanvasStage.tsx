@@ -2,6 +2,7 @@ import { useRef, useEffect, useState, useCallback } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
 import type { TextElement, GroupElement, ContainerElement, Element } from '@/types'
 import type { GuideLine } from '@/lib/utils'
+import { calculateAllGuides } from '@/lib/guideCalculator'
 import { RenderElement } from './elements/RenderElement'
 import { SelectionOverlay } from './elements/SelectionOverlay'
 
@@ -10,7 +11,7 @@ export function CanvasStage() {
     project, selectElement, selectedElementIds, updateElement,
     components, addComponentToCanvas, snapToGrid, gridSize, alignmentGuides,
     canvasZoom, setCanvasZoom, canvasPanX, canvasPanY, setCanvasPan,
-    tool,
+    tool, eyedropperColor, rulerStart, rulerEnd, guideConfig,
   } = useEditorStore()
   const containerRef = useRef<HTMLDivElement>(null)
   const panning = useRef(false)
@@ -39,6 +40,7 @@ export function CanvasStage() {
     project.elements.flatMap((el) => {
       if (el.type === 'group') return (el as GroupElement).children ?? []
       if (el.type === 'container') return (el as ContainerElement).children ?? []
+      if (el.type === 'pasta') return (el as any).children ?? []
       return []
     })
   )
@@ -96,10 +98,17 @@ export function CanvasStage() {
     return () => el.removeEventListener('wheel', handler)
   }, [])
 
+  // Auto-hide eyedropper color after 3 seconds
+  useEffect(() => {
+    if (!eyedropperColor) return
+    const timer = setTimeout(() => useEditorStore.getState().setEyedropperColor(null), 3000)
+    return () => clearTimeout(timer)
+  }, [eyedropperColor])
+
   const getCanvasCoords = useCallback((clientX: number, clientY: number) => {
-    const container = containerRef.current
-    if (!container) return { x: 0, y: 0, rect: new DOMRect() }
-    const rect = container.getBoundingClientRect()
+    const canvasEl = containerRef.current?.querySelector('[data-canvas-stage]') as HTMLElement
+    if (!canvasEl) return { x: 0, y: 0, rect: new DOMRect() }
+    const rect = canvasEl.getBoundingClientRect()
     const x = (clientX - rect.left) / scale
     const y = (clientY - rect.top) / scale
     return { x, y, rect }
@@ -117,12 +126,65 @@ export function CanvasStage() {
 
     if (e.button !== 0 && !isPan) return
 
+    // Eyedropper: pick color
+    if (tool === 'eyedropper') {
+      e.preventDefault()
+      const coords = getCanvasCoords(e.clientX, e.clientY)
+      // Try native EyeDropper API first
+      if ('EyeDropper' in window) {
+        new (window as any).EyeDropper().open().then((result: any) => {
+          useEditorStore.getState().setEyedropperColor(result.sRGBHex)
+          navigator.clipboard?.writeText(result.sRGBHex).catch(() => {})
+        }).catch(() => {})
+      } else {
+        // Fallback: capture canvas content and sample pixel
+        const stageEl = containerRef.current?.querySelector('[data-canvas-stage]') as HTMLElement
+        if (stageEl) {
+          import('html2canvas').then(({ default: html2canvas }) => {
+            html2canvas(stageEl, { backgroundColor: null, scale: 1, logging: false, useCORS: true }).then((cvs) => {
+              const px = Math.round(coords.x)
+              const py = Math.round(coords.y)
+              const ctx = cvs.getContext('2d')
+              if (!ctx) return
+              const data = ctx.getImageData(Math.min(px, cvs.width - 1), Math.min(py, cvs.height - 1), 1, 1).data
+              const hex = '#' + [data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, '0')).join('')
+              useEditorStore.getState().setEyedropperColor(hex)
+              navigator.clipboard?.writeText(hex).catch(() => {})
+            }).catch((err) => console.error('html2canvas failed:', err))
+          }).catch((err) => console.error('html2canvas import failed:', err))
+        }
+      }
+      return
+    }
+
+    // Ruler: start measurement
+    if (tool === 'ruler') {
+      e.preventDefault()
+      const coords = getCanvasCoords(e.clientX, e.clientY)
+      const state = useEditorStore.getState()
+      state.setRuler({ x: coords.x, y: coords.y }, { x: coords.x, y: coords.y })
+
+      const onMove = (ev: PointerEvent) => {
+        const end = getCanvasCoords(ev.clientX, ev.clientY)
+        state.setRuler(state.rulerStart, { x: end.x, y: end.y })
+      }
+
+      const onUp = () => {
+        document.removeEventListener('pointermove', onMove)
+        document.removeEventListener('pointerup', onUp)
+      }
+
+      document.addEventListener('pointermove', onMove)
+      document.addEventListener('pointerup', onUp)
+      return
+    }
+
     if (!isPan && !e.shiftKey) selectElement(null)
 
     const { x: startX, y: startY, rect } = getCanvasCoords(e.clientX, e.clientY)
     let currentRect = rect
 
-    if (!isPan && (tool === 'select' || tool === 'move')) {
+    if (!isPan && tool === 'select') {
       setRubberBand({ startX, startY, currentX: startX, currentY: startY })
     }
 
@@ -158,6 +220,7 @@ export function CanvasStage() {
           allEls.flatMap((el) => {
             if (el.type === 'group') return (el as GroupElement).children ?? []
             if (el.type === 'container') return (el as ContainerElement).children ?? []
+            if (el.type === 'pasta') return (el as any).children ?? []
             return []
           })
         )
@@ -218,7 +281,7 @@ export function CanvasStage() {
     <div
       ref={containerRef}
       className="flex-1 flex items-center justify-center bg-[#e2e8f0] overflow-hidden select-none"
-      style={{ cursor: tool === 'hand' ? 'grab' : 'default' }}
+      style={{ cursor: tool === 'hand' ? 'grab' : tool === 'eyedropper' || tool === 'ruler' ? 'crosshair' : 'default' }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
@@ -229,6 +292,8 @@ export function CanvasStage() {
           transform: `translate(${canvasPanX}px, ${canvasPanY}px)`,
           background: '#ffffff',
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
           ...(snapToGrid ? {
             backgroundImage: [
               'linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
@@ -239,6 +304,7 @@ export function CanvasStage() {
         }}
       >
         <div
+          data-canvas-stage
           style={{
             position: 'absolute',
             left: 0,
@@ -282,21 +348,70 @@ export function CanvasStage() {
             />
           )}
 
-          {alignmentGuides.map((g, i) => (
-            g.orientation === 'vertical' ? (
+          {/* Layout guides */}
+          {guideConfig.enabled && calculateAllGuides(guideConfig, project.canvas.width, project.canvas.height).map((g, i) => (
+            <div
+              key={`layout-guide-${i}`}
+              style={{
+                position: 'absolute',
+                ...(g.orientation === 'vertical' ? {
+                  left: g.position,
+                  top: g.start,
+                  width: 1,
+                  height: g.end - g.start,
+                } : {
+                  left: g.start,
+                  top: g.position,
+                  width: g.end - g.start,
+                  height: 1,
+                }),
+                background: guideConfig.color,
+                pointerEvents: 'none',
+                zIndex: 995,
+                opacity: 0.6,
+              }}
+            />
+          ))}
+
+          {alignmentGuides.map((g, i) => {
+            const isCanvas = g.edge?.startsWith('canvas-')
+            const lineColor = isCanvas ? '#f59e0b' : '#3b82f6'
+            const lineWidth = isCanvas ? 2 : 1
+            const lineStyle = isCanvas ? 'dashed' : 'solid'
+            const edgeLabel = g.edge?.replace('canvas-', '') ?? ''
+            const labelMap: Record<string, string> = {
+              left: 'Esq', right: 'Dir', centerX: 'Cx',
+              top: 'Topo', bottom: 'Base', centerY: 'Cy',
+            }
+            const label = labelMap[edgeLabel] ?? edgeLabel
+            return g.orientation === 'vertical' ? (
               <div
                 key={`guide-${i}`}
                 style={{
                   position: 'absolute',
                   left: g.position,
                   top: g.start,
-                  width: 1,
+                  width: lineWidth,
                   height: g.end - g.start,
-                  background: '#3b82f6',
+                  background: lineColor,
+                  borderStyle: lineStyle,
                   pointerEvents: 'none',
                   zIndex: 999,
                 }}
-              />
+              >
+                {label && (
+                  <span style={{
+                    position: 'absolute',
+                    top: -14,
+                    left: 2,
+                    fontSize: 9,
+                    color: lineColor,
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    pointerEvents: 'none',
+                  }}>{label}</span>
+                )}
+              </div>
             ) : (
               <div
                 key={`guide-${i}`}
@@ -305,15 +420,79 @@ export function CanvasStage() {
                   left: g.start,
                   top: g.position,
                   width: g.end - g.start,
-                  height: 1,
-                  background: '#3b82f6',
+                  height: lineWidth,
+                  background: lineColor,
                   pointerEvents: 'none',
                   zIndex: 999,
                 }}
-              />
+              >
+                {label && (
+                  <span style={{
+                    position: 'absolute',
+                    left: -2,
+                    top: 2,
+                    fontSize: 9,
+                    color: lineColor,
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    pointerEvents: 'none',
+                  }}>{label}</span>
+                )}
+              </div>
             )
-          ))}
+          })}
+
+        {/* Ruler overlay — inside canvas div, canvas coordinates */}
+        {tool === 'ruler' && rulerStart && rulerEnd && (() => {
+          const dx = rulerEnd.x - rulerStart.x
+          const dy = rulerEnd.y - rulerStart.y
+          const dist = Math.sqrt(dx * dx + dy * dy)
+          const angle = Math.atan2(dy, dx) * (180 / Math.PI)
+          const midX = (rulerStart.x + rulerEnd.x) / 2
+          const midY = (rulerStart.y + rulerEnd.y) / 2
+          return (
+            <svg style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 998, overflow: 'visible' }}>
+              <line x1={rulerStart.x} y1={rulerStart.y} x2={rulerEnd.x} y2={rulerEnd.y} stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="6 3" />
+              <circle cx={rulerStart.x} cy={rulerStart.y} r={4} fill="#f59e0b" />
+              <circle cx={rulerEnd.x} cy={rulerEnd.y} r={4} fill="#f59e0b" />
+              <rect x={midX + 8} y={midY - 32} width={80} height={36} rx={4} fill="rgba(255,255,255,0.92)" stroke="#e2e8f0" strokeWidth={1} />
+              <text x={midX + 14} y={midY - 14} fill="#1e293b" fontSize={11} fontWeight={600} fontFamily="monospace">
+                {Math.round(dist)} px
+              </text>
+              <text x={midX + 14} y={midY + 0} fill="#64748b" fontSize={10} fontFamily="monospace">
+                {angle.toFixed(1)}°  dx:{Math.round(dx)} dy:{Math.round(dy)}
+              </text>
+            </svg>
+          )
+        })()}
+
         </div>
+
+        {/* Eyedropper color tooltip */}
+        {tool === 'eyedropper' && eyedropperColor && (
+          <div
+            style={{
+              position: 'fixed',
+              bottom: 100,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 9999,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 12px',
+              background: 'rgba(255,255,255,0.95)',
+              border: '1px solid #e2e8f0',
+              borderRadius: 8,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+              pointerEvents: 'none',
+            }}
+          >
+            <div style={{ width: 24, height: 24, borderRadius: 4, background: eyedropperColor, border: '1px solid #cbd5e1', flexShrink: 0 }} />
+            <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#1e293b', fontWeight: 600 }}>{eyedropperColor}</span>
+            <span style={{ fontSize: 10, color: '#94a3b8' }}>Copiado!</span>
+          </div>
+        )}
 
         {editingText && (
           <textarea

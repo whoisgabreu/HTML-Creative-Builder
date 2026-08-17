@@ -26,6 +26,7 @@ import type {
   ToolMode,
 } from '@/types'
 import type { GuideLine } from '@/lib/utils'
+import type { GuideConfig } from '@/types'
 import { shapeToPath, rectToPath } from '@/lib/pathUtils'
 import { CANVAS_PRESETS } from '@/types'
 import { apiFetch } from '@/lib/api'
@@ -48,7 +49,7 @@ function migrateElementShadows(el: Record<string, unknown>): Record<string, unkn
 }
 
 function normalizeElement(el: any): Element {
-  if (el.type === 'container' || el.type === 'group') {
+  if (el.type === 'container' || el.type === 'group' || el.type === 'pasta') {
     el.children = el.children ?? []
   }
   if (el.type === 'container') {
@@ -56,6 +57,14 @@ function normalizeElement(el: any): Element {
     el.borderRadius = el.borderRadius ?? 0
     el.borderColor = el.borderColor ?? '#000000'
     el.borderStyle = el.borderStyle ?? 'solid'
+  }
+  if (el.type === 'pasta') {
+    el.overflowHidden = el.overflowHidden ?? false
+    el.borderRadius = el.borderRadius ?? 8
+    el.borderColor = el.borderColor ?? '#94a3b8'
+    el.borderStyle = el.borderStyle ?? 'dashed'
+    el.padding = el.padding ?? 16
+    el.backgroundColor = el.backgroundColor ?? 'rgba(200, 200, 200, 0.15)'
   }
   return el as Element
 }
@@ -67,6 +76,20 @@ interface EditorState {  project: Project
   snapToGrid: boolean
   gridSize: number
   alignmentGuides: GuideLine[]
+
+  // Eyedropper
+  eyedropperColor: string | null
+  setEyedropperColor: (color: string | null) => void
+
+  // Ruler
+  rulerStart: { x: number; y: number } | null
+  rulerEnd: { x: number; y: number } | null
+  setRuler: (start: { x: number; y: number } | null, end: { x: number; y: number } | null) => void
+
+  // Guide layout
+  guideConfig: GuideConfig
+  setGuideConfig: (config: Partial<GuideConfig>) => void
+
   customFonts: CustomFont[]
   multiSelectMode: boolean
   canvasZoom: number
@@ -116,12 +139,24 @@ interface EditorState {  project: Project
 
   reorderLayers: (orderedIds: string[]) => void
 
+  distributeElements: (ids: string[], axis: 'horizontal' | 'vertical') => void
+
   // Container actions
   addToContainer: (containerId: string, elementId: string) => void
   removeFromContainer: (containerId: string, elementId: string) => void
   nestElement: (containerId: string, elementId: string, x?: number, y?: number) => void
   removeFromAnyParent: (elementId: string) => void
   reorderScope: (parentId: string | null, orderedIds: string[]) => void
+
+  // Pasta actions
+  addPasta: (x: number, y: number, width: number, height: number) => void
+  addToPasta: (pastaId: string, elementId: string) => void
+  removeFromPasta: (pastaId: string, elementId: string) => void
+
+  // Clip actions
+  applyClipSource: (targetId: string, sourceId: string) => void
+  removeClip: (targetId: string) => void
+  createClipShape: (targetId: string) => void
 
   // Path actions
   convertToPath: (id: string) => void
@@ -189,10 +224,19 @@ function getContainerChildren(elements: Element[], containerId: string): string[
   return []
 }
 
+function getPastaChildren(elements: Element[], pastaId: string): string[] {
+  const pasta = elements.find((e) => e.id === pastaId)
+  if (pasta?.type === 'pasta') {
+    return (pasta as any).children ?? []
+  }
+  return []
+}
+
 function getAllChildIds(elements: Element[], parentId: string): string[] {
   const groupChildren = getGroupChildren(elements, parentId)
   const containerChildren = getContainerChildren(elements, parentId)
-  return [...groupChildren, ...containerChildren]
+  const pastaChildren = getPastaChildren(elements, parentId)
+  return [...groupChildren, ...containerChildren, ...pastaChildren]
 }
 
 function generateDefaultName(type: ElementType, elements: Element[]): string {
@@ -204,6 +248,7 @@ function generateDefaultName(type: ElementType, elements: Element[]): string {
     button: 'Botão',
     group: 'Grupo',
     path: 'Path',
+    pasta: 'Pasta',
   }
   const base = typeNames[type] || type
   const count = elements.filter((el) => el.type === type).length + 1
@@ -223,6 +268,26 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   snapToGrid: false,
   gridSize: 10,
   alignmentGuides: [],
+
+  eyedropperColor: null,
+  setEyedropperColor: (color) => set({ eyedropperColor: color }),
+
+  rulerStart: null,
+  rulerEnd: null,
+  setRuler: (start, end) => set({ rulerStart: start, rulerEnd: end }),
+
+  guideConfig: {
+    enabled: false,
+    color: '#00ffff',
+    columns: { enabled: true, count: 4, width: 0, gutter: 20, centered: false },
+    rows: { enabled: true, count: 3, height: 0, gutter: 20 },
+    margins: { enabled: false, top: 0, left: 0, bottom: 0, right: 0 },
+    clearExisting: false,
+    preview: true,
+  },
+  setGuideConfig: (config) => set((state) => ({
+    guideConfig: { ...state.guideConfig, ...config },
+  })),
   customFonts: [],
   multiSelectMode: false,
   projects: [],
@@ -354,6 +419,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
               const g = el as GroupElement
               return { ...g, children: g.children.filter((cid) => !idsToRemove.has(cid)) }
             }
+            if (el.type === 'pasta') {
+              const p = el as any
+              return { ...p, children: (p.children ?? []).filter((cid: string) => !idsToRemove.has(cid)) }
+            }
             return el
           }),
         },
@@ -464,6 +533,39 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           elements: state.project.elements.map((el) =>
             zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el
           ),
+        },
+      }
+    })
+  },
+
+  distributeElements: (ids, axis) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const elements = state.project.elements.filter((el) => ids.includes(el.id))
+      if (elements.length < 3) return state
+      const sorted = [...elements].sort((a, b) => axis === 'horizontal' ? a.x - b.x : a.y - b.y)
+      const first = sorted[0]
+      const last = sorted[sorted.length - 1]
+      const totalSpan = axis === 'horizontal'
+        ? (last.x + last.width) - first.x
+        : (last.y + last.height) - first.y
+      const totalContentSize = sorted.reduce((sum, el) => sum + (axis === 'horizontal' ? el.width : el.height), 0)
+      const gap = (totalSpan - totalContentSize) / (sorted.length - 1)
+      let currentPos = axis === 'horizontal' ? first.x : first.y
+      const posMap = new Map<string, number>()
+      for (const el of sorted) {
+        posMap.set(el.id, currentPos)
+        currentPos += (axis === 'horizontal' ? el.width : el.height) + gap
+      }
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) => {
+            const pos = posMap.get(el.id)
+            if (pos === undefined) return el
+            if (axis === 'horizontal') return { ...el, x: pos }
+            return { ...el, y: pos }
+          }),
         },
       }
     })
@@ -651,6 +753,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
             if (el.id === containerId) return { ...g, children: [...children, elementId] }
             return { ...g, children }
           }
+          if (el.type === 'pasta') {
+            const p = el as any
+            const children = (p.children ?? []).filter((ch: string) => ch !== elementId)
+            if (el.id === containerId) return { ...p, children: [...children, elementId] }
+            return { ...p, children }
+          }
           return el
         }),
       },
@@ -671,6 +779,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           if (el.type === 'group') {
             const g = el as GroupElement
             return { ...g, children: g.children.filter((cid: string) => cid !== elementId) }
+          }
+          if (el.type === 'pasta') {
+            const p = el as any
+            return { ...p, children: (p.children ?? []).filter((ch: string) => ch !== elementId) }
           }
           return el
         }),
@@ -695,6 +807,186 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         project: {
           ...state.project,
           elements: state.project.elements.map((el) => (zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el)),
+        },
+      }
+    })
+  },
+
+  addPasta: (x, y, width, height) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const newPasta = {
+        id: uuidv4(),
+        type: 'pasta' as const,
+        name: generateDefaultName('pasta', state.project.elements),
+        x,
+        y,
+        width,
+        height,
+        rotation: 0,
+        zIndex: getNextZIndex(state.project.elements),
+        opacity: 1,
+        visible: true,
+        locked: false,
+        children: [],
+        overflowHidden: false,
+        backgroundColor: 'rgba(200, 200, 200, 0.15)',
+        borderRadius: 8,
+        borderWidth: 2,
+        borderColor: '#94a3b8',
+        borderStyle: 'dashed' as const,
+        padding: 16,
+      }
+      return {
+        project: {
+          ...state.project,
+          elements: [...state.project.elements, newPasta],
+        },
+        selectedElementId: newPasta.id,
+        selectedElementIds: [newPasta.id],
+      }
+    })
+  },
+
+  addToPasta: (pastaId, elementId) => {
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === pastaId && el.type === 'pasta') {
+            const p = el as any
+            const children = p.children ?? []
+            if (!children.includes(elementId)) {
+              return { ...p, children: [...children, elementId] }
+            }
+          }
+          return el
+        }),
+      },
+    }))
+  },
+
+  removeFromPasta: (pastaId, elementId) => {
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === pastaId && el.type === 'pasta') {
+            const p = el as any
+            return { ...p, children: (p.children ?? []).filter((ch: string) => ch !== elementId) }
+          }
+          return el
+        }),
+      },
+    }))
+  },
+
+  applyClipSource: (targetId, sourceId) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const source = state.project.elements.find((el) => el.id === sourceId)
+      if (!source) return state
+      let pathData = ''
+      let vertices: Vertex[] = []
+      if (source.type === 'shape') {
+        const r = shapeToPath(source as ShapeElement)
+        pathData = r.pathData
+        vertices = r.vertices
+      } else if (source.type === 'path') {
+        pathData = (source as any).pathData ?? ''
+        vertices = (source as any).vertices ?? []
+      } else if (source.type === 'image') {
+        pathData = (source as any).pathData ?? ''
+        vertices = (source as any).vertices ?? []
+      } else if (source.type === 'container') {
+        const r = rectToPath(source.width, source.height, (source as any).borderRadius ?? 0)
+        pathData = r.pathData
+        vertices = r.vertices
+      } else if (source.type === 'pasta') {
+        const r = rectToPath(source.width, source.height, (source as any).borderRadius ?? 0)
+        pathData = r.pathData
+        vertices = r.vertices
+      } else if (source.type === 'button') {
+        const r = rectToPath(source.width, source.height, (source as any).borderRadius ?? 0)
+        pathData = r.pathData
+        vertices = r.vertices
+      } else {
+        const r = rectToPath(source.width, source.height, 0)
+        pathData = r.pathData
+        vertices = r.vertices
+      }
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) => {
+            if (el.id === targetId) {
+              return { ...el, vertices, pathData, clipSourceId: sourceId }
+            }
+            return el
+          }),
+        },
+      }
+    })
+  },
+
+  removeClip: (targetId) => {
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) => {
+          if (el.id === targetId) {
+            return { ...el, vertices: [], pathData: '', clipSourceId: undefined }
+          }
+          return el
+        }),
+      },
+    }))
+  },
+
+  createClipShape: (targetId) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const target = state.project.elements.find((el) => el.id === targetId)
+      if (!target) return state
+      const shapeId = uuidv4()
+      const shapeSize = Math.min(target.width, target.height) * 0.6
+      const newShape = {
+        id: shapeId,
+        type: 'shape' as const,
+        name: generateDefaultName('shape', state.project.elements),
+        x: target.x + (target.width - shapeSize) / 2,
+        y: target.y + (target.height - shapeSize) / 2,
+        width: shapeSize,
+        height: shapeSize,
+        rotation: 0,
+        zIndex: getNextZIndex(state.project.elements),
+        opacity: 1,
+        visible: true,
+        locked: false,
+        shapeType: 'circle' as const,
+        backgroundColor: '#3b82f6',
+        borderRadius: 0,
+        borderWidth: 0,
+        borderColor: '#000000',
+        borderStyle: 'solid' as const,
+      }
+      const source = newShape
+      const r = shapeToPath(source as ShapeElement)
+      return {
+        project: {
+          ...state.project,
+          elements: [
+            ...state.project.elements.map((el) => {
+              if (el.id === targetId) {
+                return { ...el, vertices: r.vertices, pathData: r.pathData, clipSourceId: shapeId }
+              }
+              return el
+            }),
+            newShape,
+          ],
         },
       }
     })
@@ -958,7 +1250,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { ...migrated, id: newElId } as Element
     })
     const remapped = elements.map((el) => {
-      if (el.type === 'container' || el.type === 'group') {
+      if (el.type === 'container' || el.type === 'group' || el.type === 'pasta') {
         return { ...el, children: (el.children ?? []).map((childId: string) => idMap[childId] || childId) }
       }
       return el
@@ -1010,7 +1302,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { ...el, id: newId, x: x + (el.x - minX), y: y + (el.y - minY), zIndex: 0 }
     })
     const remapped = newElements.map((el) => {
-      if (el.type === 'container' || el.type === 'group') {
+      if (el.type === 'container' || el.type === 'group' || el.type === 'pasta') {
         return { ...el, children: (el.children ?? []).map((childId: string) => idMap[childId] || childId) }
       }
       return el

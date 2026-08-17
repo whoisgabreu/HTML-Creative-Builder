@@ -19,7 +19,6 @@ export function useRotate({ element, scale, disabled }: UseRotateOptions) {
     if (e.button !== 0 || e.ctrlKey || e.metaKey) return
     e.stopPropagation()
     e.preventDefault()
-    selectElement(element.id)
 
     const el = e.currentTarget as HTMLElement
     const r = el.getBoundingClientRect()

@@ -12,18 +12,18 @@ interface Props {
 
 export function ContainerElement({ element, listening = true, stageScale }: Props) {
   const tool = useEditorStore((s) => s.tool)
-  const hoverContainerId = useEditorStore((s) => s.hoverContainerId)
   const { onPointerDown } = useElementInteraction({ element, scale: stageScale, disabled: !listening })
   const style = getContainerStyle(element)
+  const hasClipPath = (element.vertices?.length ?? 0) >= 3 && !!element.pathData
 
   return (
     <div
-      data-container-id={element.id}
       style={{
         ...style,
-        ...(hoverContainerId === element.id
-          ? { outline: '2px dashed #3b82f6', outlineOffset: 2 }
-          : {}),
+        ...(hasClipPath ? {
+          clipPath: `path('${element.pathData}')`,
+          WebkitClipPath: `path('${element.pathData}')`,
+        } : {}),
         cursor: element.locked ? 'default' : getElementCursor(tool),
         pointerEvents: getPointerEvents(listening, element.locked, tool),
       }}

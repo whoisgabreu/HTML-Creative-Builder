@@ -35,16 +35,18 @@ export function LivePreview() {
   }
 
   return (
-    <iframe
-      srcDoc={html}
-      sandbox="allow-scripts"
-      title="Live Preview"
-      style={{
-        width: project.canvas.width,
-        height: project.canvas.height,
-        border: 'none',
-        display: 'block',
-      }}
-    />
+    <div style={{ overflow: 'auto', maxWidth: '100%', maxHeight: '100%' }}>
+      <iframe
+        srcDoc={html}
+        sandbox="allow-scripts"
+        title="Live Preview"
+        style={{
+          width: project.canvas.width,
+          height: project.canvas.height,
+          border: 'none',
+          display: 'block',
+        }}
+      />
+    </div>
   )
 }

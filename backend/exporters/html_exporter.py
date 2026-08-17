@@ -193,7 +193,7 @@ def _is_clip_path_element(element: dict) -> bool:
     el_type = element.get("type")
     if el_type == "path":
         return bool(element.get("pathData"))
-    if el_type == "image":
+    if el_type in ("image", "shape", "button", "container", "pasta"):
         return bool(element.get("pathData")) or (len(element.get("vertices", [])) >= 3)
     return False
 
@@ -205,7 +205,7 @@ def _shadow_css(element: dict) -> str:
 
     el_type = element.get("type")
 
-    if el_type == "path" or (el_type == "image" and _is_clip_path_element(element)):
+    if el_type == "path" or _is_clip_path_element(element):
         non_inset = [s for s in shadows if not s.get("inset")]
         if not non_inset:
             return ""
@@ -240,17 +240,19 @@ def _shadow_part(s: dict) -> str:
 
 def _filter_css(element: dict) -> str:
     f = element.get("filter")
-    if not f:
-        return ""
     parts = []
-    if f.get("blur"):
-        parts.append(f"blur({f['blur']}px)")
-    if f.get("brightness"):
-        parts.append(f"brightness({f['brightness']}%)")
-    if f.get("contrast"):
-        parts.append(f"contrast({f['contrast']}%)")
-    if f.get("grayscale"):
-        parts.append(f"grayscale({f['grayscale']}%)")
+    if f:
+        if f.get("blur"):
+            parts.append(f"blur({f['blur']}px)")
+        if f.get("brightness"):
+            parts.append(f"brightness({f['brightness']}%)")
+        if f.get("contrast"):
+            parts.append(f"contrast({f['contrast']}%)")
+        if f.get("grayscale"):
+            parts.append(f"grayscale({f['grayscale']}%)")
+    for ds in element.get("dropShadow", []):
+        if ds.get("color") and ds.get("blur", 0) > 0:
+            parts.append(f"drop-shadow({ds.get('offsetX', 0)}px {ds.get('offsetY', 0)}px {ds['blur']}px {ds['color']})")
     if not parts:
         return ""
     return f"filter: {' '.join(parts)};"
@@ -379,6 +381,8 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
             "50%" if element.get("shapeType") in ("circle", "ellipse")
             else f"{element.get('borderRadius', 0)}px"
         )
+        path_data = element.get("pathData", "")
+        clip_css = f"clip-path: path('{path_data.replace(chr(39), chr(92)+chr(39))}');" if path_data else ""
         return (
             f"{base} "
             f"{_background_css(element.get('backgroundColor', '#3b82f6'))} "
@@ -386,6 +390,7 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
             f"border: {element.get('borderWidth', 0)}px "
             f"{element.get('borderStyle', 'solid')} "
             f"{element.get('borderColor', '#000000')}; "
+            f"{clip_css}"
         )
     elif el_type == "container":
         overflow = ""
@@ -404,6 +409,8 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
             f"{overflow}"
         )
     elif el_type == "button":
+        path_data = element.get("pathData", "")
+        clip_css = f"clip-path: path('{path_data.replace(chr(39), chr(92)+chr(39))}');" if path_data else ""
         return (
             f"{base} "
             f"font-family: '{element.get('fontFamily', 'Inter')}', sans-serif; "
@@ -417,7 +424,8 @@ def _css_style(element: dict, offset_x: float = 0, offset_y: float = 0) -> str:
             f"{element.get('borderColor', '#000000')}; "
             f"text-align: center; "
             f"display: flex; align-items: center; justify-content: center; "
-            f"cursor: pointer; box-sizing: border-box;"
+            f"cursor: pointer; box-sizing: border-box; "
+            f"{clip_css}"
         )
 
     return base
@@ -440,6 +448,16 @@ def _html_content(element: dict, all_elements: list[dict], offset_x: float = 0, 
     elif el_type == "shape":
         return f'<div style="{style}"></div>'
     elif el_type == "container":
+        children = element.get("children", [])
+        child_offset_x = element.get("x", 0) + element.get("borderWidth", 0)
+        child_offset_y = element.get("y", 0) + element.get("borderWidth", 0)
+        children_html = "\n".join(
+            _html_content(el, all_elements, child_offset_x, child_offset_y)
+            for el in all_elements
+            if el.get("id") in children
+        )
+        return f'<div style="{style}">\n{children_html}\n</div>'
+    elif el_type == "pasta":
         children = element.get("children", [])
         child_offset_x = element.get("x", 0) + element.get("borderWidth", 0)
         child_offset_y = element.get("y", 0) + element.get("borderWidth", 0)
@@ -545,7 +563,7 @@ def generate_html(project: dict) -> str:
     child_ids = set()
     for el in elements:
         el_type = el.get("type")
-        if el_type in ("group", "container"):
+        if el_type in ("group", "container", "pasta"):
             raw = el.get("children", [])
             child_ids.update(c["id"] if isinstance(c, dict) else c for c in raw)
 

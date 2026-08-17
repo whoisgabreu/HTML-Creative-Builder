@@ -33,7 +33,7 @@ export function CanvasSizeSelector() {
   }
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-white border-b">
+    <div className="flex items-center gap-3 px-3 py-2">
       <Label className="text-xs font-medium whitespace-nowrap">Tamanho:</Label>
       <Select
         value={value}

@@ -1,14 +1,16 @@
-import type { Element, TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, PathElement, ToolMode } from '@/types'
+import type { Element, TextElement, ImageElement, ShapeElement, ContainerElement, PastaElement, ButtonElement, PathElement, ToolMode } from '@/types'
 import { isGradient } from '@/lib/gradientUtils'
 
 export function getPointerEvents(listening: boolean, locked: boolean, tool: ToolMode): React.CSSProperties['pointerEvents'] {
-  return listening && !locked && tool !== 'hand' ? 'auto' : 'none'
+  return listening && !locked && tool !== 'hand' && tool !== 'eyedropper' && tool !== 'ruler' ? 'auto' : 'none'
 }
 
 export function getElementCursor(tool: ToolMode): string {
   if (tool === 'move') return 'move'
   if (tool === 'text') return 'text'
   if (tool === 'hand') return 'grab'
+  if (tool === 'eyedropper') return 'crosshair'
+  if (tool === 'ruler') return 'crosshair'
   return 'default'
 }
 
@@ -58,6 +60,12 @@ export function getBaseStyle(element: Element, overrides?: React.CSSProperties):
   if (element.filter?.brightness) filterParts.push(`brightness(${element.filter.brightness}%)`)
   if (element.filter?.contrast) filterParts.push(`contrast(${element.filter.contrast}%)`)
   if (element.filter?.grayscale) filterParts.push(`grayscale(${element.filter.grayscale}%)`)
+  const dropShadows = element.dropShadow ?? []
+  for (const ds of dropShadows) {
+    if (ds.color && ds.blur > 0) {
+      filterParts.push(`drop-shadow(${ds.offsetX || 0}px ${ds.offsetY || 0}px ${ds.blur}px ${ds.color})`)
+    }
+  }
   if (filterParts.length > 0) style.filter = filterParts.join(' ')
 
   const backdropParts: string[] = []
@@ -164,6 +172,18 @@ export function getContainerStyle(element: ContainerElement): React.CSSPropertie
     ...getBaseStyle(element),
     background: isGradient(element.backgroundColor) ? element.backgroundColor : undefined,
     backgroundColor: isGradient(element.backgroundColor) ? undefined : element.backgroundColor,
+    borderRadius: element.borderRadius + 'px',
+    border: `${element.borderWidth}px ${element.borderStyle} ${element.borderColor}`,
+    padding: element.padding + 'px',
+    boxSizing: 'border-box',
+    ...(element.overflowHidden ? { overflow: 'hidden' } : {}),
+  }
+}
+
+export function getPastaStyle(element: PastaElement): React.CSSProperties {
+  return {
+    ...getBaseStyle(element),
+    backgroundColor: element.backgroundColor || 'rgba(200, 200, 200, 0.15)',
     borderRadius: element.borderRadius + 'px',
     border: `${element.borderWidth}px ${element.borderStyle} ${element.borderColor}`,
     padding: element.padding + 'px',

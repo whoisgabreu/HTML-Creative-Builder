@@ -24,6 +24,7 @@ import type {
   ImageElement,
   ShapeElement,
   ContainerElement,
+  PastaElement,
   ButtonElement,
   GroupElement,
   PathElement,
@@ -31,7 +32,6 @@ import type {
   Element,
   Vertex,
 } from '@/types'
-import { Minus } from 'lucide-react'
 import { getIconPaths, ICON_NAMES } from '@/lib/iconData'
 import { TEXT_PRESETS, BUTTON_PRESETS } from '@/data/presets'
 
@@ -550,15 +550,7 @@ function VisualContainer({ element }: { element: ContainerElement }) {
             return (
               <div key={childId} className="flex items-center gap-2 pl-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
-                <span className="flex-1 truncate">{child ? child.type : 'desconhecido'}</span>
-                <button
-                  type="button"
-                  onClick={() => removeFromContainer(element.id, childId)}
-                  className="rounded p-0.5 text-muted-foreground hover:text-foreground"
-                  title="Tirar do container"
-                >
-                  <Minus className="size-3" />
-                </button>
+                <span>{child ? child.type : 'desconhecido'}</span>
               </div>
             )
           })}
@@ -568,6 +560,68 @@ function VisualContainer({ element }: { element: ContainerElement }) {
         <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => removeFromContainer(element.id, element.children[element.children.length - 1])}>
           Remover último do Container
         </Button>
+      )}
+      <div className="pt-2 border-t">
+        <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => { const { convertToPath } = useEditorStore.getState(); convertToPath(element.id) }}>
+          Converter em Path
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function VisualPasta({ element }: { element: PastaElement }) {
+  const { updateElement, getElement } = useEditorStore()
+  const bg = element.backgroundColor || 'rgba(200, 200, 200, 0.15)'
+  const isGrad = isGradient(bg)
+  return (
+    <div className="space-y-2">
+      <div>
+        <Label className="text-xs">Tipo de Preenchimento</Label>
+        <div className="flex gap-1">
+          <Button
+            variant={!isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: '#94a3b8' })}
+          >
+            Sólida
+          </Button>
+          <Button
+            variant={isGrad ? 'default' : 'outline'}
+            size="sm"
+            className="text-xs flex-1 h-7"
+            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #94a3b8, #64748b)' })}
+          >
+            Gradiente
+          </Button>
+        </div>
+      </div>
+      {isGrad ? (
+        <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
+      ) : (
+        <div>
+          <Label className="text-xs">Cor de Fundo</Label>
+          <ColorPicker value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <Switch checked={element.overflowHidden} onCheckedChange={(v) => updateElement(element.id, { overflowHidden: v })} />
+        <Label className="text-xs">Overflow oculto</Label>
+      </div>
+      {element.children?.length > 0 && (
+        <div className="text-xs text-muted-foreground space-y-1">
+          <p className="font-medium text-foreground">Filhos ({element.children.length})</p>
+          {element.children.map((childId) => {
+            const child = getElement(childId)
+            return (
+              <div key={childId} className="flex items-center gap-2 pl-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
+                <span>{child ? child.type : 'desconhecido'}</span>
+              </div>
+            )
+          })}
+        </div>
       )}
       <div className="pt-2 border-t">
         <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => { const { convertToPath } = useEditorStore.getState(); convertToPath(element.id) }}>
@@ -662,7 +716,6 @@ export function PropertiesPanel() {
   const selectedElement = useEditorStore((s) => s.getSelectedElement())
   const updateElement = useEditorStore((s) => s.updateElement)
   const project = useEditorStore((s) => s.project)
-  const removeFromAnyParent = useEditorStore((s) => s.removeFromAnyParent)
   const [tab, setTab] = useState<Tab>('visual')
   const [open, setOpen] = useState(true)
 
@@ -687,6 +740,7 @@ export function PropertiesPanel() {
     image: 'Imagem',
     shape: 'Forma',
     container: 'Container',
+    pasta: 'Pasta',
     button: 'Botão',
     group: 'Grupo',
     icon: 'Ícone',
@@ -701,11 +755,11 @@ export function PropertiesPanel() {
       ]
 
   return (
-    <div className="border-b">
+    <div>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
+        className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
       >
         {typeLabel}
         <svg className={`h-4 w-4 transition-transform text-muted-foreground ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -739,23 +793,54 @@ export function PropertiesPanel() {
                     rows={2}
                   />
                 </div>
-                {project.elements.some(
-                  (el) => (el.type === 'container' || el.type === 'group') && (el as any).children?.includes(selectedElement.id)
-                ) && (
-                  <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => removeFromAnyParent(selectedElement.id)}>
-                    Tirar do container
-                  </Button>
-                )}
                 {selectedElement.type === 'text' && <VisualText element={selectedElement as TextElement} />}
                 {selectedElement.type === 'image' && <VisualImage element={selectedElement as ImageElement} />}
                 {selectedElement.type === 'shape' && <VisualShape element={selectedElement as ShapeElement} />}
                 {selectedElement.type === 'container' && <VisualContainer element={selectedElement as ContainerElement} />}
+                {selectedElement.type === 'pasta' && <VisualPasta element={selectedElement as PastaElement} />}
                 {selectedElement.type === 'button' && <VisualButton element={selectedElement as ButtonElement} />}
                 {selectedElement.type === 'group' && <VisualGroup element={selectedElement as GroupElement} />}
                 {selectedElement.type === 'path' && <VisualPath element={selectedElement as PathElement} />}
                 {selectedElement.type === 'icon' && <VisualIcon element={selectedElement as IconElement} />}
                 {!isGroup && (
                   <>
+                    <div className="border-t pt-3 space-y-2">
+                      <p className="text-xs font-medium text-foreground">Moldura</p>
+                      {selectedElement.clipSourceId ? (
+                        <div className="space-y-1">
+                          <p className="text-[10px] text-muted-foreground">
+                            Clip ativo de: {project.elements.find((el) => el.id === selectedElement.clipSourceId)?.name || 'desconhecido'}
+                          </p>
+                          <Button variant="outline" size="sm" className="w-full text-xs h-7" onClick={() => useEditorStore.getState().removeClip(selectedElement.id)}>
+                            Remover moldura
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <select
+                            className="w-full h-7 rounded-md border border-input bg-transparent px-2 text-xs"
+                            value=""
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                useEditorStore.getState().applyClipSource(selectedElement.id, e.target.value)
+                              }
+                            }}
+                          >
+                            <option value="">Usar como moldura...</option>
+                            {project.elements
+                              .filter((el) => el.id !== selectedElement.id)
+                              .map((el) => (
+                                <option key={el.id} value={el.id}>
+                                  {el.name || el.type} (z{el.zIndex})
+                                </option>
+                              ))}
+                          </select>
+                          <Button variant="outline" size="sm" className="w-full text-xs h-7" onClick={() => useEditorStore.getState().createClipShape(selectedElement.id)}>
+                            Criar forma para moldura
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                     <div className="border-t pt-3" />
                     <AdvancedProperties element={selectedElement as Element} />
                   </>

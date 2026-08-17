@@ -16,7 +16,7 @@ import { Separator } from '@/components/ui/separator'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { AccordionItem } from '@/components/ui/accordion'
 import { Eye, EyeOff, Lock, Unlock, Plus, Trash2 } from 'lucide-react'
-import type { Element, FilterProps, BlendMode, TextElement, ButtonElement, ContainerElement, ImageElement, ShapeElement, ShadowDef } from '@/types'
+import type { Element, FilterProps, BlendMode, TextElement, ButtonElement, ContainerElement, ImageElement, ShapeElement, ShadowDef, DropShadowDef } from '@/types'
 import { SHADOW_PRESETS } from '@/data/presets'
 import { GOOGLE_FONTS, fontFamilyCSS, loadAllWebFonts } from '@/lib/googleFonts'
 import { withAlpha, isOpaqueColor } from '@/lib/colorUtils'
@@ -123,14 +123,15 @@ export function AdvancedProperties({ element }: { element: Element }) {
   const visible = element.visible
   const locked = element.locked
   const hasFont = element.type === 'text' || element.type === 'button'
-  const hasBorder = element.type === 'shape' || element.type === 'container' || element.type === 'button' || element.type === 'image'
-  const hasPadding = element.type === 'container'
+  const hasBorder = element.type === 'shape' || element.type === 'container' || element.type === 'pasta' || element.type === 'button' || element.type === 'image'
+  const hasPadding = element.type === 'container' || element.type === 'pasta'
 
   const t = element as TextElement
   const b = element as ButtonElement
   const img = element as ImageElement
   const s = element as ShapeElement
   const c = element as ContainerElement
+  const p = element.type === 'pasta' ? element as any : null
 
   const fontFamily = hasFont ? (element.type === 'text' ? t.fontFamily : b.fontFamily) : ''
   const fontSize = hasFont ? (element.type === 'text' ? t.fontSize : b.fontSize) : 16
@@ -140,11 +141,11 @@ export function AdvancedProperties({ element }: { element: Element }) {
   const textAlign = hasFont ? (element.type === 'text' ? t.textAlign : b.textAlign) : 'center'
   const lineHeight = element.type === 'text' ? t.lineHeight : 1.2
   const letterSpacing = element.type === 'text' ? t.letterSpacing : 0
-  const borderRadius = element.type === 'image' ? img.borderRadius : element.type === 'shape' ? s.borderRadius : element.type === 'container' ? c.borderRadius : element.type === 'button' ? b.borderRadius : 0
-  const borderWidth = hasBorder ? (element.type === 'image' ? 0 : element.type === 'shape' ? s.borderWidth : element.type === 'container' ? c.borderWidth : b.borderWidth) : 0
-  const borderColor = hasBorder ? (element.type === 'image' ? '#000000' : element.type === 'shape' ? s.borderColor : element.type === 'container' ? c.borderColor : b.borderColor) : '#000000'
-  const borderStyle = hasBorder ? (element.type === 'image' ? 'solid' : element.type === 'shape' ? s.borderStyle : element.type === 'container' ? c.borderStyle : b.borderStyle) : 'solid'
-  const padding = hasPadding ? c.padding : 0
+  const borderRadius = element.type === 'image' ? img.borderRadius : element.type === 'shape' ? s.borderRadius : element.type === 'container' ? c.borderRadius : p ? p.borderRadius : element.type === 'button' ? b.borderRadius : 0
+  const borderWidth = hasBorder ? (element.type === 'image' ? 0 : element.type === 'shape' ? s.borderWidth : element.type === 'container' ? c.borderWidth : p ? p.borderWidth : b.borderWidth) : 0
+  const borderColor = hasBorder ? (element.type === 'image' ? '#000000' : element.type === 'shape' ? s.borderColor : element.type === 'container' ? c.borderColor : p ? p.borderColor : b.borderColor) : '#000000'
+  const borderStyle = hasBorder ? (element.type === 'image' ? 'solid' : element.type === 'shape' ? s.borderStyle : element.type === 'container' ? c.borderStyle : p ? p.borderStyle : b.borderStyle) : 'solid'
+  const padding = hasPadding ? (p ? p.padding : c.padding) : 0
   const shadows = element.shadows ?? []
 
   const updateFilter = (key: keyof FilterProps, value: number | undefined) => {
@@ -169,7 +170,7 @@ export function AdvancedProperties({ element }: { element: Element }) {
 
     // Vidro: ativar o blur com preenchimento opaco → torna o fundo translúcido automaticamente
     let translucentBg: string | undefined
-    if (key === 'blur' && value && value > 0 && (element.type === 'shape' || element.type === 'container' || element.type === 'button')) {
+    if (key === 'blur' && value && value > 0 && (element.type === 'shape' || element.type === 'container' || element.type === 'pasta' || element.type === 'button')) {
       const bg = (element as ShapeElement | ContainerElement | ButtonElement).backgroundColor
       if (bg && !isGradient(bg) && isOpaqueColor(bg)) {
         translucentBg = withAlpha(bg, 0.25)
@@ -464,6 +465,94 @@ export function AdvancedProperties({ element }: { element: Element }) {
           >
             <Plus className="size-3 mr-1" />
             Adicionar Sombra
+          </Button>
+        </div>
+      </AccordionItem>
+
+      {/* ─── Drop Shadow (Filtro) ─── */}
+      <AccordionItem title={`Drop Shadow${(element.dropShadow ?? []).length > 0 ? ` (${(element.dropShadow ?? []).length})` : ''}`} defaultOpen={false}>
+        <p className="text-[10px] text-muted-foreground mb-2">Sombra que segue o contorno do elemento (incluindo clip-paths).</p>
+        <div className="space-y-3">
+          {(element.dropShadow ?? []).map((ds, i) => (
+            <div key={i} className="border rounded-md p-2 space-y-2 relative">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-1 right-1 size-5"
+                onClick={() => {
+                  const next = (element.dropShadow ?? []).filter((_: DropShadowDef, j: number) => j !== i)
+                  updateElement(element.id, { dropShadow: next })
+                }}
+              >
+                <Trash2 className="size-3" />
+              </Button>
+              <div>
+                <Label className="text-xs">Cor</Label>
+                <ColorPicker
+                  value={ds.color || '#000000'}
+                  onChange={(v) => {
+                    const next = [...(element.dropShadow ?? [])]
+                    next[i] = { ...next[i], color: v }
+                    updateElement(element.id, { dropShadow: next })
+                  }}
+                />
+              </div>
+              <Slider
+                label="Borrão"
+                value={ds.blur}
+                onValueChange={(v: number) => {
+                  const next = [...(element.dropShadow ?? [])]
+                  next[i] = { ...next[i], blur: v }
+                  updateElement(element.id, { dropShadow: next })
+                }}
+                min={0}
+                max={50}
+                step={1}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <Slider
+                  label="Offset X"
+                  value={ds.offsetX}
+                  onValueChange={(v: number) => {
+                    const next = [...(element.dropShadow ?? [])]
+                    next[i] = { ...next[i], offsetX: v }
+                    updateElement(element.id, { dropShadow: next })
+                  }}
+                  min={-30}
+                  max={30}
+                  step={1}
+                />
+                <Slider
+                  label="Offset Y"
+                  value={ds.offsetY}
+                  onValueChange={(v: number) => {
+                    const next = [...(element.dropShadow ?? [])]
+                    next[i] = { ...next[i], offsetY: v }
+                    updateElement(element.id, { dropShadow: next })
+                  }}
+                  min={-30}
+                  max={30}
+                  step={1}
+                />
+              </div>
+            </div>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-xs h-7"
+            onClick={() => {
+              const newDs: DropShadowDef = {
+                color: '#000000',
+                blur: 10,
+                offsetX: 0,
+                offsetY: 4,
+              }
+              updateElement(element.id, { dropShadow: [...(element.dropShadow ?? []), newDs] })
+            }}
+          >
+            <Plus className="size-3 mr-1" />
+            Adicionar Drop Shadow
           </Button>
         </div>
       </AccordionItem>

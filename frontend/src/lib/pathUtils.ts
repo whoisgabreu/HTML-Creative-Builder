@@ -222,3 +222,24 @@ export function toggleVertexType(vertices: Vertex[], index: number): Vertex[] {
     return { ...v, type: newType }
   })
 }
+
+export function simplifyVertices(vertices: Vertex[], tolerance: number): Vertex[] {
+  if (vertices.length <= 2) return vertices
+  let maxDist = 0
+  let maxIdx = 0
+  const first = vertices[0]
+  const last = vertices[vertices.length - 1]
+  for (let i = 1; i < vertices.length - 1; i++) {
+    const d = distanceToSegment(vertices[i].x, vertices[i].y, first.x, first.y, last.x, last.y)
+    if (d > maxDist) {
+      maxDist = d
+      maxIdx = i
+    }
+  }
+  if (maxDist > tolerance) {
+    const left = simplifyVertices(vertices.slice(0, maxIdx + 1), tolerance)
+    const right = simplifyVertices(vertices.slice(maxIdx), tolerance)
+    return [...left.slice(0, -1), ...right]
+  }
+  return [first, last]
+}

@@ -17,12 +17,17 @@ function shadowCSS(element: Element): string {
 
 function filterCSS(element: Element): string {
   const f = element.filter
-  if (!f) return ''
   const parts: string[] = []
-  if (f.blur) parts.push(`blur(${f.blur}px)`)
-  if (f.brightness) parts.push(`brightness(${f.brightness}%)`)
-  if (f.contrast) parts.push(`contrast(${f.contrast}%)`)
-  if (f.grayscale) parts.push(`grayscale(${f.grayscale}%)`)
+  if (f?.blur) parts.push(`blur(${f.blur}px)`)
+  if (f?.brightness) parts.push(`brightness(${f.brightness}%)`)
+  if (f?.contrast) parts.push(`contrast(${f.contrast}%)`)
+  if (f?.grayscale) parts.push(`grayscale(${f.grayscale}%)`)
+  const dropShadows = element.dropShadow ?? []
+  for (const ds of dropShadows) {
+    if (ds.color && ds.blur > 0) {
+      parts.push(`drop-shadow(${ds.offsetX || 0}px ${ds.offsetY || 0}px ${ds.blur}px ${ds.color})`)
+    }
+  }
   if (parts.length === 0) return ''
   return `filter: ${parts.join(' ')};`
 }
@@ -73,11 +78,10 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
   let shadow = shadowCSS(element)
   let filter = filterCSS(element)
 
-  // Path e Image com clip path: drop-shadow em vez de box-shadow para sombra seguir o contorno
-  const pathShadows = element.type === 'path' ? element.shadows?.filter((s) => s.color && s.blur && s.blur > 0 && !s.inset) ?? [] : []
-  const imgClipShadows = element.type === 'image' && (element as ImageElement).pathData
+  // Path e Elementos com clip path: drop-shadow em vez de box-shadow para sombra seguir o contorno
+  const clipElementTypes = ['path', 'image', 'shape', 'button', 'container', 'pasta']
+  const clipShadows = clipElementTypes.includes(element.type) && (element as any).pathData
     ? element.shadows?.filter((s) => s.color && s.blur && s.blur > 0 && !s.inset) ?? [] : []
-  const clipShadows = [...pathShadows, ...imgClipShadows]
   if (clipShadows.length > 0) {
     const drops = clipShadows.map((s) =>
       `drop-shadow(${s.offsetX || 0}px ${s.offsetY || 0}px ${s.blur}px ${s.color})`
@@ -138,11 +142,13 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     case 'shape': {
       const s = element as ShapeElement
       const radius = s.shapeType === 'circle' ? '50%' : `${s.borderRadius}px`
+      const clipCSS = s.pathData ? `clip-path: path('${s.pathData.replace(/'/g, "\\'")}');` : ''
       return `
         ${base}
         ${backgroundCSSProperty(s.backgroundColor)}
         border-radius: ${radius};
         border: ${s.borderWidth}px ${s.borderStyle} ${s.borderColor};
+        ${clipCSS}
       `.replace(/\n\s+/g, ' ')
     }
     case 'container': {
@@ -159,6 +165,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     }
     case 'button': {
       const b = element as ButtonElement
+      const clipCSS = b.pathData ? `clip-path: path('${b.pathData.replace(/'/g, "\\'")}');` : ''
       return `
         ${base}
         font-family: '${b.fontFamily ?? 'Inter'}', sans-serif;
@@ -174,6 +181,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
         justify-content: center;
         cursor: pointer;
         box-sizing: border-box;
+        ${clipCSS}
       `.replace(/\n\s+/g, ' ')
     }
     case 'path': {
@@ -208,6 +216,17 @@ function htmlContent(element: Element, allElements: Element[], offsetX = 0, offs
       const childOffsetX = c.x + (c.borderWidth || 0)
       const childOffsetY = c.y + (c.borderWidth || 0)
       const childrenHtml = (c.children ?? [])
+        .map((childId) => allElements.find((el) => el.id === childId))
+        .filter(Boolean)
+        .map((child) => htmlContent(child!, allElements, childOffsetX, childOffsetY))
+        .join('\n')
+      return `<div style="${cssStyle(element, offsetX, offsetY)}">\n${childrenHtml}\n</div>`
+    }
+    case 'pasta': {
+      const p = element as import('@/types').PastaElement
+      const childOffsetX = p.x + (p.borderWidth || 0)
+      const childOffsetY = p.y + (p.borderWidth || 0)
+      const childrenHtml = (p.children ?? [])
         .map((childId) => allElements.find((el) => el.id === childId))
         .filter(Boolean)
         .map((child) => htmlContent(child!, allElements, childOffsetX, childOffsetY))
@@ -305,6 +324,7 @@ export function generateHTML(project: Project, customFonts?: Array<{ name: strin
     sorted.flatMap((el) => {
       if (el.type === 'group') return (el as GroupElement).children ?? []
       if (el.type === 'container') return (el as any).children ?? []
+      if (el.type === 'pasta') return (el as any).children ?? []
       return []
     })
   )

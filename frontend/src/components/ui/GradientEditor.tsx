@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -83,19 +82,14 @@ export function GradientEditor({ value, onChange }: GradientEditorProps) {
                 onChange={(color) => updateStop(i, { color })}
               />
             </div>
-            <div className="flex items-center gap-1 w-[72px] shrink-0">
-              <Input
-                type="number"
+            <div className="w-[80px] shrink-0">
+              <Slider
                 min={0}
                 max={100}
-                value={Math.round(stop.position)}
-                onChange={(e) => {
-                  const v = Number(e.target.value)
-                  if (!Number.isNaN(v)) updateStop(i, { position: Math.max(0, Math.min(100, v)) })
-                }}
-                className="h-7 text-xs text-center"
+                step={1}
+                value={stop.position}
+                onValueChange={(pos) => updateStop(i, { position: pos })}
               />
-              <span className="text-xs text-muted-foreground">%</span>
             </div>
             <Button
               variant="ghost"
