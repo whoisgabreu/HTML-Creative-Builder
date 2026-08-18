@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
-import html2canvas from 'html2canvas'
 import JSZip from 'jszip'
 import { v4 as uuidv4 } from 'uuid'
 import { Header } from './Header'
@@ -21,6 +20,8 @@ import { useSettingsStore } from '@/store/useSettingsStore'
 import { TOOL_META } from '@/lib/tools'
 import { normalizeCombo } from '@/lib/shortcutUtils'
 import { generateHTML } from '@/exporters/htmlExporter'
+import { exportPNG } from '@/lib/pngExporter'
+import { captureCanvas } from '@/lib/canvasScreenshot'
 import { GuideLayoutPanel } from '@/components/panels/GuideLayoutPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -210,41 +211,35 @@ export function EditorLayout() {
 
   const exportPNGDataUrl = useCallback(async (): Promise<string> => {
     const { project: p } = useEditorStore.getState()
-    const w = p.canvas.width
-    const h = p.canvas.height
-    const iframe = document.createElement('iframe')
-    iframe.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px;border:none`
-    document.body.appendChild(iframe)
-    const doc = iframe.contentDocument!
-    doc.open()
-    doc.write(generateHTML(p))
-    doc.close()
-    await Promise.all([
-      (doc as any).fonts?.ready || Promise.resolve(),
-      new Promise<void>((resolve) => {
-        const imgs = doc.querySelectorAll('img')
-        if (imgs.length === 0) return resolve()
-        let rem = imgs.length
-        imgs.forEach((img) => {
-          if (img.complete && img.naturalWidth > 0) { rem--; return }
-          img.onload = img.onerror = () => { rem--; if (rem === 0) resolve() }
-        })
-      }),
-      new Promise((r) => setTimeout(r, 5000)),
-    ])
-    const canvas = await html2canvas(doc.body, { width: w, height: h, scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false })
-    iframe.remove()
-    return canvas.toDataURL('image/png')
+    return exportPNG(p)
   }, [])
 
   const handleExportPNG = useCallback(async () => {
-    const dataUrl = await exportPNGDataUrl()
-    const link = document.createElement('a')
-    link.download = `${project.name.replace(/\s+/g, '_')}.png`
-    link.href = dataUrl
-    link.click()
-    setPngDialogOpen(false)
+    try {
+      const dataUrl = await exportPNGDataUrl()
+      const link = document.createElement('a')
+      link.download = `${project.name.replace(/\s+/g, '_')}.png`
+      link.href = dataUrl
+      link.click()
+      setPngDialogOpen(false)
+    } catch (err) {
+      console.error('PNG export failed:', err)
+      alert('Erro ao exportar PNG. Verifique o console para detalhes.')
+    }
   }, [exportPNGDataUrl, project.name])
+
+  const handlePrintCanvas = useCallback(async () => {
+    try {
+      const dataUrl = await captureCanvas(project)
+      const link = document.createElement('a')
+      link.download = `${project.name.replace(/\s+/g, '_')}_print.png`
+      link.href = dataUrl
+      link.click()
+    } catch (err) {
+      console.error('Print canvas failed:', err)
+      alert('Erro ao capturar canvas. Verifique o console para detalhes.')
+    }
+  }, [project])
 
   const handleExportZIP = useCallback(async () => {
     try {
@@ -284,6 +279,7 @@ export function EditorLayout() {
         onPreview={() => { setPreviewDialogOpen(true); setPreviewFullscreen(false) }}
         onExportHTML={handleExport}
         onExportPNG={() => setPngDialogOpen(true)}
+        onPrintCanvas={handlePrintCanvas}
         onExportZIP={handleExportZIP}
         onExportJSON={handleExportJSON}
         onImportJSON={() => jsonInputRef.current?.click()}

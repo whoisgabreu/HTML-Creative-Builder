@@ -12,6 +12,8 @@ class ElementType(str, Enum):
     BUTTON = "button"
     GROUP = "group"
     PATH = "path"
+    ICON = "icon"
+    PASTA = "pasta"
 
 
 class FilterProps(BaseModel):
@@ -128,7 +130,29 @@ class PathElement(ElementBase):
     strokeWidth: float = 0
 
 
-ProjectElement = Union[TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, GroupElement, PathElement]
+class IconElement(ElementBase):
+    type: ElementType = ElementType.ICON
+    iconName: str = "Zap"
+    size: float = 48
+    color: str = "#3b82f6"
+    strokeWidth: float = 2
+
+
+class PastaElement(ElementBase):
+    type: ElementType = ElementType.PASTA
+    children: list[str] = []
+    overflowHidden: bool = False
+    backgroundColor: str = "rgba(200, 200, 200, 0.15)"
+    borderRadius: float = 8
+    borderWidth: float = 2
+    borderColor: str = "#94a3b8"
+    borderStyle: str = "dashed"
+    padding: float = 16
+    vertices: list[VertexModel] = []
+    pathData: str = ""
+
+
+ProjectElement = Union[TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, GroupElement, PathElement, IconElement, PastaElement]
 
 
 class CanvasModel(BaseModel):

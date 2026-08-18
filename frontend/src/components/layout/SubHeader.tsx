@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
-import html2canvas from 'html2canvas'
 import { useEditorStore } from '@/store/useEditorStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { generateHTML } from '@/exporters/htmlExporter'
+import { exportPNG } from '@/lib/pngExporter'
 import JSZip from 'jszip'
 import { v4 as uuidv4 } from 'uuid'
 import type { TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, PathElement, IconElement, Element } from '@/types'
@@ -410,51 +410,21 @@ export function SubHeader() {
 
   const exportPNGDataUrl = async (): Promise<string> => {
     const { project } = useEditorStore.getState()
-    const w = project.canvas.width
-    const h = project.canvas.height
-
-    const iframe = document.createElement('iframe')
-    iframe.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px;border:none`
-    document.body.appendChild(iframe)
-    const doc = iframe.contentDocument!
-
-    doc.open()
-    doc.write(generateHTML(project))
-    doc.close()
-
-    await Promise.all([
-      (doc as any).fonts?.ready || Promise.resolve(),
-      new Promise<void>((resolve) => {
-        const imgs = doc.querySelectorAll('img')
-        if (imgs.length === 0) return resolve()
-        let rem = imgs.length
-        imgs.forEach((img) => {
-          if (img.complete && img.naturalWidth > 0) { rem--; return }
-          img.onload = img.onerror = () => { rem--; if (rem === 0) resolve() }
-        })
-      }),
-      new Promise((r) => setTimeout(r, 5000)),
-    ])
-
-    const canvas = await html2canvas(doc.body, {
-      width: w, height: h,
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-    })
-
-    iframe.remove()
-    return canvas.toDataURL('image/png')
+    return exportPNG(project)
   }
 
   const handleExportPNG = async () => {
-    const dataUrl = await exportPNGDataUrl()
-    const link = document.createElement('a')
-    link.download = `${project.name.replace(/\s+/g, '_')}.png`
-    link.href = dataUrl
-    link.click()
-    setPngDialogOpen(false)
+    try {
+      const dataUrl = await exportPNGDataUrl()
+      const link = document.createElement('a')
+      link.download = `${project.name.replace(/\s+/g, '_')}.png`
+      link.href = dataUrl
+      link.click()
+      setPngDialogOpen(false)
+    } catch (err) {
+      console.error('PNG export failed:', err)
+      alert('Erro ao exportar PNG. Verifique o console para detalhes.')
+    }
   }
 
   const handleExportZIP = async () => {

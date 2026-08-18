@@ -19,38 +19,23 @@ export function ShapeElement({ element, listening = true, stageScale }: Props) {
   const isTriangle = element.shapeType === 'triangle'
   const hasClipPath = (element.vertices?.length ?? 0) >= 3 && !!element.pathData
 
-  if (hasClipPath) {
-    return (
-      <div
-        style={{
-          ...style,
-          cursor: element.locked ? 'default' : getElementCursor(tool),
-          pointerEvents: getPointerEvents(listening, element.locked, tool),
-        }}
-        onPointerDown={onPointerDown}
-      >
-        <div style={{
-          width: '100%',
-          height: '100%',
-          clipPath: `path('${element.pathData}')`,
-          WebkitClipPath: `path('${element.pathData}')`,
-        }} />
-        {isSelected && tool === 'path' && (
-          <PathEditor element={element as any} scale={stageScale} />
-        )}
-      </div>
-    )
-  }
-
   return (
     <div
       style={{
         ...style,
         ...(isTriangle ? { clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' } : {}),
+        ...(hasClipPath ? {
+          clipPath: `path('${element.pathData}')`,
+          WebkitClipPath: `path('${element.pathData}')`,
+        } : {}),
         cursor: element.locked ? 'default' : getElementCursor(tool),
         pointerEvents: getPointerEvents(listening, element.locked, tool),
       }}
       onPointerDown={onPointerDown}
-    />
+    >
+      {isSelected && tool === 'path' && hasClipPath && (
+        <PathEditor element={element as any} scale={stageScale} />
+      )}
+    </div>
   )
 }

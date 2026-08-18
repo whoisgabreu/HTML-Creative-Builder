@@ -142,7 +142,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     case 'shape': {
       const s = element as ShapeElement
       const radius = s.shapeType === 'circle' ? '50%' : `${s.borderRadius}px`
-      const clipCSS = s.pathData ? `clip-path: path('${s.pathData.replace(/'/g, "\\'")}');` : ''
+      const clipCSS = s.pathData ? `clip-path: path('${s.pathData.replace(/'/g, "\\'")}'); -webkit-clip-path: path('${s.pathData.replace(/'/g, "\\'")}');` : ''
       return `
         ${base}
         ${backgroundCSSProperty(s.backgroundColor)}
@@ -165,7 +165,7 @@ function cssStyle(element: Element, offsetX = 0, offsetY = 0): string {
     }
     case 'button': {
       const b = element as ButtonElement
-      const clipCSS = b.pathData ? `clip-path: path('${b.pathData.replace(/'/g, "\\'")}');` : ''
+      const clipCSS = b.pathData ? `clip-path: path('${b.pathData.replace(/'/g, "\\'")}'); -webkit-clip-path: path('${b.pathData.replace(/'/g, "\\'")}');` : ''
       return `
         ${base}
         font-family: '${b.fontFamily ?? 'Inter'}', sans-serif;
@@ -204,7 +204,7 @@ function htmlContent(element: Element, allElements: Element[], offsetX = 0, offs
       if (img.pathData) {
         const escapedPath = img.pathData.replace(/'/g, "\\'")
         const clipStyle = `clip-path: path('${escapedPath}');-webkit-clip-path: path('${escapedPath}');width:100%;height:100%;`
-        return `<div style="${style}">\n  <div style="${clipStyle}">\n    <img src="${escapeHtml(img.src)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />\n  </div>\n</div>`
+        return `<div style="${style}"><div style="${clipStyle}"><img src="${escapeHtml(img.src)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" /></div></div>`
       }
       return `<img src="${escapeHtml(img.src)}" alt="" style="${style}" />`
     }
@@ -361,4 +361,52 @@ ${fontFaces}
 ${bodyContent}
 </body>
 </html>`
+}
+
+let clipIdCounter = 0
+
+export function convertClipPathsToSVG(html: string): string {
+  clipIdCounter = 0
+  // Match divs with clip-path: path('...')
+  return html.replace(
+    /<div\s+style="([^"]*clip-path:\s*path\('([^']+)'\)[^"]*)">/g,
+    (match, styleAttr, pathData) => {
+      const id = `clip-${clipIdCounter++}`
+
+      // Extract position and size from the style
+      const leftMatch = styleAttr.match(/left:\s*([\d.]+)px/)
+      const topMatch = styleAttr.match(/top:\s*([\d.]+)px/)
+      const widthMatch = styleAttr.match(/width:\s*([\d.]+)px/)
+      const heightMatch = styleAttr.match(/height:\s*([\d.]+)px/)
+
+      const left = leftMatch ? parseFloat(leftMatch[1]) : 0
+      const top = topMatch ? parseFloat(topMatch[1]) : 0
+      const width = widthMatch ? parseFloat(widthMatch[1]) : 100
+      const height = heightMatch ? parseFloat(heightMatch[1]) : 100
+
+      // Extract background color if present
+      const bgMatch = styleAttr.match(/background(?:-color)?:\s*([^;]+)/)
+      const bgColor = bgMatch ? bgMatch[1].trim() : 'transparent'
+
+      // Extract border if present
+      const borderMatch = styleAttr.match(/border:\s*([^;]+)/)
+      const border = borderMatch ? borderMatch[1].trim() : ''
+
+      // Extract border-radius if present
+      const radiusMatch = styleAttr.match(/border-radius:\s*([^;]+)/)
+      const borderRadius = radiusMatch ? radiusMatch[1].trim() : '0'
+
+      // Build replacement SVG
+      const svg = `<svg style="position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="${id}">
+      <path d="${pathData}" />
+    </clipPath>
+  </defs>
+  <rect clip-path="url(#${id})" width="${width}" height="${height}" fill="${bgColor}" ${border ? `stroke="${border.split(' ').pop() || '#000'}" stroke-width="${border.split(' ')[0] || '0'}"` : ''} ${borderRadius !== '0' ? `rx="${borderRadius}"` : ''} />
+</svg>`
+
+      return svg
+    }
+  )
 }

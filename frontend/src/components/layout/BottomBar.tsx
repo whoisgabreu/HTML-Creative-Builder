@@ -7,7 +7,7 @@ import { API } from '@/lib/api'
 import {
   Undo2, Redo2, Layers, Package, Upload, Grid3X3, Settings,
   Plus, Type, Square, Box, Folder, Pointer, Sparkles, PenTool, Image,
-  Download, Eye, FileCode, Archive, FileJson, ImageIcon, Ruler,
+  Download, Eye, FileCode, Archive, FileJson, ImageIcon, Ruler, Camera,
 } from 'lucide-react'
 
 interface BottomBarProps {
@@ -20,6 +20,7 @@ interface BottomBarProps {
   onPreview: () => void
   onExportHTML: () => void
   onExportPNG: () => void
+  onPrintCanvas: () => void
   onExportZIP: () => void
   onExportJSON: () => void
   onImportJSON: () => void
@@ -28,7 +29,7 @@ interface BottomBarProps {
 
 export function BottomBar({
   onOpenLayers, onOpenComponents, onOpenFonts, onOpenCanvasSettings, onOpenSettings, onOpenGuides,
-  onPreview, onExportHTML, onExportPNG, onExportZIP, onExportJSON, onImportJSON, onSaveTemplate,
+  onPreview, onExportHTML, onExportPNG, onPrintCanvas, onExportZIP, onExportJSON, onImportJSON, onSaveTemplate,
 }: BottomBarProps) {
   const zoom = useEditorStore((s) => s.canvasZoom)
   const setZoom = useEditorStore((s) => s.setCanvasZoom)
@@ -184,6 +185,7 @@ export function BottomBar({
     { icon: FileCode, label: 'Visualizar HTML', action: onExportHTML },
     { icon: FileCode, label: 'Exportar HTML', action: () => { /* handled by parent as download */ onExportHTML() } },
     { icon: ImageIcon, label: 'Exportar PNG', action: onExportPNG },
+    { icon: Camera, label: 'Print Canvas', action: onPrintCanvas },
     { icon: Archive, label: 'Exportar ZIP', action: onExportZIP },
     { icon: FileJson, label: 'Exportar JSON', action: onExportJSON },
     { icon: Upload, label: 'Importar JSON', action: onImportJSON },
