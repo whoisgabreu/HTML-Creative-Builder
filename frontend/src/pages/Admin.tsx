@@ -18,6 +18,7 @@ import {
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { Shield, Users, LayoutGrid, Image as ImageIcon, Search, Trash2, RefreshCw, LogOut } from 'lucide-react'
+import { toast } from '@/lib/toast'
 
 interface AdminUser {
   id: string
@@ -56,7 +57,6 @@ export function Admin() {
   const [resetTarget, setResetTarget] = useState<AdminUser | null>(null)
   const [newPassword, setNewPassword] = useState('')
   const [resetting, setResetting] = useState(false)
-  const [resetMsg, setResetMsg] = useState('')
 
   const load = async () => {
     setError('')
@@ -103,21 +103,17 @@ export function Admin() {
 
   const handleResetPassword = async () => {
     if (!resetTarget) return
-    setResetMsg('')
     setResetting(true)
     try {
       await apiFetch(`/api/admin/users/${resetTarget.id}/reset-password`, {
         method: 'POST',
         body: JSON.stringify({ password: newPassword }),
       })
-      setResetMsg('Senha redefinida com sucesso.')
+      toast.success('Senha redefinida com sucesso.')
       setNewPassword('')
-      setTimeout(() => {
-        setResetTarget(null)
-        setResetMsg('')
-      }, 1200)
+      setResetTarget(null)
     } catch (err) {
-      setResetMsg(err instanceof Error ? err.message : 'Falha ao redefinir senha')
+      toast.error(err instanceof Error ? err.message : 'Falha ao redefinir senha')
     } finally {
       setResetting(false)
     }
@@ -141,8 +137,8 @@ export function Admin() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="flex items-center justify-between px-6 py-4 bg-white border-b">
+    <div className="min-h-screen bg-gray-50 dark:bg-background">
+      <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-background border-b">
         <h1 className="text-lg font-bold text-primary flex items-center gap-2">
           <Shield className="size-5" /> Painel de Administração
         </h1>
@@ -233,7 +229,17 @@ export function Admin() {
           </div>
 
           {loading ? (
-            <p className="text-sm text-muted-foreground">Carregando...</p>
+            <div className="rounded-lg border bg-white overflow-hidden">
+              <div className="p-4 space-y-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-4">
+                    <div className="h-3 w-32 bg-muted animate-pulse rounded" />
+                    <div className="h-3 w-48 bg-muted animate-pulse rounded" />
+                    <div className="h-3 w-24 bg-muted animate-pulse rounded ml-auto" />
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum usuário encontrado.</p>
           ) : (
@@ -276,7 +282,7 @@ export function Admin() {
                               variant="ghost"
                               size="sm"
                               className="h-7 gap-1 text-xs"
-                              onClick={() => { setResetTarget(u); setNewPassword(''); setResetMsg('') }}
+                              onClick={() => { setResetTarget(u); setNewPassword('') }}
                             >
                               <RefreshCw className="size-3.5" /> Senha
                             </Button>
@@ -302,7 +308,7 @@ export function Admin() {
         </section>
       </main>
 
-      <Dialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) { setResetTarget(null); setResetMsg('') } }}>
+      <Dialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) setResetTarget(null) }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Redefinir senha</DialogTitle>
@@ -319,9 +325,6 @@ export function Admin() {
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="••••••"
             />
-            {resetMsg && (
-              <p className={`text-xs ${resetMsg.includes('sucesso') ? 'text-emerald-600' : 'text-destructive'}`}>{resetMsg}</p>
-            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setResetTarget(null)}>Cancelar</Button>

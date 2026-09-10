@@ -19,6 +19,12 @@ export type ShortcutActionId =
   | 'action.group'
   | 'action.ungroup'
   | 'action.deselect'
+  | 'action.save'
+  | 'action.copy'
+  | 'action.paste'
+  | 'action.duplicate'
+  | 'action.cut'
+  | 'action.selectAll'
 
 export interface ToolMeta {
   id: ToolMode
@@ -46,8 +52,14 @@ export interface ActionDef {
 }
 
 export const ACTION_DEFS: ActionDef[] = [
+  { id: 'action.save', label: 'Salvar projeto', shortcut: 'ctrl+s' },
   { id: 'action.undo', label: 'Desfazer', shortcut: 'ctrl+z' },
   { id: 'action.redo', label: 'Refazer', shortcut: 'ctrl+shift+z' },
+  { id: 'action.copy', label: 'Copiar', shortcut: 'ctrl+c' },
+  { id: 'action.paste', label: 'Colar', shortcut: 'ctrl+v' },
+  { id: 'action.cut', label: 'Recortar', shortcut: 'ctrl+x' },
+  { id: 'action.duplicate', label: 'Duplicar', shortcut: 'ctrl+d' },
+  { id: 'action.selectAll', label: 'Selecionar tudo', shortcut: 'ctrl+a' },
   { id: 'action.delete', label: 'Apagar elemento', shortcut: 'delete' },
   { id: 'action.group', label: 'Agrupar', shortcut: 'ctrl+g' },
   { id: 'action.ungroup', label: 'Desagrupar', shortcut: 'ctrl+shift+g' },

@@ -16,27 +16,31 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Trash2, LogOut, KeyRound, Shield } from 'lucide-react'
 import { API } from '@/lib/api'
+import { NewProjectDialog } from '@/components/dialogs/NewProjectDialog'
 
 export function Dashboard() {
   const navigate = useNavigate()
-  const { projects, loadProjects, createProject, deleteProject } = useEditorStore()
+  const { projects, loadProjects, deleteProject } = useEditorStore()
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
 
   useEffect(() => {
-    loadProjects().finally(() => setLoading(false))
+    loadProjects()
+      .catch(() => setLoadError('Não foi possível carregar seus projetos.'))
+      .finally(() => setLoading(false))
   }, [])
-
-  const handleNew = async () => {
-    const id = await createProject()
-    navigate(`/editor/${id}`)
-  }
 
   const handleDelete = async () => {
     if (!deleteTarget) return
-    await deleteProject(deleteTarget.id)
+    try {
+      await deleteProject(deleteTarget.id)
+    } catch {
+      /* erro tratado pelo toast do store */
+    }
     setDeleteTarget(null)
   }
 
@@ -46,8 +50,8 @@ export function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="flex items-center justify-between px-6 py-4 bg-white border-b">
+    <div className="min-h-screen bg-gray-50 dark:bg-background">
+      <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-background border-b">
         <h1 className="text-lg font-bold text-primary">HTML Creative Builder</h1>
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground hidden sm:block">{user?.name}</span>
@@ -62,7 +66,7 @@ export function Dashboard() {
           <Button variant="ghost" size="sm" onClick={() => navigate('/settings')}>
             <KeyRound /> MCP Key
           </Button>
-          <Button size="sm" onClick={handleNew}>
+          <Button size="sm" onClick={() => setNewProjectOpen(true)}>
             Novo Projeto
           </Button>
           <Button variant="ghost" size="icon-sm" onClick={handleLogout} title="Sair">
@@ -73,17 +77,37 @@ export function Dashboard() {
       <main className="max-w-5xl mx-auto px-6 py-8">
         <h2 className="text-sm font-medium text-muted-foreground mb-4">Meus Projetos</h2>
         {loading ? (
-          <p className="text-sm text-muted-foreground">Carregando...</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="rounded-lg border border-border overflow-hidden">
+                <div className="aspect-square bg-muted animate-pulse" />
+                <div className="p-4 space-y-2">
+                  <div className="h-3 w-2/3 bg-muted animate-pulse rounded" />
+                  <div className="h-2.5 w-1/2 bg-muted animate-pulse rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-16">
+            <p className="text-sm text-destructive mb-2">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => { setLoading(true); loadProjects().catch(() => setLoadError('Não foi possível carregar seus projetos.')).finally(() => setLoading(false)) }}>
+              Tentar novamente
+            </Button>
+          </div>
         ) : projects.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-sm text-muted-foreground mb-4">Nenhum projeto ainda</p>
             <p className="text-xs text-muted-foreground mb-6">
-              Criativos gerados pelo seu MCP Server aparecem aqui automaticamente.
+              Comece do zero com um canvas em branco ou use um template pronto.
             </p>
-            <Button onClick={handleNew}>Criar Primeiro Projeto</Button>
+            <div className="flex items-center justify-center gap-2">
+              <Button onClick={() => setNewProjectOpen(true)}>Criar Primeiro Projeto</Button>
+              <Button variant="outline" onClick={() => navigate('/templates')}>Ver Templates</Button>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {projects.map((p) => (
               <Card
                 key={p.id}
@@ -115,6 +139,8 @@ export function Dashboard() {
           </div>
         )}
       </main>
+
+      <NewProjectDialog open={newProjectOpen} onOpenChange={setNewProjectOpen} />
 
       <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
         <AlertDialogContent>

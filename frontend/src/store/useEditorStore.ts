@@ -94,6 +94,7 @@ interface EditorState {  project: Project
   projects: Project[]
   templates: Template[]
   components: Component[]
+  clipboard: Element[]
 
   setProject: (project: Project) => void
   setCanvasSize: (preset: CanvasPreset, customWidth?: number, customHeight?: number) => void
@@ -103,6 +104,12 @@ interface EditorState {  project: Project
   addElements: (elements: Element[]) => void
   updateElement: (id: string, updates: Partial<Element>) => void
   removeElement: (id: string) => void
+
+  copySelection: () => void
+  pasteClipboard: () => void
+  duplicateSelection: () => void
+  nudgeSelected: (dx: number, dy: number) => void
+  selectAll: () => void
 
   moveElement: (id: string, x: number, y: number) => void
   resizeElement: (id: string, width: number, height: number) => void
@@ -161,7 +168,7 @@ interface EditorState {  project: Project
   loadProjects: () => Promise<void>
   loadProject: (id: string) => Promise<void>
   saveProject: () => Promise<void>
-  createProject: () => Promise<string>
+  createProject: (canvas?: { width: number; height: number }) => Promise<string>
   deleteProject: (id: string) => Promise<void>
   loadTemplates: () => Promise<void>
   saveAsTemplate: (name: string, category: string) => Promise<void>
@@ -230,6 +237,28 @@ function generateDefaultName(type: ElementType, elements: Element[]): string {
   return `${base} ${count}`
 }
 
+function cloneElementsWithIds(
+  elements: Element[],
+  offsetX = 0,
+  offsetY = 0,
+  suffix?: string,
+): Element[] {
+  const idMap: Record<string, string> = {}
+  const cloned = elements.map((el) => {
+    const newId = uuidv4()
+    idMap[el.id] = newId
+    return { ...el, id: newId, name: suffix ? `${el.name} ${suffix}` : el.name } as Element
+  })
+  return cloned.map((el) => {
+    const positioned = { ...el, x: el.x + offsetX, y: el.y + offsetY } as Element
+    if (el.type === 'container' || el.type === 'group' || el.type === 'pasta') {
+      const children = (el.children ?? []).map((cid: string) => idMap[cid] || cid)
+      return { ...positioned, children } as Element
+    }
+    return positioned
+  })
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   project: {
     id: uuidv4(),
@@ -268,6 +297,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   projects: [],
   templates: [],
   components: [],
+  clipboard: [],
   canvasZoom: 1,
   canvasPanX: 0,
   canvasPanY: 0,
@@ -407,6 +437,64 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
   },
 
+  copySelection: () => {
+    const { selectedElementIds, project } = get()
+    if (selectedElementIds.length === 0) return
+    const selected = project.elements.filter((el) => selectedElementIds.includes(el.id))
+    set({ clipboard: JSON.parse(JSON.stringify(selected)) })
+  },
+
+  pasteClipboard: () => {
+    const { clipboard, project } = get()
+    if (clipboard.length === 0) return
+    const offset = 16
+    const pasted = cloneElementsWithIds(clipboard, offset, offset)
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: [...state.project.elements, ...pasted],
+      },
+      selectedElementId: pasted.length === 1 ? pasted[0].id : null,
+      selectedElementIds: pasted.map((e) => e.id),
+    }))
+  },
+
+  duplicateSelection: () => {
+    const { selectedElementIds, project } = get()
+    if (selectedElementIds.length === 0) return
+    const selected = project.elements.filter((el) => selectedElementIds.includes(el.id))
+    const dupes = cloneElementsWithIds(selected, 16, 16, 'cópia')
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: [...state.project.elements, ...dupes],
+      },
+      selectedElementId: dupes.length === 1 ? dupes[0].id : null,
+      selectedElementIds: dupes.map((e) => e.id),
+    }))
+  },
+
+  nudgeSelected: (dx, dy) => {
+    const { selectedElementIds } = get()
+    if (selectedElementIds.length === 0) return
+    pushUndoSnapshot()
+    set((state) => ({
+      project: {
+        ...state.project,
+        elements: state.project.elements.map((el) =>
+          selectedElementIds.includes(el.id) ? { ...el, x: el.x + dx, y: el.y + dy } : el
+        ),
+      },
+    }))
+  },
+
+  selectAll: () => {
+    const ids = get().project.elements.map((el) => el.id)
+    set({ selectedElementId: null, selectedElementIds: ids, multiSelectMode: ids.length > 1 })
+  },
+
   moveElement: (id, x, y) => {
     pushUndoSnapshot()
     set((state) => {
@@ -522,7 +610,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         : [...state.selectedElementIds, id]
       return {
         selectedElementIds: ids,
-        selectedElementId: ids.length === 1 ? ids[0] : ids.length > 1 ? null : null,
+        selectedElementId: ids.length === 1 ? ids[0] : null,
         multiSelectMode: ids.length > 1,
       }
     }),
@@ -981,15 +1069,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
   },
 
-  createProject: async () => {
+  createProject: async (canvas) => {
+    const size = canvas ?? { width: 1080, height: 1080 }
     const data = await apiFetch<{ id: string }>('/api/projects', {
       method: 'POST',
-      body: JSON.stringify({ name: 'Novo Criativo' }),
+      body: JSON.stringify({ name: 'Novo Criativo', canvas: size }),
     })
     const project: Project = {
       id: data.id,
       name: 'Novo Criativo',
-      canvas: { width: 1080, height: 1080 },
+      canvas: { ...size },
       elements: [],
     }
     resetHistory({ isPersisted: true, isDirty: false })

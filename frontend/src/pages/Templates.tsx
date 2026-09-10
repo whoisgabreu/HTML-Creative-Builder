@@ -15,16 +15,20 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Trash2 } from 'lucide-react'
 import type { Template } from '@/types'
+import { toast } from '@/lib/toast'
 
 export function Templates() {
   const navigate = useNavigate()
   const { templates, loadTemplates, applyTemplate, deleteTemplate } = useEditorStore()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [category, setCategory] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
 
   useEffect(() => {
-    loadTemplates().finally(() => setLoading(false))
+    loadTemplates()
+      .catch(() => setLoadError('Não foi possível carregar os templates.'))
+      .finally(() => setLoading(false))
   }, [])
 
   const handleUse = async (t: Template) => {
@@ -34,7 +38,12 @@ export function Templates() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return
-    await deleteTemplate(deleteTarget.id)
+    try {
+      await deleteTemplate(deleteTarget.id)
+      toast.success('Template excluído.')
+    } catch {
+      toast.error('Não foi possível excluir o template.')
+    }
     setDeleteTarget(null)
   }
 
@@ -42,8 +51,8 @@ export function Templates() {
   const filtered = category ? templates.filter((t) => t.category === category) : templates
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="flex items-center justify-between px-6 py-4 bg-white border-b">
+    <div className="min-h-screen bg-gray-50 dark:bg-background">
+      <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-background border-b">
         <h1 className="text-lg font-bold text-primary">Templates</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => navigate('/')}>
@@ -74,7 +83,24 @@ export function Templates() {
           </div>
         )}
         {loading ? (
-          <p className="text-sm text-muted-foreground">Carregando...</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="rounded-lg border border-border overflow-hidden">
+                <div className="aspect-square bg-muted animate-pulse" />
+                <div className="p-4 space-y-2">
+                  <div className="h-3 w-2/3 bg-muted animate-pulse rounded" />
+                  <div className="h-2.5 w-1/2 bg-muted animate-pulse rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-16">
+            <p className="text-sm text-destructive mb-2">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => { setLoading(true); loadTemplates().catch(() => setLoadError('Não foi possível carregar os templates.')).finally(() => setLoading(false)) }}>
+              Tentar novamente
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-sm text-muted-foreground mb-4">
@@ -85,7 +111,7 @@ export function Templates() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {filtered.map((t) => (
               <Card key={t.id} className="relative hover:shadow-md transition-shadow group">
                 <button

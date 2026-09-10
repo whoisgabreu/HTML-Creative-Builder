@@ -29,7 +29,7 @@ export function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gray-50 dark:bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-sm bg-white rounded-xl border p-8 shadow-sm">
         <h1 className="text-lg font-bold text-primary text-center">Criar conta</h1>
         <p className="text-sm text-muted-foreground text-center mt-1 mb-6">

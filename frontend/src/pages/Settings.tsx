@@ -117,8 +117,8 @@ export function Settings() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="flex items-center justify-between px-6 py-4 bg-white border-b">
+    <div className="min-h-screen bg-gray-50 dark:bg-background">
+      <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-background border-b">
         <h1 className="text-lg font-bold text-primary">Configurações</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => navigate('/')}>

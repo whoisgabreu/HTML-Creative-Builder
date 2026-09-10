@@ -195,7 +195,7 @@ export function BottomBar({
   return (
     <>
     <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageInput} />
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-2 py-1.5 bg-white/80 backdrop-blur-md border border-border rounded-xl shadow-lg">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-2 py-1.5 bg-white/80 dark:bg-background/80 backdrop-blur-md border border-border rounded-xl shadow-lg">
       {/* Left: Tools */}
       <ToolSwitcher />
 
@@ -217,7 +217,7 @@ export function BottomBar({
           <Plus className="size-4" />
         </Button>
         {addOpen && (
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-40 bg-white border rounded-lg shadow-lg py-1">
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-40 bg-white dark:bg-background border rounded-lg shadow-lg py-1">
             {addItems.map((item) => (
               <button
                 key={item.label}
@@ -288,7 +288,7 @@ export function BottomBar({
           <Download className="size-4" />
         </Button>
         {exportOpen && (
-          <div className="absolute bottom-full right-0 mb-2 w-48 bg-white border rounded-lg shadow-lg py-1">
+          <div className="absolute bottom-full right-0 mb-2 w-48 bg-white dark:bg-background border rounded-lg shadow-lg py-1">
             {exportItems.map((item) => (
               <button
                 key={item.label}

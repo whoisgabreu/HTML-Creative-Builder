@@ -34,7 +34,7 @@ function LayerActionsBar({ elementId }: { elementId: string }) {
   const sendToBack = useEditorStore((s) => s.sendToBack)
   const removeElement = useEditorStore((s) => s.removeElement)
   return (
-    <div className="fixed z-50 flex items-center gap-1 px-2 py-1.5 bg-white/80 backdrop-blur-md border border-border rounded-lg shadow-lg"
+    <div className="fixed z-50 flex items-center gap-1 px-2 py-1.5 bg-white/80 dark:bg-background/80 backdrop-blur-md border border-border rounded-lg shadow-lg"
       style={{ left: 20, bottom: 80 }}>
       <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => bringToFront(elementId)}>
         Frente
@@ -118,9 +118,10 @@ export function EditorLayout() {
     return () => clearTimeout(timer)
   }, [isDirty, saveProject, project])
 
-  // Auto-open properties when element is selected
+  // Auto-open/close properties following selection
   useEffect(() => {
     if (selectedElementId) setPropertiesOpen(true)
+    else setPropertiesOpen(false)
   }, [selectedElementId])
 
   // Keyboard shortcuts
@@ -139,14 +140,46 @@ export function EditorLayout() {
       const shortcuts = useSettingsStore.getState().shortcuts
       const state = useEditorStore.getState()
 
+      // Arrow keys: nudge (Shift = 10px)
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(combo.replace(/^shift\+/, '')) && state.selectedElementIds.length > 0) {
+        e.preventDefault()
+        const step = e.shiftKey ? 10 : 1
+        const dir = combo.replace(/^shift\+/, '')
+        state.nudgeSelected(
+          dir === 'arrowleft' ? -step : dir === 'arrowright' ? step : 0,
+          dir === 'arrowup' ? -step : dir === 'arrowdown' ? step : 0,
+        )
+        return
+      }
+
       const toolMeta = TOOL_META.find((t) => shortcuts[`tool.${t.id}`] === combo)
       if (toolMeta) { e.preventDefault(); state.setTool(toolMeta.id); return }
 
+      if (shortcuts['action.save'] === combo) { e.preventDefault(); void saveProject().catch(() => toast.error('Falha ao salvar.')); return }
       if (shortcuts['action.undo'] === combo) { e.preventDefault(); state.undo(); return }
       if (shortcuts['action.redo'] === combo) { e.preventDefault(); state.redo(); return }
       if (shortcuts['action.deselect'] === combo) { e.preventDefault(); state.selectElement(null); return }
-      if (shortcuts['action.delete'] === combo && state.selectedElementId) {
-        e.preventDefault(); state.removeElement(state.selectedElementId); return
+      if (shortcuts['action.copy'] === combo) { e.preventDefault(); state.copySelection(); return }
+      if (shortcuts['action.paste'] === combo) { e.preventDefault(); state.pasteClipboard(); return }
+      if (shortcuts['action.cut'] === combo) {
+        e.preventDefault()
+        if (state.selectedElementIds.length > 0) {
+          state.copySelection()
+          state.selectedElementIds.forEach((id) => state.removeElement(id))
+        }
+        return
+      }
+      if (shortcuts['action.duplicate'] === combo) { e.preventDefault(); state.duplicateSelection(); return }
+      if (shortcuts['action.selectAll'] === combo) { e.preventDefault(); state.selectAll(); return }
+      if (shortcuts['action.delete'] === combo) {
+        if (state.selectedElementIds.length > 1) {
+          e.preventDefault()
+          state.selectedElementIds.forEach((id) => state.removeElement(id))
+          return
+        }
+        if (state.selectedElementId) {
+          e.preventDefault(); state.removeElement(state.selectedElementId); return
+        }
       }
       if (shortcuts['action.group'] === combo && state.selectedElementIds.length > 1) {
         e.preventDefault(); state.groupElements(state.selectedElementIds); return
@@ -159,7 +192,7 @@ export function EditorLayout() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [saveProject])
 
   // Export handlers
   const handleExport = useCallback(() => {
@@ -270,7 +303,7 @@ export function EditorLayout() {
   const focusModal = useCallback(() => {}, [])
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 overflow-hidden">
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-background overflow-hidden">
       <FontStyleInjector />
       <GoogleFontsLoader />
       <Header />

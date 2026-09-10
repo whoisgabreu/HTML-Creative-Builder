@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Rnd } from 'react-rnd'
 import { X } from 'lucide-react'
 
@@ -15,7 +16,6 @@ interface FloatingModalProps {
 }
 
 export function FloatingModal({
-  id: _id,
   title,
   open,
   onClose,
@@ -26,6 +26,37 @@ export function FloatingModal({
   minWidth = 280,
   minHeight = 200,
 }: FloatingModalProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    containerRef.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return
+      const container = containerRef.current
+      if (!container) return
+      const focusables = container.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      )
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    containerRef.current?.addEventListener('keydown', handleKeyDown)
+    return () => containerRef.current?.removeEventListener('keydown', handleKeyDown)
+  }, [open])
+
   if (!open) return null
 
   return (
@@ -43,12 +74,19 @@ export function FloatingModal({
       onMouseDown={() => onFocus?.()}
       className="z-50"
     >
-      <div className="flex flex-col h-full bg-white border border-border rounded-lg shadow-xl overflow-hidden">
+      <div
+        ref={containerRef}
+        role="dialog"
+        aria-label={title}
+        tabIndex={-1}
+        className="flex flex-col h-full bg-white dark:bg-background border border-border rounded-lg shadow-xl overflow-hidden focus:outline-none"
+      >
         {/* Title bar — drag handle */}
         <div className="modal-drag-handle flex items-center justify-between px-3 py-2 bg-muted/50 border-b cursor-move select-none shrink-0">
           <span className="text-xs font-medium text-foreground truncate">{title}</span>
           <button
             type="button"
+            aria-label={`Fechar ${title}`}
             onClick={onClose}
             className="rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
