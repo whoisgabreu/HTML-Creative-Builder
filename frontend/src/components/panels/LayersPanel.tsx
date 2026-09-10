@@ -127,11 +127,13 @@ function LayerItem({ element, index, isDragOver, onDragStart, onDragOver, onDrag
 }
 
 export function LayersPanel() {
-  const { project, reorderLayers } = useEditorStore()
+  const { project, reorderLayers, activeFrameId } = useEditorStore()
   const dragIdRef = useRef<string | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
 
-  const sorted = [...project.elements].sort((a, b) => b.zIndex - a.zIndex)
+  const sorted = project.elements
+    .filter((el) => (el.frameId ?? null) === activeFrameId)
+    .sort((a, b) => b.zIndex - a.zIndex)
 
   const handleDragStart = (id: string) => {
     dragIdRef.current = id
@@ -160,7 +162,7 @@ export function LayersPanel() {
     const adjustedDrop = dropIdx > currentIndex ? dropIdx - 1 : dropIdx
     newOrder.splice(adjustedDrop, 0, draggedId)
 
-    if (newOrder.length === project.elements.filter((el) => newOrder.includes(el.id)).length) {
+    if (newOrder.length === sorted.length) {
       reorderLayers(newOrder)
     }
   }

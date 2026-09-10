@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
-import { generateHTML } from '@/exporters/htmlExporter'
+import { generateHTML, projectForFrame } from '@/exporters/htmlExporter'
 import { backgroundCSSProperty } from '@/lib/gradientUtils'
 import type { Element } from '@/types'
 
@@ -223,6 +223,7 @@ function escapeHtml(text: string): string {
 export function CodePanel({ element }: { element: Element }) {
   const project = useEditorStore((s) => s.project)
   const customFonts = useEditorStore((s) => s.customFonts)
+  const activeFrameId = useEditorStore((s) => s.activeFrameId)
 
   const elementHTML = useMemo(() => htmlContent(element), [element])
   const elementCSS = useMemo(() => cssStyle(element), [element])
@@ -274,7 +275,7 @@ export function CodePanel({ element }: { element: Element }) {
         )}
         {activeTab === 'full' && (
           <pre className="text-[10px] font-mono leading-relaxed whitespace-pre-wrap">
-            {generateHTML(project, customFonts)}
+            {generateHTML(projectForFrame(project, activeFrameId), customFonts)}
           </pre>
         )}
       </div>

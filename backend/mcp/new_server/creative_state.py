@@ -69,6 +69,7 @@ class CreativeState:
         self.name: str | None = None
         self.project_id: str | None = None
         self.elements: list[dict[str, Any]] = []
+        self.frames: list[dict[str, Any]] = []
         self.next_ids: dict[str, int] = {}
         self.layer_counters: dict[str, int] = {}
         self.created_at: float = time.time()
@@ -267,6 +268,7 @@ class CreativeState:
             "name": name,
             "canvas": dict(self.canvas),
             "elements": [clip_container] + sorted_elements,
+            "frames": list(self.frames),
             "palette": palette_data,
         }
 

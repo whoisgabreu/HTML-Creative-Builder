@@ -12,11 +12,17 @@ export function CanvasStage() {
     components, addComponentToCanvas, snapToGrid, gridSize, alignmentGuides,
     canvasZoom, setCanvasZoom, canvasPanX, canvasPanY, setCanvasPan,
     tool, eyedropperColor, rulerStart, rulerEnd, guideConfig,
+    activeFrameId,
   } = useEditorStore()
   const containerRef = useRef<HTMLDivElement>(null)
   const panning = useRef(false)
   const panStart = useRef({ x: 0, y: 0 })
   const lastPan = useRef({ x: 0, y: 0 })
+
+  const frames = project.frames ?? []
+  const boardW = Math.max(project.canvas.width, ...frames.map((f) => f.x + f.width))
+  const boardH = Math.max(project.canvas.height, ...frames.map((f) => f.y + f.height))
+  const BOARD_PAD = 160
 
   const [editingText, setEditingText] = useState<{
     id: string
@@ -50,14 +56,14 @@ export function CanvasStage() {
     .sort((a, b) => a.zIndex - b.zIndex)
 
   const fitScale = Math.min(
-    800 / project.canvas.width,
-    600 / project.canvas.height,
+    800 / (boardW + BOARD_PAD),
+    600 / (boardH + BOARD_PAD),
     1,
   )
   const scale = fitScale * canvasZoom
 
-  const stageW = project.canvas.width * scale
-  const stageH = project.canvas.height * scale
+  const stageW = (boardW + BOARD_PAD) * scale
+  const stageH = (boardH + BOARD_PAD) * scale
 
   useEffect(() => {
     const container = containerRef.current
@@ -105,16 +111,20 @@ export function CanvasStage() {
     return () => clearTimeout(timer)
   }, [eyedropperColor])
 
-  const getCanvasCoords = useCallback((clientX: number, clientY: number) => {
-    const canvasEl = containerRef.current?.querySelector('[data-canvas-stage]') as HTMLElement
-    if (!canvasEl) return { x: 0, y: 0, rect: new DOMRect() }
-    const rect = canvasEl.getBoundingClientRect()
+  const getCoordsFromElement = useCallback((clientX: number, clientY: number, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
     const x = (clientX - rect.left) / scale
     const y = (clientY - rect.top) / scale
     return { x, y, rect }
   }, [scale])
 
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+  const handleFramePointerDown = useCallback((frameId: string | null, e: React.PointerEvent) => {
+    const stageEl = e.currentTarget as HTMLElement
+    const store = useEditorStore.getState()
+    if (store.activeFrameId !== frameId) store.setActiveFrame(frameId)
+
+    const localCoords = (cx: number, cy: number) => getCoordsFromElement(cx, cy, stageEl)
+
     const isPan = e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey || tool === 'hand'))
 
     if (isPan) {
@@ -129,7 +139,7 @@ export function CanvasStage() {
     // Eyedropper: pick color
     if (tool === 'eyedropper') {
       e.preventDefault()
-      const coords = getCanvasCoords(e.clientX, e.clientY)
+      const coords = localCoords(e.clientX, e.clientY)
       // Try native EyeDropper API first
       if ('EyeDropper' in window) {
         new (window as any).EyeDropper().open().then((result: any) => {
@@ -138,7 +148,6 @@ export function CanvasStage() {
         }).catch(() => {})
       } else {
         // Fallback: capture canvas content and sample pixel
-        const stageEl = containerRef.current?.querySelector('[data-canvas-stage]') as HTMLElement
         if (stageEl) {
           import('html2canvas').then(({ default: html2canvas }) => {
             html2canvas(stageEl, { backgroundColor: null, scale: 1, logging: false, useCORS: true }).then((cvs) => {
@@ -160,12 +169,12 @@ export function CanvasStage() {
     // Ruler: start measurement
     if (tool === 'ruler') {
       e.preventDefault()
-      const coords = getCanvasCoords(e.clientX, e.clientY)
+      const coords = localCoords(e.clientX, e.clientY)
       const state = useEditorStore.getState()
       state.setRuler({ x: coords.x, y: coords.y }, { x: coords.x, y: coords.y })
 
       const onMove = (ev: PointerEvent) => {
-        const end = getCanvasCoords(ev.clientX, ev.clientY)
+        const end = localCoords(ev.clientX, ev.clientY)
         state.setRuler(state.rulerStart, { x: end.x, y: end.y })
       }
 
@@ -181,7 +190,7 @@ export function CanvasStage() {
 
     if (!isPan && !e.shiftKey) selectElement(null)
 
-    const { x: startX, y: startY, rect } = getCanvasCoords(e.clientX, e.clientY)
+    const { x: startX, y: startY, rect } = localCoords(e.clientX, e.clientY)
     let currentRect = rect
 
     if (!isPan && tool === 'select') {
@@ -215,16 +224,16 @@ export function CanvasStage() {
         if (rw < 2 && rh < 2) return null
 
         const store = useEditorStore.getState()
-        const allEls = store.project.elements
+        const frameElements = store.elementsInFrame(frameId)
         const childIdsSet = new Set(
-          allEls.flatMap((el) => {
+          frameElements.flatMap((el) => {
             if (el.type === 'group') return (el as GroupElement).children ?? []
             if (el.type === 'container') return (el as ContainerElement).children ?? []
             if (el.type === 'pasta') return (el as any).children ?? []
             return []
           })
         )
-        const topLevel = allEls.filter((el) => !childIdsSet.has(el.id))
+        const topLevel = frameElements.filter((el) => !childIdsSet.has(el.id))
 
         const toSelect: string[] = []
         for (const el of topLevel) {
@@ -247,7 +256,7 @@ export function CanvasStage() {
 
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
-  }, [scale, selectElement, getCanvasCoords, canvasPanX, canvasPanY, setCanvasPan, tool])
+  }, [scale, selectElement, getCoordsFromElement, canvasPanX, canvasPanY, setCanvasPan, tool])
 
   const handleStartEdit = useCallback((el: TextElement) => {
     setEditingText({
@@ -290,183 +299,289 @@ export function CanvasStage() {
           width: stageW,
           height: stageH,
           transform: `translate(${canvasPanX}px, ${canvasPanY}px)`,
-          background: 'var(--canvas-bg)',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
           userSelect: 'none',
           WebkitUserSelect: 'none',
-          ...(snapToGrid ? {
-            backgroundImage: [
-              'linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
-              'linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px)',
-            ].join(', '),
-            backgroundSize: `${gridSize * scale}px ${gridSize * scale}px`,
-          } : {}),
         }}
       >
-        <div
-          data-canvas-stage
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
+        {[
+          {
+            frameId: null as string | null,
+            name: project.name,
+            x: 0,
+            y: 0,
             width: project.canvas.width,
             height: project.canvas.height,
-            transform: `scale(${scale})`,
-            transformOrigin: 'top left',
-          }}
-          onPointerDown={handlePointerDown}
-        >
-          {sortedElements.map((element) => (
-            <RenderElement
-              key={element.id}
-              element={element}
-              stageScale={scale}
-              onEditText={handleStartEdit}
-            />
-          ))}
-
-          {selectedElementIds.map((id) => {
-            const el = project.elements.find((e) => e.id === id)
-            if (!el || el.type === 'group') return null
-            if (el.type !== 'container' && el.visible === false) return null
-            return <SelectionOverlay key={`sel-${id}`} element={el} scale={scale} />
-          })}
-
-          {rb && Math.abs(rb.currentX - rb.startX) > 1 && Math.abs(rb.currentY - rb.startY) > 1 && (
-            <div
-              style={{
-                position: 'absolute',
-                left: Math.min(rb.startX, rb.currentX),
-                top: Math.min(rb.startY, rb.currentY),
-                width: Math.abs(rb.currentX - rb.startX),
-                height: Math.abs(rb.currentY - rb.startY),
-                background: 'rgba(59, 130, 246, 0.1)',
-                border: '1px solid #3b82f6',
-                pointerEvents: 'none',
-                zIndex: 1000,
-              }}
-            />
-          )}
-
-          {/* Layout guides */}
-          {guideConfig.enabled && calculateAllGuides(guideConfig, project.canvas.width, project.canvas.height).map((g, i) => (
-            <div
-              key={`layout-guide-${i}`}
-              style={{
-                position: 'absolute',
-                ...(g.orientation === 'vertical' ? {
-                  left: g.position,
-                  top: g.start,
-                  width: 1 / scale,
-                  height: (g.end - g.start) / scale,
-                } : {
-                  left: g.start,
-                  top: g.position,
-                  width: (g.end - g.start) / scale,
-                  height: 1 / scale,
-                }),
-                background: guideConfig.color,
-                pointerEvents: 'none',
-                zIndex: 995,
-                opacity: 0.6,
-              }}
-            />
-          ))}
-
-          {alignmentGuides.map((g, i) => {
-            const isCanvas = g.edge?.startsWith('canvas-')
-            const lineColor = isCanvas ? '#f59e0b' : '#3b82f6'
-            const lineWidth = isCanvas ? 2 : 1
-            const lineStyle = isCanvas ? 'dashed' : 'solid'
-            const edgeLabel = g.edge?.replace('canvas-', '') ?? ''
-            const labelMap: Record<string, string> = {
-              left: 'Esq', right: 'Dir', centerX: 'Cx',
-              top: 'Topo', bottom: 'Base', centerY: 'Cy',
-            }
-            const label = labelMap[edgeLabel] ?? edgeLabel
-            return g.orientation === 'vertical' ? (
-              <div
-                key={`guide-${i}`}
-                style={{
-                  position: 'absolute',
-                  left: g.position,
-                  top: g.start,
-                  width: lineWidth / scale,
-                  height: (g.end - g.start) / scale,
-                  background: lineColor,
-                  borderStyle: lineStyle,
-                  pointerEvents: 'none',
-                  zIndex: 999,
-                }}
-              >
-                {label && (
-                  <span style={{
-                    position: 'absolute',
-                    top: -14 / scale,
-                    left: 2 / scale,
-                    fontSize: 9 / scale,
-                    color: lineColor,
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    pointerEvents: 'none',
-                  }}>{label}</span>
-                )}
-              </div>
-            ) : (
-              <div
-                key={`guide-${i}`}
-                style={{
-                  position: 'absolute',
-                  left: g.start,
-                  top: g.position,
-                  width: (g.end - g.start) / scale,
-                  height: lineWidth / scale,
-                  background: lineColor,
-                  pointerEvents: 'none',
-                  zIndex: 999,
-                }}
-              >
-                {label && (
-                  <span style={{
-                    position: 'absolute',
-                    left: -2 / scale,
-                    top: 2 / scale,
-                    fontSize: 9 / scale,
-                    color: lineColor,
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    pointerEvents: 'none',
-                  }}>{label}</span>
-                )}
-              </div>
-            )
-          })}
-
-        {/* Ruler overlay — inside canvas div, canvas coordinates */}
-        {tool === 'ruler' && rulerStart && rulerEnd && (() => {
-          const dx = rulerEnd.x - rulerStart.x
-          const dy = rulerEnd.y - rulerStart.y
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          const angle = Math.atan2(dy, dx) * (180 / Math.PI)
-          const midX = (rulerStart.x + rulerEnd.x) / 2
-          const midY = (rulerStart.y + rulerEnd.y) / 2
+          },
+          ...frames.map((f) => ({
+            frameId: f.id,
+            name: f.name,
+            x: f.x,
+            y: f.y,
+            width: f.width,
+            height: f.height,
+          })),
+        ].map(({ frameId, name, x, y, width, height }) => {
+          const isActive = activeFrameId === frameId
+          const frameElements = sortedElements.filter((el) => (el.frameId ?? null) === frameId)
           return (
-            <svg style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 998, overflow: 'visible' }}>
-              <line x1={rulerStart.x} y1={rulerStart.y} x2={rulerEnd.x} y2={rulerEnd.y} stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="6 3" />
-              <circle cx={rulerStart.x} cy={rulerStart.y} r={4} fill="#f59e0b" />
-              <circle cx={rulerEnd.x} cy={rulerEnd.y} r={4} fill="#f59e0b" />
-              <rect x={midX + 8} y={midY - 32} width={80} height={36} rx={4} fill="rgba(255,255,255,0.92)" stroke="#e2e8f0" strokeWidth={1} />
-              <text x={midX + 14} y={midY - 14} fill="#1e293b" fontSize={11} fontWeight={600} fontFamily="monospace">
-                {Math.round(dist)} px
-              </text>
-              <text x={midX + 14} y={midY + 0} fill="#64748b" fontSize={10} fontFamily="monospace">
-                {angle.toFixed(1)}°  dx:{Math.round(dx)} dy:{Math.round(dy)}
-              </text>
-            </svg>
-          )
-        })()}
+            <div
+              key={frameId ?? 'root'}
+              style={{
+                position: 'absolute',
+                left: x,
+                top: y,
+                width,
+                height,
+                overflow: 'hidden',
+                background: 'var(--canvas-bg)',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                outline: isActive ? '2px solid #3b82f6' : '1px solid rgba(0,0,0,0.12)',
+                outlineOffset: 0,
+                zIndex: isActive ? 2 : 1,
+              }}
+            >
+              {/* Frame label */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: -22,
+                  height: 18,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 11,
+                  fontWeight: isActive ? 600 : 400,
+                  color: isActive ? '#3b82f6' : '#64748b',
+                  whiteSpace: 'nowrap',
+                  pointerEvents: 'none',
+                }}
+              >
+                {name}
+              </div>
+              <div
+                data-canvas-stage={isActive ? '' : undefined}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  width,
+                  height,
+                  transform: `scale(${scale})`,
+                  transformOrigin: 'top left',
+                  ...(snapToGrid ? {
+                    backgroundImage: [
+                      'linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
+                      'linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px)',
+                    ].join(', '),
+                    backgroundSize: `${gridSize}px ${gridSize}px`,
+                  } : {}),
+                }}
+                onPointerDown={(e) => handleFramePointerDown(frameId, e)}
+              >
+                {frameElements.map((element) => (
+                  <RenderElement
+                    key={element.id}
+                    element={element}
+                    stageScale={scale}
+                    onEditText={handleStartEdit}
+                  />
+                ))}
 
-        </div>
+                {isActive && selectedElementIds.map((id) => {
+                  const el = project.elements.find((e) => e.id === id)
+                  if (!el || el.type === 'group') return null
+                  if (el.type !== 'container' && el.visible === false) return null
+                  return <SelectionOverlay key={`sel-${id}`} element={el} scale={scale} />
+                })}
+
+                {isActive && rb && Math.abs(rb.currentX - rb.startX) > 1 && Math.abs(rb.currentY - rb.startY) > 1 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: Math.min(rb.startX, rb.currentX),
+                      top: Math.min(rb.startY, rb.currentY),
+                      width: Math.abs(rb.currentX - rb.startX),
+                      height: Math.abs(rb.currentY - rb.startY),
+                      background: 'rgba(59, 130, 246, 0.1)',
+                      border: '1px solid #3b82f6',
+                      pointerEvents: 'none',
+                      zIndex: 1000,
+                    }}
+                  />
+                )}
+
+                {isActive && guideConfig.enabled && calculateAllGuides(guideConfig, width, height).map((g, i) => (
+                  <div
+                    key={`layout-guide-${i}`}
+                    style={{
+                      position: 'absolute',
+                      ...(g.orientation === 'vertical' ? {
+                        left: g.position,
+                        top: g.start,
+                        width: 1 / scale,
+                        height: (g.end - g.start) / scale,
+                      } : {
+                        left: g.start,
+                        top: g.position,
+                        width: (g.end - g.start) / scale,
+                        height: 1 / scale,
+                      }),
+                      background: guideConfig.color,
+                      pointerEvents: 'none',
+                      zIndex: 995,
+                      opacity: 0.6,
+                    }}
+                  />
+                ))}
+
+                {isActive && alignmentGuides.map((g, i) => {
+                  const isCanvas = g.edge?.startsWith('canvas-')
+                  const lineColor = isCanvas ? '#f59e0b' : '#3b82f6'
+                  const lineWidth = isCanvas ? 2 : 1
+                  const lineStyle = isCanvas ? 'dashed' : 'solid'
+                  const edgeLabel = g.edge?.replace('canvas-', '') ?? ''
+                  const labelMap: Record<string, string> = {
+                    left: 'Esq', right: 'Dir', centerX: 'Cx',
+                    top: 'Topo', bottom: 'Base', centerY: 'Cy',
+                  }
+                  const label = labelMap[edgeLabel] ?? edgeLabel
+                  return g.orientation === 'vertical' ? (
+                    <div
+                      key={`guide-${i}`}
+                      style={{
+                        position: 'absolute',
+                        left: g.position,
+                        top: g.start,
+                        width: lineWidth / scale,
+                        height: (g.end - g.start) / scale,
+                        background: lineColor,
+                        borderStyle: lineStyle,
+                        pointerEvents: 'none',
+                        zIndex: 999,
+                      }}
+                    >
+                      {label && (
+                        <span style={{
+                          position: 'absolute',
+                          top: -14 / scale,
+                          left: 2 / scale,
+                          fontSize: 9 / scale,
+                          color: lineColor,
+                          fontWeight: 600,
+                          whiteSpace: 'nowrap',
+                          pointerEvents: 'none',
+                        }}>{label}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      key={`guide-${i}`}
+                      style={{
+                        position: 'absolute',
+                        left: g.start,
+                        top: g.position,
+                        width: (g.end - g.start) / scale,
+                        height: lineWidth / scale,
+                        background: lineColor,
+                        pointerEvents: 'none',
+                        zIndex: 999,
+                      }}
+                    >
+                      {label && (
+                        <span style={{
+                          position: 'absolute',
+                          left: -2 / scale,
+                          top: 2 / scale,
+                          fontSize: 9 / scale,
+                          color: lineColor,
+                          fontWeight: 600,
+                          whiteSpace: 'nowrap',
+                          pointerEvents: 'none',
+                        }}>{label}</span>
+                      )}
+                    </div>
+                  )
+                })}
+
+                {isActive && tool === 'ruler' && rulerStart && rulerEnd && (() => {
+                  const dx = rulerEnd.x - rulerStart.x
+                  const dy = rulerEnd.y - rulerStart.y
+                  const dist = Math.sqrt(dx * dx + dy * dy)
+                  const angle = Math.atan2(dy, dx) * (180 / Math.PI)
+                  const midX = (rulerStart.x + rulerEnd.x) / 2
+                  const midY = (rulerStart.y + rulerEnd.y) / 2
+                  return (
+                    <svg style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 998, overflow: 'visible' }}>
+                      <line x1={rulerStart.x} y1={rulerStart.y} x2={rulerEnd.x} y2={rulerEnd.y} stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="6 3" />
+                      <circle cx={rulerStart.x} cy={rulerStart.y} r={4} fill="#f59e0b" />
+                      <circle cx={rulerEnd.x} cy={rulerEnd.y} r={4} fill="#f59e0b" />
+                      <rect x={midX + 8} y={midY - 32} width={80} height={36} rx={4} fill="rgba(255,255,255,0.92)" stroke="#e2e8f0" strokeWidth={1} />
+                      <text x={midX + 14} y={midY - 14} fill="#1e293b" fontSize={11} fontWeight={600} fontFamily="monospace">
+                        {Math.round(dist)} px
+                      </text>
+                      <text x={midX + 14} y={midY + 0} fill="#64748b" fontSize={10} fontFamily="monospace">
+                        {angle.toFixed(1)}°  dx:{Math.round(dx)} dy:{Math.round(dy)}
+                      </text>
+                    </svg>
+                  )
+                })()}
+
+                {isActive && editingText && (
+                  <textarea
+                    ref={(el) => {
+                      if (el) {
+                        el.style.height = 'auto'
+                        el.style.height = el.scrollHeight + 'px'
+                      }
+                    }}
+                    value={editingText.value}
+                    onChange={(e) => {
+                      const ta = e.target
+                      const newValue = ta.value
+                      ta.style.height = 'auto'
+                      const newScrollH = ta.scrollHeight
+                      ta.style.height = newScrollH + 'px'
+                      setEditingText({
+                        ...editingText,
+                        value: newValue,
+                        height: newScrollH,
+                      })
+                    }}
+                    onBlur={handleFinishEdit}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFinishEdit() }
+                      if (e.key === 'Escape') { e.preventDefault(); handleCancelEdit() }
+                    }}
+                    autoFocus
+                    style={{
+                      position: 'absolute',
+                      left: editingText.x,
+                      top: editingText.y,
+                      width: editingText.width,
+                      minHeight: 20,
+                      height: editingText.height,
+                      fontSize: editingText.fontSize || 16,
+                      fontFamily: editingText.fontFamily,
+                      color: editingText.color,
+                      textAlign: (['left', 'center', 'right'].includes(editingText.textAlign) ? editingText.textAlign : 'left') as 'left' | 'center' | 'right',
+                      lineHeight: editingText.lineHeight || 1.2,
+                      padding: '0',
+                      border: '2px solid #3b82f6',
+                      outline: 'none',
+                      resize: 'none',
+                      overflow: 'hidden',
+                      background: 'rgba(255,255,255,0.95)',
+                      zIndex: 100,
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          )
+        })}
 
         {/* Eyedropper color tooltip */}
         {tool === 'eyedropper' && eyedropperColor && (
@@ -492,58 +607,6 @@ export function CanvasStage() {
             <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#1e293b', fontWeight: 600 }}>{eyedropperColor}</span>
             <span style={{ fontSize: 10, color: '#94a3b8' }}>Copiado!</span>
           </div>
-        )}
-
-        {editingText && (
-          <textarea
-            ref={(el) => {
-              if (el) {
-                el.style.height = 'auto'
-                el.style.height = el.scrollHeight + 'px'
-              }
-            }}
-            value={editingText.value}
-            onChange={(e) => {
-              const ta = e.target
-              const newValue = ta.value
-              ta.style.height = 'auto'
-              const newScrollH = ta.scrollHeight
-              ta.style.height = newScrollH + 'px'
-              setEditingText({
-                ...editingText,
-                value: newValue,
-                height: newScrollH / scale,
-              })
-            }}
-            onBlur={handleFinishEdit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFinishEdit() }
-              if (e.key === 'Escape') { e.preventDefault(); handleCancelEdit() }
-            }}
-            autoFocus
-            style={{
-              position: 'absolute',
-              left: editingText.x * scale,
-              top: editingText.y * scale,
-              width: editingText.width * scale,
-              minHeight: 20,
-              height: editingText.height * scale,
-              fontSize: (editingText.fontSize || 16) * scale,
-              fontFamily: editingText.fontFamily,
-              color: editingText.color,
-              textAlign: (['left', 'center', 'right'].includes(editingText.textAlign) ? editingText.textAlign : 'left') as 'left' | 'center' | 'right',
-              lineHeight: editingText.lineHeight || 1.2,
-              padding: '0',
-              border: '2px solid #3b82f6',
-              outline: 'none',
-              resize: 'none',
-              overflow: 'hidden',
-              background: 'rgba(255,255,255,0.95)',
-              zIndex: 100,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-            }}
-          />
         )}
       </div>
     </div>

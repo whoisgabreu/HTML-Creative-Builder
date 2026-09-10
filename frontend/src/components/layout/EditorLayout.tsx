@@ -14,12 +14,13 @@ import { CanvasSettingsDialog } from '@/components/canvas/CanvasSettingsDialog'
 import { FontStyleInjector } from '@/components/FontStyleInjector'
 import { GoogleFontsLoader } from '@/components/GoogleFontsLoader'
 import { CanvasStage } from '@/components/canvas/CanvasStage'
+import { FrameBar } from '@/components/canvas/FrameBar'
 import { LivePreview } from '@/components/panels/LivePreview'
 import { useEditorStore } from '@/store/useEditorStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { TOOL_META } from '@/lib/tools'
 import { normalizeCombo } from '@/lib/shortcutUtils'
-import { generateHTML } from '@/exporters/htmlExporter'
+import { generateHTML, projectForFrame } from '@/exporters/htmlExporter'
 import { apiFetchBlob } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { GuideLayoutPanel } from '@/components/panels/GuideLayoutPanel'
@@ -59,6 +60,7 @@ export function EditorLayout() {
   const saveAsTemplate = useEditorStore((s) => s.saveAsTemplate)
   const loadTemplates = useEditorStore((s) => s.loadTemplates)
   const isDirty = useEditorStore((s) => s.isDirty)
+  const activeFrameId = useEditorStore((s) => s.activeFrameId)
 
   // Modal states
   const [layersOpen, setLayersOpen] = useState(false)
@@ -197,24 +199,24 @@ export function EditorLayout() {
   // Export handlers
   const handleExport = useCallback(() => {
     try {
-      const html = generateHTML(project)
+      const html = generateHTML(projectForFrame(project, activeFrameId))
       setPreviewHtml(html)
       setDialogOpen(true)
     } catch { toast.error('Erro ao gerar preview HTML.') }
-  }, [project])
+  }, [project, activeFrameId])
 
   const handleDownload = useCallback(() => {
     try {
-      const html = generateHTML(project)
+      const html = generateHTML(projectForFrame(project, activeFrameId))
       const blob = new Blob([html], { type: 'text/html' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `${project.name.replace(/\s+/g, '_')}.html`
+      a.download = `${(activeFrameId ? project.frames?.find((f) => f.id === activeFrameId)?.name ?? project.name : project.name).replace(/\s+/g, '_')}.html`
       a.click()
       URL.revokeObjectURL(url)
     } catch { toast.error('Erro ao exportar HTML.') }
-  }, [project])
+  }, [project, activeFrameId])
 
   const handleCopy = useCallback(async (text: string, setter: (v: boolean) => void) => {
     await navigator.clipboard.writeText(text)
@@ -267,11 +269,16 @@ export function EditorLayout() {
 
   const handleExportPNG = useCallback(async () => {
     try {
-      const blob = await apiFetchBlob(`/api/projects/${project.id}/export-png`, { method: 'POST' })
+      const frameId = useEditorStore.getState().activeFrameId
+      const query = frameId ? `?frame_id=${encodeURIComponent(frameId)}` : ''
+      const blob = await apiFetchBlob(`/api/projects/${project.id}/export-png${query}`, { method: 'POST' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
+      const baseName = frameId
+        ? (project.frames?.find((f) => f.id === frameId)?.name ?? 'painel')
+        : project.name
       a.href = url
-      a.download = `${project.name.replace(/\s+/g, '_')}.png`
+      a.download = `${baseName.replace(/\s+/g, '_')}.png`
       a.click()
       URL.revokeObjectURL(url)
       setPngDialogOpen(false)
@@ -279,26 +286,62 @@ export function EditorLayout() {
       console.error('PNG export failed:', err)
       toast.error('Erro ao exportar PNG.')
     }
-  }, [project.id, project.name])
+  }, [project.id, project.name, project.frames])
+
+  const handleExportAllPNG = useCallback(async () => {
+    try {
+      const frames = project.frames ?? []
+      const items: { name: string; id: string | null }[] = [
+        { name: project.name, id: null },
+        ...frames.map((f) => ({ name: f.name, id: f.id })),
+      ]
+      const zip = new JSZip()
+      for (const item of items) {
+        const query = item.id ? `?frame_id=${encodeURIComponent(item.id)}` : ''
+        try {
+          const pngBlob = await apiFetchBlob(`/api/projects/${project.id}/export-png${query}`, { method: 'POST' })
+          zip.file(`${item.name.replace(/\s+/g, '_')}.png`, pngBlob)
+        } catch {
+          /* pula frame com erro */
+        }
+      }
+      const blob = await zip.generateAsync({ type: 'blob' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${project.name.replace(/\s+/g, '_')}_painels.zip`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(`${items.length} PNG${items.length !== 1 ? 's' : ''} exportado(s).`)
+      setPngDialogOpen(false)
+    } catch {
+      toast.error('Erro ao exportar todos os painéis.')
+    }
+  }, [project.id, project.name, project.frames])
 
   const handleExportZIP = useCallback(async () => {
     try {
       const zip = new JSZip()
-      const html = generateHTML(project)
-      zip.file('index.html', html)
+      const frameProject = projectForFrame(project, activeFrameId)
+      zip.file('index.html', generateHTML(frameProject))
       try {
-        const pngBlob = await apiFetchBlob(`/api/projects/${project.id}/export-png`, { method: 'POST' })
+        const frameId = activeFrameId
+        const query = frameId ? `?frame_id=${encodeURIComponent(frameId)}` : ''
+        const pngBlob = await apiFetchBlob(`/api/projects/${project.id}/export-png${query}`, { method: 'POST' })
         zip.file('preview.png', pngBlob)
       } catch { /* skip */ }
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
+      const baseName = activeFrameId
+        ? (project.frames?.find((f) => f.id === activeFrameId)?.name ?? project.name)
+        : project.name
       a.href = url
-      a.download = `${project.name.replace(/\s+/g, '_')}.zip`
+      a.download = `${baseName.replace(/\s+/g, '_')}.zip`
       a.click()
       URL.revokeObjectURL(url)
     } catch { toast.error('Erro ao exportar ZIP.') }
-  }, [project])
+  }, [project, activeFrameId])
 
   const focusModal = useCallback(() => {}, [])
 
@@ -307,6 +350,7 @@ export function EditorLayout() {
       <FontStyleInjector />
       <GoogleFontsLoader />
       <Header />
+      <FrameBar />
       <CanvasStage />
       <BottomBar
         onOpenLayers={() => setLayersOpen((v) => !v)}
@@ -454,10 +498,16 @@ export function EditorLayout() {
           <DialogHeader>
             <DialogTitle className="text-sm">Exportar PNG</DialogTitle>
           </DialogHeader>
-          <p className="text-xs text-muted-foreground">O PNG será gerado a partir da visualização atual do canvas.</p>
+          <p className="text-xs text-muted-foreground">
+            Exporta o painel ativo ou todos os painéis como PNG.
+            {useEditorStore.getState().activeFrameId !== null && ' O painel ativo é exportado individualmente.'}
+          </p>
           <div className="flex gap-2 justify-end">
             <Button variant="outline" size="sm" onClick={() => setPngDialogOpen(false)}>Cancelar</Button>
-            <Button size="sm" onClick={handleExportPNG}>Exportar</Button>
+            <Button variant="outline" size="sm" onClick={handleExportAllPNG}>
+              Exportar todos ({1 + (project.frames?.length ?? 0)})
+            </Button>
+            <Button size="sm" onClick={handleExportPNG}>Exportar PNG</Button>
           </div>
         </DialogContent>
       </Dialog>

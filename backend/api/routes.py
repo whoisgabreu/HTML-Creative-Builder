@@ -152,7 +152,11 @@ async def update_project_cover(project_id: str, user: dict = Depends(get_current
 
 
 @router.post("/{project_id}/export-png")
-async def export_project_png(project_id: str, user: dict = Depends(get_current_user)):
+async def export_project_png(
+    project_id: str,
+    frame_id: str = "",
+    user: dict = Depends(get_current_user),
+):
     from services.screenshot_service import get_screenshot_service
 
     conn = get_connection()
@@ -164,10 +168,40 @@ async def export_project_png(project_id: str, user: dict = Depends(get_current_u
         raise HTTPException(status_code=404, detail="Project not found")
 
     current_data = json.loads(existing["data"])
-    html = generate_html(current_data)
-    canvas = current_data.get("canvas", {"width": 1080, "height": 1080})
-    w = int(canvas.get("width", 1080))
-    h = int(canvas.get("height", 1080))
+
+    if frame_id:
+        frames = current_data.get("frames") or []
+        frame = next((f for f in frames if f.get("id") == frame_id), None)
+        if frame is None:
+            conn.close()
+            raise HTTPException(status_code=404, detail="Frame not found")
+        frame_elements = [
+            el for el in current_data.get("elements", []) if el.get("frameId") == frame_id
+        ]
+        frame_w = int(frame.get("width", 1080))
+        frame_h = int(frame.get("height", 1080))
+        export_data = {
+            "name": f"{current_data.get('name', 'Creative')} - {frame.get('name', 'Painel')}",
+            "canvas": {"width": frame_w, "height": frame_h},
+            "elements": frame_elements,
+            "palette": current_data.get("palette"),
+        }
+        html = generate_html(export_data)
+        w, h = frame_w, frame_h
+    else:
+        # Raiz: apenas elementos sem frameId (painéis não entram no PNG da raiz)
+        export_data = {
+            "name": current_data.get("name", "Creative"),
+            "canvas": current_data.get("canvas", {"width": 1080, "height": 1080}),
+            "elements": [
+                el for el in current_data.get("elements", []) if not el.get("frameId")
+            ],
+            "palette": current_data.get("palette"),
+        }
+        html = generate_html(export_data)
+        canvas = export_data["canvas"]
+        w = int(canvas.get("width", 1080))
+        h = int(canvas.get("height", 1080))
 
     ss = get_screenshot_service()
     if not ss.ready:
@@ -213,5 +247,6 @@ def parse_project(row):
         "name": data.get("name", row["name"]),
         "canvas": data.get("canvas", {"width": 1080, "height": 1080}),
         "elements": data.get("elements", []),
+        "frames": data.get("frames"),
         "thumbnail": data.get("thumbnail"),
     }

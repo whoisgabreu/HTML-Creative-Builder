@@ -288,6 +288,24 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (m) => map[m])
 }
 
+export function projectForFrame(project: Project, frameId: string | null): Project {
+  if (frameId === null) {
+    return {
+      ...project,
+      elements: project.elements.filter((el) => !el.frameId),
+    }
+  }
+  const frame = project.frames?.find((f) => f.id === frameId)
+  return {
+    ...project,
+    canvas: {
+      width: frame?.width ?? project.canvas.width,
+      height: frame?.height ?? project.canvas.height,
+    },
+    elements: project.elements.filter((el) => el.frameId === frameId),
+  }
+}
+
 export function generateHTML(project: Project, customFonts?: Array<{ name: string; url: string; format: string }>): string {
   const sorted = [...project.elements].sort((a, b) => a.zIndex - b.zIndex)
 

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
-import { generateHTML } from '@/exporters/htmlExporter'
+import { generateHTML, projectForFrame } from '@/exporters/htmlExporter'
 
 export function LivePreview() {
   const project = useEditorStore((s) => s.project)
   const customFonts = useEditorStore((s) => s.customFonts)
+  const activeFrameId = useEditorStore((s) => s.activeFrameId)
   const [html, setHtml] = useState('')
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -12,7 +13,7 @@ export function LivePreview() {
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
       try {
-        setHtml(generateHTML(project, customFonts))
+        setHtml(generateHTML(projectForFrame(project, activeFrameId), customFonts))
       } catch (e) {
         console.error('Preview generation failed', e)
         setHtml(`<div style="padding:2rem;font-family:sans-serif;color:red;">
@@ -24,7 +25,9 @@ export function LivePreview() {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [project.elements, project.canvas, project.name, customFonts])
+  }, [project.elements, project.canvas, project.frames, activeFrameId, project.name, customFonts])
+
+  const activeProject = projectForFrame(project, activeFrameId)
 
   if (!html) {
     return (
@@ -41,8 +44,8 @@ export function LivePreview() {
         sandbox="allow-scripts"
         title="Live Preview"
         style={{
-          width: project.canvas.width,
-          height: project.canvas.height,
+          width: activeProject.canvas.width,
+          height: activeProject.canvas.height,
           border: 'none',
           display: 'block',
         }}

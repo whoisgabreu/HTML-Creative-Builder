@@ -19,6 +19,15 @@ export interface Canvas {
   height: number
 }
 
+export interface Frame {
+  id: string
+  name: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export interface GuideConfig {
   enabled: boolean
   color: string
@@ -83,6 +92,7 @@ export interface ElementBase {
   id: string
   type: ElementType
   name?: string
+  frameId?: string
   x: number
   y: number
   width: number
@@ -216,6 +226,7 @@ export interface Project {
   name: string
   canvas: Canvas
   elements: Element[]
+  frames?: Frame[]
   thumbnail?: string
 }
 
@@ -317,6 +328,7 @@ export interface Template {
   projectData: {
     canvas: Canvas
     elements: Element[]
+    frames?: Frame[]
   }
   thumbnail?: string
   createdAt: string

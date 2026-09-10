@@ -208,6 +208,7 @@ def handle_loadCreative(state: CreativeState, args: dict) -> dict:
     ]
 
     state.elements = list(elements)
+    state.frames = list(project.get("frames") or [])
     state.next_ids = {}
     state.layer_counters = {}
     state.rebuild_counters()

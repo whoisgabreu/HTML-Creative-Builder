@@ -9,6 +9,7 @@ import type {
   GroupElement,
   PathElement,
   CanvasPreset,
+  Canvas,
   CustomFont,
   TextPreset,
   ButtonPreset,
@@ -17,6 +18,7 @@ import type {
   Component,
   Vertex,
   ToolMode,
+  Frame,
 } from '@/types'
 import type { GuideLine } from '@/lib/utils'
 import type { GuideConfig } from '@/types'
@@ -95,10 +97,20 @@ interface EditorState {  project: Project
   templates: Template[]
   components: Component[]
   clipboard: Element[]
+  activeFrameId: string | null
 
   setProject: (project: Project) => void
   setCanvasSize: (preset: CanvasPreset, customWidth?: number, customHeight?: number) => void
   setProjectName: (name: string) => void
+
+  // Frame actions
+  addFrame: (width?: number, height?: number) => void
+  duplicateFrame: (frameId: string) => void
+  removeFrame: (frameId: string) => void
+  renameFrame: (frameId: string, name: string) => void
+  setFrameSize: (frameId: string, width: number, height: number) => void
+  setActiveFrame: (frameId: string | null) => void
+  elementsInFrame: (frameId: string | null) => Element[]
 
   addElement: (element: Element) => void
   addElements: (elements: Element[]) => void
@@ -259,6 +271,27 @@ function cloneElementsWithIds(
   })
 }
 
+const FRAME_GAP = 80
+const FRAME_MAX_ROW_WIDTH = 4800
+
+function layoutFrames(frames: Frame[], root: Canvas): Frame[] {
+  if (frames.length === 0) return frames
+  let cursorX = root.width + FRAME_GAP
+  let cursorY = 0
+  let rowHeight = root.height
+  return frames.map((f) => {
+    if (cursorX > 0 && cursorX + f.width > FRAME_MAX_ROW_WIDTH) {
+      cursorX = 0
+      cursorY += rowHeight + FRAME_GAP
+      rowHeight = 0
+    }
+    const positioned = { ...f, x: cursorX, y: cursorY }
+    cursorX += f.width + FRAME_GAP
+    rowHeight = Math.max(rowHeight, f.height)
+    return positioned
+  })
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   project: {
     id: uuidv4(),
@@ -298,6 +331,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   templates: [],
   components: [],
   clipboard: [],
+  activeFrameId: null,
   canvasZoom: 1,
   canvasPanX: 0,
   canvasPanY: 0,
@@ -321,21 +355,23 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setCanvasSize: (preset, customWidth, customHeight) => {
     pushUndoSnapshot()
     const option = CANVAS_PRESETS.find((p) => p.value === preset)
-    if (preset === 'custom' && customWidth && customHeight) {
-      set((state) => ({
-        project: {
-          ...state.project,
-          canvas: { width: customWidth, height: customHeight },
-        },
-      }))
-    } else if (option) {
-      set((state) => ({
-        project: {
-          ...state.project,
-          canvas: { width: option.width, height: option.height },
-        },
-      }))
-    }
+    const size = preset === 'custom' && customWidth && customHeight
+      ? { width: customWidth, height: customHeight }
+      : option
+        ? { width: option.width, height: option.height }
+        : null
+    if (!size) return
+    const { activeFrameId } = get()
+    set((state) => {
+      if (activeFrameId) {
+        const frames = layoutFrames(
+          (state.project.frames ?? []).map((f) => (f.id === activeFrameId ? { ...f, ...size } : f)),
+          state.project.canvas,
+        )
+        return { project: { ...state.project, frames } }
+      }
+      return { project: { ...state.project, canvas: size } }
+    })
   },
 
   setProjectName: (name) => {
@@ -343,6 +379,110 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => ({
       project: { ...state.project, name },
     }))
+  },
+
+  // === FRAME ACTIONS ===
+
+  addFrame: (width, height) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const frames = state.project.frames ?? []
+      const w = width ?? state.project.canvas.width
+      const h = height ?? state.project.canvas.height
+      const newFrame: Frame = {
+        id: uuidv4(),
+        name: `Painel ${frames.length + 1}`,
+        x: 0,
+        y: 0,
+        width: w,
+        height: h,
+      }
+      const laid = layoutFrames([...frames, newFrame], state.project.canvas)
+      return {
+        project: { ...state.project, frames: laid },
+        activeFrameId: newFrame.id,
+        selectedElementId: null,
+        selectedElementIds: [],
+      }
+    })
+  },
+
+  duplicateFrame: (frameId) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const frames = state.project.frames ?? []
+      const source = frames.find((f) => f.id === frameId)
+      if (!source) return state
+      const newFrameId = uuidv4()
+      const sourceElements = state.project.elements.filter((el) => el.frameId === frameId)
+      const cloned = cloneElementsWithIds(sourceElements).map((el) => ({ ...el, frameId: newFrameId }))
+      const newFrame: Frame = {
+        ...source,
+        id: newFrameId,
+        name: `${source.name} cópia`,
+        x: 0,
+        y: 0,
+      }
+      const laid = layoutFrames([...frames, newFrame], state.project.canvas)
+      return {
+        project: {
+          ...state.project,
+          frames: laid,
+          elements: [...state.project.elements, ...cloned],
+        },
+        activeFrameId: newFrameId,
+        selectedElementId: null,
+        selectedElementIds: [],
+      }
+    })
+  },
+
+  removeFrame: (frameId) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const frames = (state.project.frames ?? []).filter((f) => f.id !== frameId)
+      const elements = state.project.elements.filter((el) => el.frameId !== frameId)
+      const laid = layoutFrames(frames, state.project.canvas)
+      const active = state.activeFrameId === frameId ? null : state.activeFrameId
+      return {
+        project: { ...state.project, frames: laid, elements },
+        activeFrameId: active,
+        selectedElementId: null,
+        selectedElementIds: [],
+      }
+    })
+  },
+
+  renameFrame: (frameId, name) => {
+    set((state) => ({
+      project: {
+        ...state.project,
+        frames: (state.project.frames ?? []).map((f) => (f.id === frameId ? { ...f, name } : f)),
+      },
+    }))
+  },
+
+  setFrameSize: (frameId, width, height) => {
+    pushUndoSnapshot()
+    set((state) => {
+      const frames = layoutFrames(
+        (state.project.frames ?? []).map((f) =>
+          f.id === frameId ? { ...f, width: Math.max(16, width), height: Math.max(16, height) } : f,
+        ),
+        state.project.canvas,
+      )
+      return { project: { ...state.project, frames } }
+    })
+  },
+
+  setActiveFrame: (frameId) => set({ activeFrameId: frameId, selectedElementId: null, selectedElementIds: [] }),
+
+  elementsInFrame: (frameId) => {
+    const { project } = get()
+    if (frameId === null) {
+      return project.elements.filter((el) => !el.frameId)
+    }
+    return project.elements.filter((el) => el.frameId === frameId)
   },
 
   addElement: (element) => {
@@ -353,6 +493,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         id: element.id || uuidv4(),
         name: element.name || generateDefaultName(element.type, state.project.elements),
         zIndex: getNextZIndex(state.project.elements),
+        frameId: element.frameId ?? state.activeFrameId ?? undefined,
       }
       return {
         project: {
@@ -370,8 +511,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       let maxZ = getNextZIndex(state.project.elements)
       const counters: Record<string, number> = {}
+      const frameId = state.activeFrameId ?? undefined
       const newElements = elements.map((el) => {
-        if (el.name) return { ...el, id: el.id || uuidv4(), zIndex: maxZ++ }
+        if (el.name) return { ...el, id: el.id || uuidv4(), zIndex: maxZ++, frameId: el.frameId ?? frameId }
         const type = el.type
         const base = (generateDefaultName(type, state.project.elements) + ' ').replace(/[\d\s]+$/, '')
         counters[type] = (counters[type] || 0) + 1
@@ -381,6 +523,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           id: el.id || uuidv4(),
           name: `${base}${existing + counters[type]}`,
           zIndex: maxZ++,
+          frameId: el.frameId ?? frameId,
         }
       })
       return {
@@ -445,10 +588,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   pasteClipboard: () => {
-    const { clipboard, project } = get()
+    const { clipboard, activeFrameId } = get()
     if (clipboard.length === 0) return
     const offset = 16
-    const pasted = cloneElementsWithIds(clipboard, offset, offset)
+    const pasted = cloneElementsWithIds(clipboard, offset, offset).map((el) => ({
+      ...el,
+      frameId: activeFrameId ?? undefined,
+    }))
     pushUndoSnapshot()
     set((state) => ({
       project: {
@@ -461,10 +607,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   duplicateSelection: () => {
-    const { selectedElementIds, project } = get()
+    const { selectedElementIds, project, activeFrameId } = get()
     if (selectedElementIds.length === 0) return
     const selected = project.elements.filter((el) => selectedElementIds.includes(el.id))
-    const dupes = cloneElementsWithIds(selected, 16, 16, 'cópia')
+    const dupes = cloneElementsWithIds(selected, 16, 16, 'cópia').map((el) => ({
+      ...el,
+      frameId: activeFrameId ?? undefined,
+    }))
     pushUndoSnapshot()
     set((state) => ({
       project: {
@@ -491,7 +640,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   selectAll: () => {
-    const ids = get().project.elements.map((el) => el.id)
+    const { activeFrameId } = get()
+    const ids = useEditorStore
+      .getState()
+      .elementsInFrame(activeFrameId)
+      .map((el) => el.id)
     set({ selectedElementId: null, selectedElementIds: ids, multiSelectMode: ids.length > 1 })
   },
 
@@ -732,6 +885,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         id: uuidv4(),
         type: 'pasta' as const,
         name: generateDefaultName('pasta', state.project.elements),
+        frameId: state.activeFrameId ?? undefined,
         x,
         y,
         width,
@@ -1044,6 +1198,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         name: state.project.name,
         canvas: state.project.canvas,
         elements: state.project.elements,
+        frames: state.project.frames,
       }
       if (state.isPersisted) {
         await apiFetch(`/api/projects/${state.project.id}`, {
@@ -1109,6 +1264,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         projectData: {
           canvas: state.project.canvas,
           elements: state.project.elements,
+          frames: state.project.frames,
         },
       }),
     })
@@ -1116,12 +1272,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   applyTemplate: async (template) => {
     const newId = uuidv4()
+    const frameIdMap: Record<string, string> = {}
+    const newFrames = (template.projectData.frames ?? []).map((f: Frame) => {
+      const newFrameId = uuidv4()
+      frameIdMap[f.id] = newFrameId
+      return { ...f, id: newFrameId, x: 0, y: 0 }
+    })
+    const laidFrames = layoutFrames(newFrames, template.projectData.canvas)
     const idMap: Record<string, string> = {}
     const elements = template.projectData.elements.map((el: Element) => {
       const migrated = migrateElementShadows(el as any)
       const newElId = uuidv4()
       idMap[migrated.id as string] = newElId
-      return { ...migrated, id: newElId } as Element
+      const frameId = migrated.frameId ? frameIdMap[migrated.frameId as string] : undefined
+      return { ...migrated, id: newElId, frameId } as Element
     })
     const remapped = elements.map((el) => {
       if (el.type === 'container' || el.type === 'group' || el.type === 'pasta') {
@@ -1134,10 +1298,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       name: template.name,
       canvas: { ...template.projectData.canvas },
       elements: remapped,
+      frames: laidFrames,
     }
     resetHistory({ isPersisted: false, isDirty: false })
     set({
       project,
+      activeFrameId: null,
       selectedElementId: null,
       selectedElementIds: [],
     })
@@ -1148,6 +1314,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           name: project.name,
           canvas: project.canvas,
           elements: project.elements,
+          frames: project.frames,
         }),
       })
       resetHistory({ isPersisted: true, isDirty: false })
@@ -1195,7 +1362,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const newElements = elements.map((el: Element) => {
       const newId = uuidv4()
       idMap[el.id] = newId
-      return { ...el, id: newId, x: x + (el.x - minX), y: y + (el.y - minY), zIndex: 0 }
+      const { frameId: _oldFrameId, ...rest } = el
+      return { ...rest, id: newId, x: x + (el.x - minX), y: y + (el.y - minY), zIndex: 0 }
     })
     const remapped = newElements.map((el) => {
       if (el.type === 'container' || el.type === 'group' || el.type === 'pasta') {

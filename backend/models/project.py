@@ -26,6 +26,7 @@ class FilterProps(BaseModel):
 class ElementBase(BaseModel):
     id: str = ""
     type: ElementType
+    frameId: Optional[str] = None
     x: float = 0
     y: float = 0
     width: float = 100
@@ -160,16 +161,27 @@ class CanvasModel(BaseModel):
     height: int = 1080
 
 
+class FrameModel(BaseModel):
+    id: str
+    name: str
+    x: float = 0
+    y: float = 0
+    width: int = 1080
+    height: int = 1080
+
+
 class ProjectCreate(BaseModel):
     name: str = "Meu Criativo"
     canvas: CanvasModel = CanvasModel()
     elements: list[ProjectElement] = []
+    frames: Optional[list[FrameModel]] = None
 
 
 class ProjectUpdate(BaseModel):
     name: Optional[str] = None
     canvas: Optional[CanvasModel] = None
     elements: Optional[list[ProjectElement]] = None
+    frames: Optional[list[FrameModel]] = None
 
 
 class ProjectResponse(BaseModel):
@@ -177,6 +189,7 @@ class ProjectResponse(BaseModel):
     name: str
     canvas: CanvasModel
     elements: list[ProjectElement]
+    frames: Optional[list[FrameModel]] = None
     thumbnail: Optional[str] = None
 
 
