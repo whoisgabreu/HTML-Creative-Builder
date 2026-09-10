@@ -7,7 +7,6 @@ import {
   Hand,
   Type,
   PenTool,
-  Pipette,
   Ruler,
 } from 'lucide-react'
 
@@ -41,7 +40,6 @@ export const TOOL_META: ToolMeta[] = [
   { id: 'hand', label: 'Mão', icon: Hand, shortcut: 'h' },
   { id: 'text', label: 'Texto', icon: Type, shortcut: 't' },
   { id: 'path', label: 'Path', icon: PenTool, shortcut: 'p' },
-  { id: 'eyedropper', label: 'Conta-gotas', icon: Pipette, shortcut: 'i' },
   { id: 'ruler', label: 'Régua', icon: Ruler, shortcut: 'l' },
 ]
 

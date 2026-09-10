@@ -56,7 +56,7 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
     if (e.ctrlKey || e.metaKey) return
 
     // O elemento só "captura" o clique em ferramentas que ele manipula.
-    // Em conta-gotas/régua/mão, deixa o evento borbulhar até o artboard.
+    // Na régua e na mão, deixa o evento borbulhar até o artboard.
     const ownedTool = tool === 'select' || tool === 'move' || tool === 'path' || tool === 'text'
     if (ownedTool) e.stopPropagation()
 

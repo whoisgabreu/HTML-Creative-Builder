@@ -12,7 +12,7 @@ export type ElementType = 'text' | 'image' | 'shape' | 'container' | 'button' | 
 
 export type CanvasPreset = '1080x1080' | '1080x1350' | '1080x1920' | '1200x628' | '1920x1080' | 'custom'
 
-export type ToolMode = 'select' | 'move' | 'resize' | 'rotate' | 'hand' | 'text' | 'path' | 'eyedropper' | 'ruler'
+export type ToolMode = 'select' | 'move' | 'resize' | 'rotate' | 'hand' | 'text' | 'path' | 'ruler'
 
 export interface Canvas {
   width: number

@@ -3,73 +3,15 @@ import { useEditorStore } from '@/store/useEditorStore'
 import type { TextElement, GroupElement, ContainerElement, Element } from '@/types'
 import { v4 as uuidv4 } from 'uuid'
 import { calculateAllGuides } from '@/lib/guideCalculator'
-import { parseGradient } from '@/lib/gradientUtils'
 import { RenderElement } from './elements/RenderElement'
 import { SelectionOverlay } from './elements/SelectionOverlay'
-
-function alphaOfColor(cssColor: string): number {
-  if (cssColor === 'transparent') return 0
-  const m = cssColor.match(/rgba?\(([^)]+)\)/)
-  if (m) {
-    const parts = m[1].split(',').map((p) => p.trim())
-    if (parts.length >= 4) return Math.min(1, Math.max(0, parseFloat(parts[3])))
-    return 1
-  }
-  if (cssColor.startsWith('#')) {
-    if (cssColor.length === 9) return parseInt(cssColor.slice(7, 9), 16) / 255
-    return 1
-  }
-  return 1
-}
-
-function extractVisibleColor(el: globalThis.Element): string | null {
-  const cs = getComputedStyle(el)
-  // Gradiente → primeira parada visível
-  const bgImage = cs.backgroundImage
-  if (bgImage && bgImage !== 'none' && bgImage.includes('gradient')) {
-    const grad = parseGradient(bgImage)
-    if (grad && grad.stops.length > 0 && grad.stops[0].color) return grad.stops[0].color
-  }
-  // Fundo sólido
-  const bg = cs.backgroundColor
-  if (bg && alphaOfColor(bg) > 0) return bg
-  // SVG fill/stroke
-  if (el instanceof SVGElement) {
-    const fill = cs.fill !== 'none' ? cs.fill : null
-    if (fill && fill !== 'currentColor' && !fill.startsWith('url(')) return fill
-    if (fill === 'currentColor') return cs.color
-    const stroke = cs.stroke !== 'none' ? cs.stroke : null
-    if (stroke && stroke !== 'currentColor' && !stroke.startsWith('url(')) return stroke
-    if (stroke === 'currentColor') return cs.color
-  }
-  // Cor de texto apenas quando definida inline (não herdada)
-  const color = cs.color
-  const inlineColor = (el as unknown as HTMLElement).style?.color
-  if (color && inlineColor && alphaOfColor(color) > 0) return color
-  return null
-}
-
-function sampleTopVisibleColor(clientX: number, clientY: number): string | null {
-  const els = document.elementsFromPoint(clientX, clientY)
-  // Artboard ativo (content div [data-canvas-stage])
-  const stage = document.elementFromPoint(clientX, clientY)?.closest('[data-canvas-stage]')
-  if (!stage) return null
-  for (const el of els) {
-    if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue
-    // Aceita o stage, seus descendentes (elementos) e ancestrais que o contêm (wrapper do board)
-    if (!(stage.contains(el) || el.contains(stage))) continue
-    const color = extractVisibleColor(el)
-    if (color) return color
-  }
-  return null
-}
 
 export function CanvasStage() {
   const {
     project, selectElement, selectedElementIds, updateElement,
     components, addComponentToCanvas, snapToGrid, gridSize, alignmentGuides,
     canvasZoom, canvasPanX, canvasPanY, setCanvasPan,
-    tool, eyedropperColor, rulerStart, rulerEnd, guideConfig,
+    tool, rulerStart, rulerEnd, guideConfig,
     activeFrameId,
   } = useEditorStore()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -162,13 +104,6 @@ export function CanvasStage() {
     return () => el.removeEventListener('wheel', handler)
   }, [])
 
-  // Auto-hide eyedropper color after 3 seconds
-  useEffect(() => {
-    if (!eyedropperColor) return
-    const timer = setTimeout(() => useEditorStore.getState().setEyedropperColor(null), 3000)
-    return () => clearTimeout(timer)
-  }, [eyedropperColor])
-
   const getCoordsFromElement = useCallback((clientX: number, clientY: number, el: HTMLElement) => {
     const rect = el.getBoundingClientRect()
     const x = (clientX - rect.left) / scale
@@ -193,17 +128,6 @@ export function CanvasStage() {
     }
 
     if (e.button !== 0 && !isPan) return
-
-    // Eyedropper: pick color
-    if (tool === 'eyedropper') {
-      e.preventDefault()
-      const color = sampleTopVisibleColor(e.clientX, e.clientY)
-      if (color) {
-        useEditorStore.getState().setEyedropperColor(color)
-        navigator.clipboard?.writeText(color).catch(() => {})
-      }
-      return
-    }
 
     // Ruler: start measurement
     if (tool === 'ruler') {
@@ -360,7 +284,7 @@ export function CanvasStage() {
     <div
       ref={containerRef}
       className="flex-1 flex items-center justify-center bg-[#e2e8f0] dark:bg-muted overflow-hidden select-none"
-      style={{ cursor: tool === 'hand' ? 'grab' : tool === 'eyedropper' || tool === 'ruler' ? 'crosshair' : 'default' }}
+      style={{ cursor: tool === 'hand' ? 'grab' : tool === 'ruler' ? 'crosshair' : 'default' }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
@@ -663,32 +587,6 @@ export function CanvasStage() {
           )
         })}
         </div>
-
-        {/* Eyedropper color tooltip */}
-        {tool === 'eyedropper' && eyedropperColor && (
-          <div
-            style={{
-              position: 'fixed',
-              bottom: 100,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 9999,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 12px',
-              background: 'rgba(255,255,255,0.95)',
-              border: '1px solid #e2e8f0',
-              borderRadius: 8,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-              pointerEvents: 'none',
-            }}
-          >
-            <div style={{ width: 24, height: 24, borderRadius: 4, background: eyedropperColor, border: '1px solid #cbd5e1', flexShrink: 0 }} />
-            <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#1e293b', fontWeight: 600 }}>{eyedropperColor}</span>
-            <span style={{ fontSize: 10, color: '#94a3b8' }}>Copiado!</span>
-          </div>
-        )}
       </div>
     </div>
   )

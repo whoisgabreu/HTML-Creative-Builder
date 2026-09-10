@@ -2,14 +2,13 @@ import type { Element, TextElement, ImageElement, ShapeElement, ContainerElement
 import { isGradient } from '@/lib/gradientUtils'
 
 export function getPointerEvents(listening: boolean, locked: boolean, tool: ToolMode): React.CSSProperties['pointerEvents'] {
-  return listening && !locked && tool !== 'hand' && tool !== 'eyedropper' && tool !== 'ruler' ? 'auto' : 'none'
+  return listening && !locked && tool !== 'hand' && tool !== 'ruler' ? 'auto' : 'none'
 }
 
 export function getElementCursor(tool: ToolMode): string {
   if (tool === 'move') return 'move'
   if (tool === 'text') return 'text'
   if (tool === 'hand') return 'grab'
-  if (tool === 'eyedropper') return 'crosshair'
   if (tool === 'ruler') return 'crosshair'
   return 'default'
 }

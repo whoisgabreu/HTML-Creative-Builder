@@ -82,10 +82,6 @@ interface EditorState {  project: Project
   gridSize: number
   alignmentGuides: GuideLine[]
 
-  // Eyedropper
-  eyedropperColor: string | null
-  setEyedropperColor: (color: string | null) => void
-
   // Ruler
   rulerStart: { x: number; y: number } | null
   rulerEnd: { x: number; y: number } | null
@@ -314,9 +310,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   snapToGrid: false,
   gridSize: 10,
   alignmentGuides: [],
-
-  eyedropperColor: null,
-  setEyedropperColor: (color) => set({ eyedropperColor: color }),
 
   rulerStart: null,
   rulerEnd: null,
