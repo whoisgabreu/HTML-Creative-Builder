@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { API } from '@/lib/api'
+import { apiUpload } from '@/lib/api'
 import {
   Select,
   SelectContent,
@@ -277,12 +277,7 @@ function VisualImage({ element }: { element: ImageElement }) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      const res = await fetch(`${API}/api/upload/asset`, {
-        method: 'POST',
-        body: formData,
-      })
-      if (!res.ok) throw new Error('Falha no upload')
-      const data = await res.json()
+      const data = await apiUpload('/api/upload/asset', formData)
       handleUrlChange(data.url)
     } catch {
       alert('Erro ao enviar a imagem local.')

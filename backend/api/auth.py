@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 
 from services import user_service
+from api.rate_limit import limiter
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -51,7 +52,8 @@ def get_current_user(request: Request) -> dict:
 
 
 @router.post("/register")
-def register(body: RegisterBody):
+@limiter.limit("10/minute")
+def register(request: Request, body: RegisterBody):
     if len(body.password) < 6:
         raise HTTPException(status_code=400, detail="A senha deve ter pelo menos 6 caracteres")
     try:
@@ -62,7 +64,8 @@ def register(body: RegisterBody):
 
 
 @router.post("/login")
-def login(body: LoginBody):
+@limiter.limit("20/minute")
+def login(request: Request, body: LoginBody):
     user = user_service.authenticate(body.email, body.password)
     if not user:
         raise HTTPException(status_code=401, detail="Email ou senha incorretos")

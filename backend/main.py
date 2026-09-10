@@ -6,6 +6,7 @@ import asyncio
 import logging
 import secrets
 import time
+import hmac
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -14,18 +15,23 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.responses import StreamingResponse, HTMLResponse, Response, RedirectResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.datastructures import URL
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from api.rate_limit import limiter
 
 from api.routes import router as projects_router
 from api.upload import router as upload_router
 from api.templates import router as templates_router
 from api.components import router as components_router
 from api.auth import router as auth_router
+from api.auth import get_current_user
 from api.admin import router as admin_router
 from api.settings import router as settings_router
 from exporters.html_exporter import generate_html
@@ -44,10 +50,14 @@ app = FastAPI(
     description="API para criação e exportação de criativos HTML + MCP Server",
     version="2.2.0",
 )
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+import hmac
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -79,14 +89,18 @@ class HTMLInput(BaseModel):
 
 
 @app.post("/api/convert/to-html")
-def convert_to_html(body: ProjectJSON):
+@limiter.limit("30/minute")
+def convert_to_html(request: Request, body: ProjectJSON, user: dict = Depends(get_current_user)):
     project = json.loads(body.project_json)
     html = generate_html(project)
     return HTMLResponse(html)
 
 
 @app.post("/api/convert/html-to-png")
-async def convert_html_to_png(body: HTMLInput):
+@limiter.limit("20/minute")
+async def convert_html_to_png(request: Request, body: HTMLInput, user: dict = Depends(get_current_user)):
+    if body.width > 8192 or body.height > 8192 or body.width < 16 or body.height < 16:
+        raise HTTPException(status_code=400, detail="Dimensões fora do limite (16–8192 px)")
     await _lazy_init_screenshot()
     ss = get_screenshot_service()
     png_bytes = await ss.html_to_png(body.html, body.width, body.height)
@@ -96,7 +110,8 @@ async def convert_html_to_png(body: HTMLInput):
 
 
 @app.post("/api/convert/to-png")
-async def convert_to_png(body: ProjectJSON):
+@limiter.limit("20/minute")
+async def convert_to_png(request: Request, body: ProjectJSON, user: dict = Depends(get_current_user)):
     project = json.loads(body.project_json)
     html = generate_html(project)
     canvas = project.get("canvas", {"width": 1080, "height": 1080})
@@ -116,15 +131,15 @@ class RAGQuery(BaseModel):
 
 
 @app.post("/api/rag/query")
-async def rag_query(body: RAGQuery):
+async def rag_query(body: RAGQuery, user: dict = Depends(get_current_user)):
     await _lazy_init_rag()
     rag = get_rag_service()
-    results = rag.query(body.query, body.top_k)
+    results = rag.query(body.query, min(max(body.top_k, 1), 20))
     return {"results": results}
 
 
 @app.get("/api/rag/info")
-async def rag_info():
+async def rag_info(user: dict = Depends(get_current_user)):
     await _lazy_init_rag()
     rag = get_rag_service()
     try:
@@ -270,9 +285,10 @@ async def oauth_token(request: Request):
 
     elif grant_type == "client_credentials":
         client_id = body.get("client_id", "")
-        result = auth.grant_client_credentials(client_id)
+        client_secret = body.get("client_secret", "")
+        result = auth.grant_client_credentials(client_id, client_secret)
         if result is None:
-            return Response("Invalid client", status_code=400)
+            return Response("Invalid client", status_code=401)
         return result
 
     elif grant_type == "refresh_token":
@@ -321,7 +337,8 @@ def _validate_auth(request: Request) -> str | None:
         return key["user_id"]
 
     # 2) Token estático legado → admin
-    if token and token == os.getenv("MCP_ACCESS_TOKEN", ""):
+    static_token = os.getenv("MCP_ACCESS_TOKEN", "")
+    if static_token and hmac.compare_digest(token, static_token):
         return _admin_user_id()
 
     # 3) Tokens emitidos pelo fluxo OAuth legado → admin
@@ -408,7 +425,7 @@ async def mcp_message(session_id: str, request: Request):
 def root():
     return {
         "message": "HTML Creative Builder API",
-        "version": "2.1.0",
+        "version": "2.2.0",
         "mcp": "Connect SSE at /mcp (OAuth 2.1 + PKCE required)",
         "rag": "Query at /api/rag/query",
         "convert": "JSON→HTML at /api/convert/to-html, JSON→PNG at /api/convert/to-png",
@@ -447,12 +464,24 @@ async def startup():
     init_db()
 
     admin_email = os.getenv("ADMIN_EMAIL", "admin@local")
-    admin_password = os.getenv("ADMIN_PASSWORD", "admin")
+    admin_password = os.getenv("ADMIN_PASSWORD", "")
+
+    if not admin_password or admin_password.lower() in ("admin", "password", "changeme", "123456"):
+        raise RuntimeError(
+            "ADMIN_PASSWORD inseguro. Defina uma senha forte em backend/.env (ex: openssl rand -base64 24)."
+        )
+
+    # Garante AUTH_SECRET válido antes de criar tokens
+    user_service._secret()
+
     admin = user_service.get_user_by_email(admin_email)
     if not admin:
         admin = user_service.create_user(admin_email, admin_password, "Admin")
         logger.info("Conta admin criada: %s", admin_email)
     else:
+        if not user_service.verify_password(admin_password, admin["password_hash"]):
+            user_service.reset_password(admin["id"], admin_password)
+            logger.info("Senha do admin atualizada via env")
         admin = user_service.get_user_by_id(admin["id"])
 
     # Atribui dados legados (sem dono) à conta admin
@@ -481,30 +510,11 @@ async def startup():
         logger.info("Static OAUTH_CLIENT_ID pre-registered: %s", client_id)
 
     origin = os.getenv("MCP_ORIGIN", "http://localhost:8000")
-    cfg = {
-        "mcpServers": {
-            "html-creative-builder": {
-                "url": f"{origin}/mcp",
-                "headers": {
-                    "Authorization": f"Bearer {token}" if token else "<MCP_ACCESS_TOKEN>"
-                },
-            }
-        }
-    }
-    print("\n" + "=" * 60)
-    print("  HTML Creative Builder — MCP Config")
-    print("=" * 60)
-    print(f"  Conta admin:        {admin_email}")
-    print(f"  Admin password:     {admin_password}")
-    if client_id:
-        print(f"  Client ID:          {client_id}")
-    if token:
-        print(f"  Access Token:       {token}")
-        print(f"  Client ID (auto):   {cid}")
-    print(f"  Server Origin:      {origin}")
-    print("\n  Claude Desktop config:")
-    print(json.dumps(cfg, indent=2))
-    print("=" * 60 + "\n")
+    logger.info(
+        "HTML Creative Builder pronto. Admin: %s | MCP origin: %s",
+        admin_email,
+        origin,
+    )
 
 
 @app.on_event("shutdown")

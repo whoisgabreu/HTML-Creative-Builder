@@ -35,14 +35,18 @@ class AuthService:
         }
 
     def register_client(self, redirect_uris: list[str] | None = None) -> dict:
+        if not redirect_uris or any(not uri.startswith("https://") for uri in redirect_uris if uri):
+            redirect_uris = []
         client_id = secrets.token_urlsafe(24)
+        client_secret = secrets.token_urlsafe(32)
         self.clients[client_id] = {
-            "client_secret": None,
+            "client_secret": client_secret,
             "redirect_uris": redirect_uris or [],
             "created_at": int(time.time()),
         }
         return {
             "client_id": client_id,
+            "client_secret": client_secret,
             "client_id_issued_at": int(time.time()),
             "client_secret_expires_at": 0,
         }
@@ -55,6 +59,11 @@ class AuthService:
         code_challenge_method: str,
         state: str | None = None,
     ) -> Optional[str]:
+        client = self.clients.get(client_id)
+        if not client:
+            return None
+        if redirect_uri not in (client.get("redirect_uris") or []):
+            return None
         if code_challenge_method != "S256":
             return None
         code = secrets.token_urlsafe(32)
@@ -155,9 +164,13 @@ class AuthService:
             return stored["client_id"]
         return None
 
-    def grant_client_credentials(self, client_id: str, scopes: list[str] | None = None) -> Optional[dict]:
+    def grant_client_credentials(self, client_id: str, client_secret: str, scopes: list[str] | None = None) -> Optional[dict]:
+        import hmac
         client = self.clients.get(client_id)
         if not client:
+            return None
+        expected = client.get("client_secret") or ""
+        if not expected or not hmac.compare_digest(expected, client_secret):
             return None
         access_token = secrets.token_urlsafe(32)
         expires_in = 3600

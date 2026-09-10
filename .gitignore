@@ -8,3 +8,4 @@ __pycache__/
 backend/data/projects.db
 backend/data/*.db
 backend/uploads/
+backend/.env

@@ -3,7 +3,7 @@ import { useEditorStore } from '@/store/useEditorStore'
 import { ToolSwitcher } from '@/components/canvas/ToolSwitcher'
 import { Button } from '@/components/ui/button'
 import { v4 as uuidv4 } from 'uuid'
-import { API } from '@/lib/api'
+import { apiUpload } from '@/lib/api'
 import {
   Undo2, Redo2, Layers, Package, Upload, Grid3X3, Settings,
   Plus, Type, Square, Box, Folder, Pointer, Sparkles, PenTool, Image,
@@ -157,9 +157,7 @@ export function BottomBar({
     try {
       const formData = new FormData()
       formData.append('file', file)
-      const res = await fetch(`${API}/api/upload/asset`, { method: 'POST', body: formData })
-      if (!res.ok) throw new Error('Falha no upload')
-      const data = await res.json()
+      const data = await apiUpload('/api/upload/asset', formData)
       addImageWithSrc(data.url)
     } catch {
       alert('Erro ao enviar a imagem local.')

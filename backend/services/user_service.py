@@ -18,8 +18,10 @@ TOKEN_TTL = 60 * 60 * 24 * 30  # 30 dias
 
 def _secret() -> bytes:
     secret = os.getenv("AUTH_SECRET", "")
-    if not secret:
-        secret = "html-creative-builder-dev-secret"
+    if not secret or "openssl rand" in secret:
+        raise RuntimeError(
+            "AUTH_SECRET não configurado corretamente. Gere um valor com: openssl rand -hex 32"
+        )
     return secret.encode("utf-8")
 
 
@@ -307,6 +309,7 @@ def delete_user(user_id: str) -> bool:
     conn.execute("DELETE FROM templates WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM components WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM api_keys WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM user_settings WHERE user_id = ?", (user_id,))
     conn.commit()
     conn.close()
 
