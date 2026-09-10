@@ -69,8 +69,15 @@ def analytics(user: dict = Depends(get_current_admin)):
 
 
 @router.get("/users")
-def users(user: dict = Depends(get_current_admin)):
-    return {"users": user_service.list_users(), "total": user_service.count_users()}
+def users(
+    limit: int = 100,
+    offset: int = 0,
+    user: dict = Depends(get_current_admin),
+):
+    return {
+        "users": user_service.list_users(limit=limit, offset=offset),
+        "total": user_service.count_users(),
+    }
 
 
 @router.post("/users/{user_id}/reset-password")

@@ -261,7 +261,9 @@ def avg_projects_per_user() -> float:
     return round(count_projects() / users, 2)
 
 
-def list_users() -> list[dict]:
+def list_users(limit: int = 100, offset: int = 0) -> list[dict]:
+    limit = max(1, min(limit, 500))
+    offset = max(0, offset)
     conn = get_connection()
     rows = conn.execute(
         """
@@ -271,7 +273,9 @@ def list_users() -> list[dict]:
         LEFT JOIN projects p ON p.user_id = u.id
         GROUP BY u.id
         ORDER BY u.created_at DESC
-        """
+        LIMIT ? OFFSET ?
+        """,
+        (limit, offset),
     ).fetchall()
     conn.close()
     return [

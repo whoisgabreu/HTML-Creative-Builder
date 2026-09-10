@@ -1212,9 +1212,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const state = get()
     if (state.undoStack.length === 0) return
     const prev = state.undoStack[state.undoStack.length - 1]
+    const nextRedo = [...state.redoStack, cloneProject(state.project)]
+    if (nextRedo.length > UNDO_STACK_LIMIT) nextRedo.shift()
     set({
       undoStack: state.undoStack.slice(0, -1),
-      redoStack: [...state.redoStack, cloneProject(state.project)],
+      redoStack: nextRedo,
       project: prev,
       selectedElementId: null,
       selectedElementIds: [],
@@ -1227,9 +1229,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const state = get()
     if (state.redoStack.length === 0) return
     const next = state.redoStack[state.redoStack.length - 1]
+    const nextUndo = [...state.undoStack, cloneProject(state.project)]
+    if (nextUndo.length > UNDO_STACK_LIMIT) nextUndo.shift()
     set({
       redoStack: state.redoStack.slice(0, -1),
-      undoStack: [...state.undoStack, cloneProject(state.project)],
+      undoStack: nextUndo,
       project: next,
       selectedElementId: null,
       selectedElementIds: [],
@@ -1261,6 +1265,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 // === HISTORY HELPERS ===
 
 const UNDO_COALESCE_MS = 400
+const UNDO_STACK_LIMIT = 50
 let lastUndoAt = 0
 
 function cloneProject(project: Project): Project {
@@ -1276,8 +1281,10 @@ function pushUndoSnapshot(): void {
     return
   }
   lastUndoAt = now
+  const nextUndo = [...state.undoStack, cloneProject(state.project)]
+  if (nextUndo.length > UNDO_STACK_LIMIT) nextUndo.shift()
   useEditorStore.setState({
-    undoStack: [...state.undoStack, cloneProject(state.project)],
+    undoStack: nextUndo,
     redoStack: [],
     isDirty: true,
   })

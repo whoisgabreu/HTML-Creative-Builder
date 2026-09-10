@@ -53,8 +53,6 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-import hmac
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()],
@@ -62,6 +60,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def request_logging(request: Request, call_next):
+    request_id = hashlib.sha256(secrets.token_bytes(16)).hexdigest()[:12]
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - start) * 1000, 1)
+    logger.info(
+        "req_id=%s method=%s path=%s status=%d duration_ms=%s",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+    )
+    response.headers["X-Request-Id"] = request_id
+    return response
 
 app.include_router(projects_router)
 app.include_router(upload_router)
@@ -429,6 +445,22 @@ def root():
         "mcp": "Connect SSE at /mcp (OAuth 2.1 + PKCE required)",
         "rag": "Query at /api/rag/query",
         "convert": "JSON→HTML at /api/convert/to-html, JSON→PNG at /api/convert/to-png",
+    }
+
+
+@app.get("/health")
+def health():
+    try:
+        conn = get_connection()
+        conn.execute("SELECT 1").fetchone()
+        conn.close()
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "database": "ok" if db_ok else "error",
+        "version": "2.2.0",
     }
 
 
