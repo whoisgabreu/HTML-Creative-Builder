@@ -2,6 +2,7 @@ import { useRef, useEffect, useState, useCallback } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
 import type { TextElement, GroupElement, ContainerElement, Element } from '@/types'
 import type { GuideLine } from '@/lib/utils'
+import { v4 as uuidv4 } from 'uuid'
 import { calculateAllGuides } from '@/lib/guideCalculator'
 import { RenderElement } from './elements/RenderElement'
 import { SelectionOverlay } from './elements/SelectionOverlay'
@@ -185,6 +186,36 @@ export function CanvasStage() {
 
       document.addEventListener('pointermove', onMove)
       document.addEventListener('pointerup', onUp)
+      return
+    }
+
+    // Text: cria um novo elemento de texto ao clicar no espaço vazio
+    if (tool === 'text') {
+      e.preventDefault()
+      const coords = localCoords(e.clientX, e.clientY)
+      const textElement: Element = {
+        id: uuidv4(),
+        type: 'text',
+        x: Math.max(0, coords.x),
+        y: Math.max(0, coords.y),
+        width: 400,
+        height: 80,
+        rotation: 0,
+        zIndex: 1,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        content: 'Digite seu texto',
+        fontFamily: 'Inter',
+        fontSize: 48,
+        fontWeight: 700,
+        fontStyle: 'normal',
+        color: '#000000',
+        textAlign: 'center',
+        lineHeight: 1.2,
+        letterSpacing: 0,
+      }
+      useEditorStore.getState().addElement(textElement)
       return
     }
 

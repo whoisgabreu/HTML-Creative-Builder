@@ -69,9 +69,17 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
       return
     }
 
+    // Ferramenta Path: apenas seleciona o elemento (edição de vértices acontece no PathEditor)
+    if (tool === 'path') {
+      if (!useEditorStore.getState().selectedElementIds.includes(element.id)) {
+        selectElement(element.id)
+      }
+      return
+    }
+
     if (tool !== 'select' && tool !== 'move') return
 
-    if (tool === 'select' && !state.selectedElementIds.includes(element.id)) {
+    if ((tool === 'select' || tool === 'move') && !useEditorStore.getState().selectedElementIds.includes(element.id)) {
       selectElement(element.id)
     }
 

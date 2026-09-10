@@ -66,6 +66,14 @@ function normalizeElement(el: any): Element {
   return el as Element
 }
 
+function serializeElements(elements: Element[]): Element[] {
+  return elements.map((el) => {
+    const copy = { ...el } as Record<string, unknown>
+    delete copy._newVertexIdx
+    return copy as unknown as Element
+  })
+}
+
 interface EditorState {  project: Project
   selectedElementId: string | null
   selectedElementIds: string[]
@@ -1231,7 +1239,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const payload = {
         name: state.project.name,
         canvas: state.project.canvas,
-        elements: state.project.elements,
+        elements: serializeElements(state.project.elements),
         frames: state.project.frames,
       }
       if (state.isPersisted) {
@@ -1297,7 +1305,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         category,
         projectData: {
           canvas: state.project.canvas,
-          elements: state.project.elements,
+          elements: serializeElements(state.project.elements),
           frames: state.project.frames,
         },
       }),
@@ -1377,7 +1385,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   saveAsComponent: async (name, category, elementIds) => {
     const state = get()
-    const elements = state.project.elements.filter((el) => elementIds.includes(el.id))
+    const elements = serializeElements(
+      state.project.elements.filter((el) => elementIds.includes(el.id)),
+    )
     await apiFetch('/api/components', {
       method: 'POST',
       body: JSON.stringify({

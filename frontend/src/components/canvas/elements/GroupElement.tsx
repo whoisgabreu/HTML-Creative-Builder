@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function GroupElement({ element, children, listening = true, stageScale }: Props) {
-  const { moveElement, selectElement, project } = useEditorStore()
+  const project = useEditorStore((s) => s.project)
   const tool = useEditorStore((s) => s.tool)
   const isSelected = useEditorStore((s) => s.selectedElementId === element.id || s.selectedElementIds.includes(element.id))
 
@@ -22,28 +22,40 @@ export function GroupElement({ element, children, listening = true, stageScale }
     if (e.button !== 0) return
     e.stopPropagation()
 
+    const st = useEditorStore.getState()
+
+    const targetFrame = element.frameId ?? null
+    if (st.activeFrameId !== targetFrame) st.setActiveFrame(targetFrame)
+
     if (e.shiftKey) {
-      useEditorStore.getState().toggleMultiSelect(element.id)
+      st.toggleMultiSelect(element.id)
       return
     }
 
     if (tool !== 'select' && tool !== 'move') return
 
-    if (tool === 'select') {
-      selectElement(element.id)
+    if (!useEditorStore.getState().selectedElementIds.includes(element.id)) {
+      st.selectElement(element.id)
     }
-
-    if (tool !== 'move') return
 
     const startX = e.clientX
     const startY = e.clientY
+    const elX = element.x
+    const elY = element.y
 
     const onMove = (ev: PointerEvent) => {
       const dx = (ev.clientX - startX) / stageScale
       const dy = (ev.clientY - startY) / stageScale
-      storeChildren.forEach((child) => {
-        moveElement(child.id, child.x + dx, child.y + dy)
-      })
+      let newX = elX + dx
+      let newY = elY + dy
+
+      const cur = useEditorStore.getState()
+      if (cur.snapToGrid) {
+        newX = Math.round(newX / cur.gridSize) * cur.gridSize
+        newY = Math.round(newY / cur.gridSize) * cur.gridSize
+      }
+
+      cur.moveElements([element.id], element.id, newX, newY)
     }
 
     const onUp = () => {
@@ -53,7 +65,7 @@ export function GroupElement({ element, children, listening = true, stageScale }
 
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
-  }, [element, listening, stageScale, selectElement, moveElement, storeChildren, tool])
+  }, [element, listening, stageScale, tool])
 
   if (storeChildren.length === 0) return null
 

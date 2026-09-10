@@ -12,7 +12,6 @@ interface UseRotateOptions {
 
 export function useRotate({ element, scale, disabled }: UseRotateOptions) {
   const updateElement = useEditorStore((s) => s.updateElement)
-  const selectElement = useEditorStore((s) => s.selectElement)
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if (disabled || element.locked) return
@@ -49,7 +48,7 @@ export function useRotate({ element, scale, disabled }: UseRotateOptions) {
 
     document.addEventListener('pointermove', onPointerMove)
     document.addEventListener('pointerup', onPointerUp)
-  }, [element, scale, disabled, updateElement, selectElement])
+  }, [element, scale, disabled, updateElement])
 
   return { onPointerDown }
 }

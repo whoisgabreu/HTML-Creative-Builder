@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { v4 as uuidv4 } from 'uuid'
 import { apiUpload } from '@/lib/api'
 import { toast } from '@/lib/toast'
+import { rectToPath } from '@/lib/pathUtils'
 import {
   Undo2, Redo2, Layers, Package, Upload, Grid3X3, Settings,
   Plus, Type, Square, Box, Folder, Pointer, Sparkles, PenTool, Image,
@@ -130,10 +131,11 @@ export function BottomBar({
   }
 
   const addPath = () => {
+    const r = rectToPath(200, 200, 0)
     addInContainer({
       id: uuidv4(), type: 'path', x: 100, y: 100, width: 200, height: 200,
       rotation: 0, zIndex: 0, opacity: 1, visible: true, locked: false,
-      pathData: 'M 0 0 L 200 0 L 200 200 L 0 200 Z', vertices: [],
+      pathData: r.pathData, vertices: r.vertices,
       fillColor: '#3b82f6', strokeColor: '#000000', strokeWidth: 0,
     })
   }

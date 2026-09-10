@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
 import type { Element } from '@/types'
 
@@ -31,7 +31,6 @@ interface HandleResult {
 
 export function useResize({ element, scale, disabled }: UseResizeOptions): { handles: HandleResult[] } {
   const updateElement = useEditorStore((s) => s.updateElement)
-  const selectElement = useEditorStore((s) => s.selectElement)
 
   const makeHandler = useCallback((handleId: ResizeHandleId): HandleResult => {
     const onPointerDown = (e: React.PointerEvent) => {
@@ -93,6 +92,14 @@ export function useResize({ element, scale, disabled }: UseResizeOptions): { han
             break
         }
 
+        const store = useEditorStore.getState()
+        if (store.snapToGrid) {
+          newX = Math.round(newX / store.gridSize) * store.gridSize
+          newY = Math.round(newY / store.gridSize) * store.gridSize
+          newW = Math.max(10, Math.round(newW / store.gridSize) * store.gridSize)
+          newH = Math.max(10, Math.round(newH / store.gridSize) * store.gridSize)
+        }
+
         updateElement(element.id, { x: newX, y: newY, width: newW, height: newH } as Partial<Element>)
       }
 
@@ -106,7 +113,7 @@ export function useResize({ element, scale, disabled }: UseResizeOptions): { han
     }
 
     return { id: handleId, cursor: HANDLE_CURSORS[handleId], onPointerDown }
-  }, [element, scale, disabled, updateElement, selectElement])
+  }, [element, scale, disabled, updateElement])
 
   return {
     handles: HANDLE_IDS.map(makeHandler),

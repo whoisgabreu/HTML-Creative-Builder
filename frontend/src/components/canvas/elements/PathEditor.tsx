@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import type { Element, Vertex } from '@/types'
 import { useEditorStore } from '@/store/useEditorStore'
 import { updateHandle, toggleVertexType, removeVertex, insertVertex, verticesToPathData } from '@/lib/pathUtils'
@@ -224,35 +225,39 @@ export function PathEditor({ element, scale }: Props) {
       </svg>
 
       {/* Context menu */}
-      {contextMenu && (
-        <>
+      {contextMenu && createPortal(
+        <div
+          style={{
+            position: 'fixed',
+            left: contextMenu.x - 60,
+            top: contextMenu.y - 5,
+            width: 120,
+            padding: '4px',
+            background: 'var(--popover)',
+            color: 'var(--popover-foreground)',
+            border: '1px solid var(--border)',
+            borderRadius: 8,
+            zIndex: 100000,
+            boxShadow: '0 8px 30px rgba(0,0,0,0.2)',
+            pointerEvents: 'auto',
+            fontFamily: 'var(--font-sans)',
+          }}
+          onClick={closeContextMenu}
+        >
           <div
-            style={{
-              position: 'fixed',
-              left: contextMenu.x - 60,
-              top: contextMenu.y - 5,
-              width: 120,
-              padding: '4px 0',
-              background: '#1e293b',
-              borderRadius: 6,
-              zIndex: 100000,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-              pointerEvents: 'auto',
-            }}
-            onClick={closeContextMenu}
+            style={{ padding: '5px 8px', borderRadius: 4, fontSize: 12, cursor: 'pointer' }}
+            className="hover:bg-muted"
+            onClick={removeVertexAction}
+          >Remover vértice</div>
+          <div
+            style={{ padding: '5px 8px', borderRadius: 4, fontSize: 12, cursor: 'pointer' }}
+            className="hover:bg-muted"
+            onClick={toggleCurveAction}
           >
-            <div
-              style={{ padding: '4px 12px', color: '#f8fafc', fontSize: 12, cursor: 'pointer' }}
-              onClick={removeVertexAction}
-            >Remover vértice</div>
-            <div
-              style={{ padding: '4px 12px', color: '#f8fafc', fontSize: 12, cursor: 'pointer' }}
-              onClick={toggleCurveAction}
-            >
-              {vs[contextMenu.index]?.type === 'straight' ? 'Tornar curva' : 'Tornar reto'}
-            </div>
+            {vs[contextMenu.index]?.type === 'straight' ? 'Tornar curva' : 'Tornar reto'}
           </div>
-        </>
+        </div>,
+        document.body,
       )}
     </>
   )
