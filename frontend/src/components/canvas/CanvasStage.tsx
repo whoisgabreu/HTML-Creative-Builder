@@ -400,6 +400,7 @@ export function CanvasStage() {
                 {isActive && selectedElementIds.map((id) => {
                   const el = project.elements.find((e) => e.id === id)
                   if (!el || el.type === 'group') return null
+                  if ((el.frameId ?? null) !== frameId) return null
                   if (el.type !== 'container' && el.visible === false) return null
                   return <SelectionOverlay key={`sel-${id}`} element={el} scale={scale} />
                 })}

@@ -82,10 +82,10 @@ export function FloatingModal({
         role="dialog"
         aria-label={title}
         tabIndex={-1}
-        className="flex flex-col h-full rounded-xl border border-border bg-white dark:bg-background shadow-[0_8px_40px_-12px_rgba(0,0,0,0.25)] overflow-hidden focus:outline-none"
+        className="flex flex-col h-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-background shadow-[0_10px_50px_-12px_rgba(0,0,0,0.35)] overflow-hidden select-none focus:outline-none"
       >
         {/* Title bar — drag handle */}
-        <div className="modal-drag-handle flex items-center gap-2 border-b border-border/60 bg-gradient-to-b from-muted/70 to-muted/30 px-3 py-2 cursor-move select-none shrink-0">
+        <div className="modal-drag-handle flex items-center gap-2 border-b border-border/60 bg-gradient-to-b from-muted/50 to-muted/20 px-3 py-2 cursor-move select-none shrink-0">
           {icon && (
             <span className="flex size-6 items-center justify-center rounded-md bg-background/80 text-muted-foreground ring-1 ring-border/60">
               {icon}

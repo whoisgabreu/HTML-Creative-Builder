@@ -262,7 +262,7 @@ export function CodePanel({ element }: { element: Element }) {
         </button>
       </div>
 
-      <div className="bg-muted rounded p-2 max-h-64 overflow-auto">
+      <div className="bg-muted rounded p-2 max-h-64 overflow-auto select-text">
         {activeTab === 'html' && (
           <pre className="text-[10px] font-mono leading-relaxed whitespace-pre-wrap">
             {elementHTML || '/* Sem HTML para este elemento */'}

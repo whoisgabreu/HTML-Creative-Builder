@@ -347,7 +347,7 @@ export function EditorLayout() {
   const focusModal = useCallback(() => {}, [])
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-background overflow-hidden">
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-background overflow-hidden select-none">
       <FontStyleInjector />
       <GoogleFontsLoader />
       <Header />

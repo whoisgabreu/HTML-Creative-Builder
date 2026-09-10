@@ -56,14 +56,20 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
     if (e.ctrlKey || e.metaKey) return
     e.stopPropagation()
 
+    const state = useEditorStore.getState()
+
+    // Clicar num elemento sempre ativa o artboard dele (evita highlight no artboard errado)
+    const targetFrame = element.frameId ?? null
+    if (state.activeFrameId !== targetFrame) {
+      state.setActiveFrame(targetFrame)
+    }
+
     if (e.shiftKey) {
       toggleMultiSelect(element.id)
       return
     }
 
     if (tool !== 'select' && tool !== 'move') return
-
-    const state = useEditorStore.getState()
 
     if (tool === 'select' && !state.selectedElementIds.includes(element.id)) {
       selectElement(element.id)
