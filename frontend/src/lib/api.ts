@@ -9,7 +9,31 @@ export function setToken(token: string | null) {
   else localStorage.removeItem('hcb_token')
 }
 
-export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+function extractDetail(body: unknown): string {
+  if (body && typeof body === 'object' && 'detail' in body) {
+    const detail = (body as { detail: unknown }).detail
+    if (typeof detail === 'string') return detail
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d) => {
+          if (d && typeof d === 'object' && 'msg' in d) return String((d as { msg: unknown }).msg)
+          return String(d)
+        })
+        .join('; ')
+    }
+  }
+  return ''
+}
+
+function redirectToLoginIfNeeded(): boolean {
+  if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+    window.location.href = '/login'
+    return true
+  }
+  return false
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),
@@ -21,9 +45,7 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
 
   if (res.status === 401) {
     setToken(null)
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-      window.location.href = '/login'
-    }
+    redirectToLoginIfNeeded()
     throw new Error('Não autenticado')
   }
 
@@ -31,7 +53,7 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
     let detail = `Erro ${res.status}`
     try {
       const body = await res.json()
-      detail = body.detail || detail
+      detail = extractDetail(body) || detail
     } catch {
       /* ignore */
     }
@@ -53,9 +75,7 @@ export async function apiFetchBlob(path: string, options: RequestInit = {}): Pro
 
   if (res.status === 401) {
     setToken(null)
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-      window.location.href = '/login'
-    }
+    redirectToLoginIfNeeded()
     throw new Error('Não autenticado')
   }
 
@@ -63,7 +83,7 @@ export async function apiFetchBlob(path: string, options: RequestInit = {}): Pro
     let detail = `Erro ${res.status}`
     try {
       const body = await res.json()
-      detail = body.detail || detail
+      detail = extractDetail(body) || detail
     } catch {
       /* ignore */
     }

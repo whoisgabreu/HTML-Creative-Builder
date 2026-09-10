@@ -27,9 +27,9 @@ export function Templates() {
     loadTemplates().finally(() => setLoading(false))
   }, [])
 
-  const handleUse = (t: Template) => {
-    applyTemplate(t)
-    navigate('/editor/' + t.id)
+  const handleUse = async (t: Template) => {
+    const id = await applyTemplate(t)
+    navigate('/editor/' + id)
   }
 
   const handleDelete = async () => {

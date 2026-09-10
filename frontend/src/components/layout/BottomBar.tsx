@@ -4,6 +4,7 @@ import { ToolSwitcher } from '@/components/canvas/ToolSwitcher'
 import { Button } from '@/components/ui/button'
 import { v4 as uuidv4 } from 'uuid'
 import { apiUpload } from '@/lib/api'
+import { toast } from '@/lib/toast'
 import {
   Undo2, Redo2, Layers, Package, Upload, Grid3X3, Settings,
   Plus, Type, Square, Box, Folder, Pointer, Sparkles, PenTool, Image,
@@ -160,7 +161,7 @@ export function BottomBar({
       const data = await apiUpload('/api/upload/asset', formData)
       addImageWithSrc(data.url)
     } catch {
-      alert('Erro ao enviar a imagem local.')
+      toast.error('Erro ao enviar a imagem local.')
     } finally {
       setImageUploading(false)
     }

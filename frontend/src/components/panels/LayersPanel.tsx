@@ -4,15 +4,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Eye, EyeOff, Lock, Unlock } from 'lucide-react'
 import type { Element } from '@/types'
 import { LayerThumbnail } from './LayerThumbnail'
-
-const typeLabels: Record<string, string> = {
-  text: 'Texto',
-  image: 'Imagem',
-  shape: 'Forma',
-  container: 'Container',
-  button: 'Botão',
-  group: 'Grupo',
-}
+import { getElementTypeLabel } from '@/lib/elementLabels'
 
 function LayerItem({ element, index, isDragOver, onDragStart, onDragOver, onDragEnd, onDrop }: {
   element: Element
@@ -28,7 +20,7 @@ function LayerItem({ element, index, isDragOver, onDragStart, onDragOver, onDrag
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const displayName = element.name || typeLabels[element.type] || element.type
+  const displayName = element.name || getElementTypeLabel(element.type)
 
   const startEdit = useCallback(() => {
     setEditValue(element.name || displayName)

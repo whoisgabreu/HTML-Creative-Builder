@@ -21,6 +21,7 @@ import { TOOL_META } from '@/lib/tools'
 import { normalizeCombo } from '@/lib/shortcutUtils'
 import { generateHTML } from '@/exporters/htmlExporter'
 import { apiFetchBlob } from '@/lib/api'
+import { toast } from '@/lib/toast'
 import { GuideLayoutPanel } from '@/components/panels/GuideLayoutPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -51,11 +52,13 @@ function LayerActionsBar({ elementId }: { elementId: string }) {
 export function EditorLayout() {
   const { id } = useParams()
   const loadProject = useEditorStore((s) => s.loadProject)
+  const saveProject = useEditorStore((s) => s.saveProject)
   const selectedElementId = useEditorStore((s) => s.selectedElementId)
   const project = useEditorStore((s) => s.project)
   const setProject = useEditorStore((s) => s.setProject)
   const saveAsTemplate = useEditorStore((s) => s.saveAsTemplate)
   const loadTemplates = useEditorStore((s) => s.loadTemplates)
+  const isDirty = useEditorStore((s) => s.isDirty)
 
   // Modal states
   const [layersOpen, setLayersOpen] = useState(false)
@@ -94,6 +97,26 @@ export function EditorLayout() {
     })
     return () => { cancelled = true }
   }, [])
+
+  // Warn before closing/leaving with unsaved changes
+  useEffect(() => {
+    if (!isDirty) return
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [isDirty])
+
+  // Autosave (debounced)
+  useEffect(() => {
+    if (!isDirty) return
+    const timer = setTimeout(() => {
+      void saveProject().catch(() => toast.error('Falha no salvamento automático.'))
+    }, 3000)
+    return () => clearTimeout(timer)
+  }, [isDirty, saveProject, project])
 
   // Auto-open properties when element is selected
   useEffect(() => {
@@ -144,7 +167,7 @@ export function EditorLayout() {
       const html = generateHTML(project)
       setPreviewHtml(html)
       setDialogOpen(true)
-    } catch { alert('Erro ao gerar preview HTML.') }
+    } catch { toast.error('Erro ao gerar preview HTML.') }
   }, [project])
 
   const handleDownload = useCallback(() => {
@@ -157,7 +180,7 @@ export function EditorLayout() {
       a.download = `${project.name.replace(/\s+/g, '_')}.html`
       a.click()
       URL.revokeObjectURL(url)
-    } catch { alert('Erro ao exportar HTML.') }
+    } catch { toast.error('Erro ao exportar HTML.') }
   }, [project])
 
   const handleCopy = useCallback(async (text: string, setter: (v: boolean) => void) => {
@@ -194,7 +217,8 @@ export function EditorLayout() {
         if (!data.elements) data.elements = []
         if (!data.canvas) data.canvas = project.canvas
         setProject(data)
-      } catch { alert('Erro ao importar JSON: arquivo inválido.') }
+        toast.success('Projeto importado com sucesso.')
+      } catch { toast.error('Erro ao importar JSON: arquivo inválido.') }
     }
     reader.readAsText(file)
     e.target.value = ''
@@ -220,7 +244,7 @@ export function EditorLayout() {
       setPngDialogOpen(false)
     } catch (err) {
       console.error('PNG export failed:', err)
-      alert('Erro ao exportar PNG.')
+      toast.error('Erro ao exportar PNG.')
     }
   }, [project.id, project.name])
 
@@ -240,7 +264,7 @@ export function EditorLayout() {
       a.download = `${project.name.replace(/\s+/g, '_')}.zip`
       a.click()
       URL.revokeObjectURL(url)
-    } catch { alert('Erro ao exportar ZIP.') }
+    } catch { toast.error('Erro ao exportar ZIP.') }
   }, [project])
 
   const focusModal = useCallback(() => {}, [])

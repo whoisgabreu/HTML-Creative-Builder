@@ -8,10 +8,12 @@ import { Settings } from '@/pages/Settings'
 import { Admin } from '@/pages/Admin'
 import RequireAuth from '@/components/auth/RequireAuth'
 import RequireAdmin from '@/components/auth/RequireAdmin'
+import { ToastContainer } from '@/components/ui/Toast'
 
 function App() {
   return (
     <BrowserRouter>
+      <ToastContainer />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

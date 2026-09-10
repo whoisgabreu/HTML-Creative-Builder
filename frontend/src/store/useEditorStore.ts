@@ -4,22 +4,15 @@ import type {
   Project,
   Element,
   ElementType,
-  ProjectElement,
-  TextElement,
-  ImageElement,
   ShapeElement,
   ContainerElement,
-  ButtonElement,
   GroupElement,
   PathElement,
   CanvasPreset,
-  CanvasPresetOption,
   CustomFont,
-  Preset,
   TextPreset,
   ButtonPreset,
   ShadowPreset,
-  BorderPreset,
   Template,
   Component,
   Vertex,
@@ -30,6 +23,8 @@ import type { GuideConfig } from '@/types'
 import { shapeToPath, rectToPath } from '@/lib/pathUtils'
 import { CANVAS_PRESETS } from '@/types'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
+import { getElementTypeLabel } from '@/lib/elementLabels'
 
 function migrateElementShadows(el: Record<string, unknown>): Record<string, unknown> {
   if (el.shadowColor !== undefined || el.shadowBlur !== undefined) {
@@ -134,24 +129,16 @@ interface EditorState {  project: Project
   // Group actions
   groupElements: (childIds: string[]) => string
   ungroupElements: (groupId: string) => void
-  addToGroup: (groupId: string, elementId: string) => void
-  removeFromGroup: (groupId: string, elementId: string) => void
 
   reorderLayers: (orderedIds: string[]) => void
-
-  distributeElements: (ids: string[], axis: 'horizontal' | 'vertical') => void
 
   // Container actions
   addToContainer: (containerId: string, elementId: string) => void
   removeFromContainer: (containerId: string, elementId: string) => void
-  nestElement: (containerId: string, elementId: string, x?: number, y?: number) => void
-  removeFromAnyParent: (elementId: string) => void
-  reorderScope: (parentId: string | null, orderedIds: string[]) => void
 
   // Pasta actions
   addPasta: (x: number, y: number, width: number, height: number) => void
   addToPasta: (pastaId: string, elementId: string) => void
-  removeFromPasta: (pastaId: string, elementId: string) => void
 
   // Clip actions
   applyClipSource: (targetId: string, sourceId: string) => void
@@ -165,7 +152,6 @@ interface EditorState {  project: Project
   applyTextPreset: (elementId: string, preset: TextPreset) => void
   applyButtonPreset: (elementId: string, preset: ButtonPreset) => void
   applyShadowPreset: (elementId: string, preset: ShadowPreset) => void
-  applyBorderPreset: (elementId: string, preset: BorderPreset) => void
 
   // Fonts
   addCustomFont: (font: CustomFont) => void
@@ -179,7 +165,7 @@ interface EditorState {  project: Project
   deleteProject: (id: string) => Promise<void>
   loadTemplates: () => Promise<void>
   saveAsTemplate: (name: string, category: string) => Promise<void>
-  applyTemplate: (template: Template) => void
+  applyTemplate: (template: Template) => Promise<string>
   deleteTemplate: (id: string) => Promise<void>
   loadComponents: () => Promise<void>
   saveAsComponent: (name: string, category: string, elementIds: string[]) => Promise<void>
@@ -200,7 +186,6 @@ interface EditorState {  project: Project
 
   undo: () => void
   redo: () => void
-  saveCover: () => Promise<void>
 }
 
 function getNextZIndex(elements: Element[]): number {
@@ -240,17 +225,7 @@ function getAllChildIds(elements: Element[], parentId: string): string[] {
 }
 
 function generateDefaultName(type: ElementType, elements: Element[]): string {
-  const typeNames: Record<string, string> = {
-    text: 'Texto',
-    image: 'Imagem',
-    shape: 'Forma',
-    container: 'Container',
-    button: 'Botão',
-    group: 'Grupo',
-    path: 'Path',
-    pasta: 'Pasta',
-  }
-  const base = typeNames[type] || type
+  const base = getElementTypeLabel(type)
   const count = elements.filter((el) => el.type === type).length + 1
   return `${base} ${count}`
 }
@@ -538,39 +513,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
   },
 
-  distributeElements: (ids, axis) => {
-    pushUndoSnapshot()
-    set((state) => {
-      const elements = state.project.elements.filter((el) => ids.includes(el.id))
-      if (elements.length < 3) return state
-      const sorted = [...elements].sort((a, b) => axis === 'horizontal' ? a.x - b.x : a.y - b.y)
-      const first = sorted[0]
-      const last = sorted[sorted.length - 1]
-      const totalSpan = axis === 'horizontal'
-        ? (last.x + last.width) - first.x
-        : (last.y + last.height) - first.y
-      const totalContentSize = sorted.reduce((sum, el) => sum + (axis === 'horizontal' ? el.width : el.height), 0)
-      const gap = (totalSpan - totalContentSize) / (sorted.length - 1)
-      let currentPos = axis === 'horizontal' ? first.x : first.y
-      const posMap = new Map<string, number>()
-      for (const el of sorted) {
-        posMap.set(el.id, currentPos)
-        currentPos += (axis === 'horizontal' ? el.width : el.height) + gap
-      }
-      return {
-        project: {
-          ...state.project,
-          elements: state.project.elements.map((el) => {
-            const pos = posMap.get(el.id)
-            if (pos === undefined) return el
-            if (axis === 'horizontal') return { ...el, x: pos }
-            return { ...el, y: pos }
-          }),
-        },
-      }
-    })
-  },
-
   selectElement: (id) => set({ selectedElementId: id, selectedElementIds: id ? [id] : [] }),
 
   toggleMultiSelect: (id) =>
@@ -660,40 +602,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
   },
 
-  addToGroup: (groupId, elementId) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.id === groupId && el.type === 'group') {
-            const g = el as GroupElement
-            if (!g.children.includes(elementId)) {
-              return { ...g, children: [...g.children, elementId] }
-            }
-          }
-          return el
-        }),
-      },
-    }))
-  },
-
-  removeFromGroup: (groupId, elementId) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.id === groupId && el.type === 'group') {
-            const g = el as GroupElement
-            return { ...g, children: g.children.filter((c) => c !== elementId) }
-          }
-          return el
-        }),
-      },
-    }))
-  },
-
   addToContainer: (containerId, elementId) => {
     pushUndoSnapshot()
     set((state) => ({
@@ -727,89 +635,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         }),
       },
     }))
-  },
-
-  nestElement: (containerId, elementId, x, y) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.id === elementId) {
-            const positioned = { ...el }
-            if (x !== undefined) positioned.x = x
-            if (y !== undefined) positioned.y = y
-            return positioned
-          }
-          if (el.type === 'container') {
-            const c = el as any
-            const children = (c.children ?? []).filter((ch: string) => ch !== elementId)
-            if (el.id === containerId) return { ...c, children: [...children, elementId] }
-            return { ...c, children }
-          }
-          if (el.type === 'group') {
-            const g = el as GroupElement
-            const children = g.children.filter((cid: string) => cid !== elementId)
-            if (el.id === containerId) return { ...g, children: [...children, elementId] }
-            return { ...g, children }
-          }
-          if (el.type === 'pasta') {
-            const p = el as any
-            const children = (p.children ?? []).filter((ch: string) => ch !== elementId)
-            if (el.id === containerId) return { ...p, children: [...children, elementId] }
-            return { ...p, children }
-          }
-          return el
-        }),
-      },
-      hoverContainerId: null,
-    }))
-  },
-
-  removeFromAnyParent: (elementId) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.type === 'container') {
-            const c = el as any
-            return { ...c, children: (c.children ?? []).filter((ch: string) => ch !== elementId) }
-          }
-          if (el.type === 'group') {
-            const g = el as GroupElement
-            return { ...g, children: g.children.filter((cid: string) => cid !== elementId) }
-          }
-          if (el.type === 'pasta') {
-            const p = el as any
-            return { ...p, children: (p.children ?? []).filter((ch: string) => ch !== elementId) }
-          }
-          return el
-        }),
-      },
-    }))
-  },
-
-  reorderScope: (parentId, orderedIds) => {
-    pushUndoSnapshot()
-    set((state) => {
-      const scopeElements = parentId
-        ? (() => {
-            const parent = state.project.elements.find((el) => el.id === parentId)
-            if (!parent) return []
-            const ids = (parent as any).children ?? []
-            return state.project.elements.filter((el) => ids.includes(el.id))
-          })()
-        : state.project.elements.filter((el) => !state.project.elements.some((p) => (p.type === 'container' || p.type === 'group') && ((p as any).children ?? []).includes(el.id)))
-      const ids = orderedIds.filter((id) => scopeElements.some((el) => el.id === id))
-      const zMap = new Map(ids.map((id, i) => [id, ids.length - 1 - i]))
-      return {
-        project: {
-          ...state.project,
-          elements: state.project.elements.map((el) => (zMap.has(el.id) ? { ...el, zIndex: zMap.get(el.id)! } : el)),
-        },
-      }
-    })
   },
 
   addPasta: (x, y, width, height) => {
@@ -860,22 +685,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
             if (!children.includes(elementId)) {
               return { ...p, children: [...children, elementId] }
             }
-          }
-          return el
-        }),
-      },
-    }))
-  },
-
-  removeFromPasta: (pastaId, elementId) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.id === pastaId && el.type === 'pasta') {
-            const p = el as any
-            return { ...p, children: (p.children ?? []).filter((ch: string) => ch !== elementId) }
           }
           return el
         }),
@@ -1104,30 +913,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }))
   },
 
-  applyBorderPreset: (elementId, preset) => {
-    pushUndoSnapshot()
-    set((state) => ({
-      project: {
-        ...state.project,
-        elements: state.project.elements.map((el) => {
-          if (el.id !== elementId) return el
-          if (el.type === 'shape' || el.type === 'container' || el.type === 'button') {
-            return {
-              ...el,
-              borderRadius: preset.borderRadius,
-              borderWidth: preset.borderWidth,
-              borderStyle: preset.borderStyle,
-            } as Element
-          }
-          if (el.type === 'image') {
-            return { ...el, borderRadius: preset.borderRadius } as Element
-          }
-          return el
-        }),
-      },
-    }))
-  },
-
   // === FONTS ===
 
   addCustomFont: (font) =>
@@ -1143,7 +928,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // === API ACTIONS ===
 
   loadProjects: async () => {
-    const data = await apiFetch('/api/projects')
+    const data = await apiFetch<Project[]>('/api/projects')
     set({ projects: data })
   },
 
@@ -1221,7 +1006,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   loadTemplates: async () => {
-    const data = await apiFetch('/api/templates')
+    const data = await apiFetch<Template[]>('/api/templates')
     set({ templates: data })
   },
 
@@ -1240,7 +1025,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
   },
 
-  applyTemplate: (template) => {
+  applyTemplate: async (template) => {
     const newId = uuidv4()
     const idMap: Record<string, string> = {}
     const elements = template.projectData.elements.map((el: Element) => {
@@ -1255,17 +1040,39 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
       return el
     })
+    const project = {
+      id: newId,
+      name: template.name,
+      canvas: { ...template.projectData.canvas },
+      elements: remapped,
+    }
     resetHistory({ isPersisted: false, isDirty: false })
     set({
-      project: {
-        id: newId,
-        name: template.name,
-        canvas: { ...template.projectData.canvas },
-        elements: remapped,
-      },
+      project,
       selectedElementId: null,
       selectedElementIds: [],
     })
+    try {
+      const created = await apiFetch<Project>('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: project.name,
+          canvas: project.canvas,
+          elements: project.elements,
+        }),
+      })
+      resetHistory({ isPersisted: true, isDirty: false })
+      set((s) => ({
+        project: { ...s.project, id: created.id },
+        projects: s.projects.some((p) => p.id === created.id)
+          ? s.projects
+          : [{ ...created, elements: project.elements }, ...s.projects],
+      }))
+      return created.id
+    } catch {
+      toast.error('Não foi possível salvar o projeto do template.')
+      return newId
+    }
   },
 
   deleteTemplate: async (id: string) => {
@@ -1274,7 +1081,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   loadComponents: async () => {
-    const data = await apiFetch('/api/components')
+    const data = await apiFetch<Component[]>('/api/components')
     set({ components: data })
   },
 
@@ -1340,24 +1147,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       isDirty: true,
     })
     lastUndoAt = 0
-  },
-
-  saveCover: async () => {
-    const state = get()
-    set({ isSaving: true })
-    try {
-      const data = await apiFetch<{ thumbnail: string }>(
-        `/api/projects/${state.project.id}/cover`,
-        { method: 'POST' }
-      )
-      set((s) => ({
-        project: { ...s.project, thumbnail: data.thumbnail },
-        isSaving: false,
-      }))
-    } catch (err) {
-      set({ isSaving: false })
-      throw err
-    }
   },
 
   // === GETTERS ===

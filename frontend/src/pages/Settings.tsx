@@ -18,6 +18,7 @@ import {
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { Copy, KeyRound, Trash2, LogOut } from 'lucide-react'
+import { toast } from '@/lib/toast'
 
 interface McpKey {
   id: string
@@ -72,7 +73,12 @@ export function Settings() {
 
   const handleRevoke = async () => {
     if (!revokeTarget) return
-    await apiFetch(`/api/auth/keys/${revokeTarget.id}`, { method: 'DELETE' })
+    try {
+      await apiFetch(`/api/auth/keys/${revokeTarget.id}`, { method: 'DELETE' })
+      toast.success('Chave revogada.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao revogar chave')
+    }
     setRevokeTarget(null)
     setNewKey(null)
     await loadKeys()
@@ -99,9 +105,9 @@ export function Settings() {
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      alert(`${label} copiado!`)
+      toast.success(`${label} copiado!`)
     } catch {
-      /* clipboard pode falhar */
+      toast.error('Não foi possível copiar.')
     }
   }
 

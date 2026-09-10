@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { apiUpload } from '@/lib/api'
+import { toast } from '@/lib/toast'
 import {
   Select,
   SelectContent,
@@ -18,7 +19,8 @@ import { CodePanel } from './CodePanel'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { isGradient, gradientFirstColor } from '@/lib/gradientUtils'
 import { GradientEditor } from '@/components/ui/GradientEditor'
-import { shapeToPath, verticesToPathData, removeVertex, toggleVertexType, insertVertex } from '@/lib/pathUtils'
+import { verticesToPathData, removeVertex, toggleVertexType, insertVertex } from '@/lib/pathUtils'
+import { getElementTypeLabel } from '@/lib/elementLabels'
 import type {
   TextElement,
   ImageElement,
@@ -280,7 +282,7 @@ function VisualImage({ element }: { element: ImageElement }) {
       const data = await apiUpload('/api/upload/asset', formData)
       handleUrlChange(data.url)
     } catch {
-      alert('Erro ao enviar a imagem local.')
+      toast.error('Erro ao enviar a imagem local.')
     } finally {
       setUploading(false)
     }
@@ -730,17 +732,7 @@ export function PropertiesPanel() {
   }
 
   const isGroup = selectedElement.type === 'group'
-  const typeLabel = {
-    text: 'Texto',
-    image: 'Imagem',
-    shape: 'Forma',
-    container: 'Container',
-    pasta: 'Pasta',
-    button: 'Botão',
-    group: 'Grupo',
-    icon: 'Ícone',
-    path: 'Path',
-  }[selectedElement.type]
+  const typeLabel = getElementTypeLabel(selectedElement.type)
 
   const tabs: { key: Tab; label: string }[] = isGroup
     ? [{ key: 'visual', label: 'Visual' }]

@@ -49,10 +49,6 @@ export function measureTextBounds(
   return result
 }
 
-export function clearTextMeasureCache() {
-  _textMeasureCache.clear()
-}
-
 // ─── Alignment snapping (CTRL + drag) ───
 
 export type AlignmentEdge = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom' | 'canvas-left' | 'canvas-right' | 'canvas-top' | 'canvas-bottom' | 'canvas-centerX' | 'canvas-centerY'
@@ -186,42 +182,4 @@ export function findAlignment(
     y: snapY ?? current.top,
     guides: Array.from(guideMap.values()),
   }
-}
-
-// ─── Distribution ───
-
-export interface DistributionResult {
-  positions: Map<string, number>
-}
-
-export function distributeElements(
-  elements: { id: string; x: number; y: number; width: number; height: number }[],
-  axis: 'horizontal' | 'vertical',
-): DistributionResult | null {
-  if (elements.length < 3) return null
-
-  const sorted = [...elements].sort((a, b) => axis === 'horizontal' ? a.x - b.x : a.y - b.y)
-
-  const first = sorted[0]
-  const last = sorted[sorted.length - 1]
-  const totalSpan = axis === 'horizontal'
-    ? (last.x + last.width) - first.x
-    : (last.y + last.height) - first.y
-
-  const totalContentSize = sorted.reduce((sum, el) => {
-    return sum + (axis === 'horizontal' ? el.width : el.height)
-  }, 0)
-
-  const gap = (totalSpan - totalContentSize) / (sorted.length - 1)
-
-  const positions = new Map<string, number>()
-  let currentPos = axis === 'horizontal' ? first.x : first.y
-
-  for (let i = 0; i < sorted.length; i++) {
-    const el = sorted[i]
-    positions.set(el.id, currentPos)
-    currentPos += (axis === 'horizontal' ? el.width : el.height) + gap
-  }
-
-  return { positions }
 }

@@ -36,10 +36,6 @@ export function formatCombo(combo: string | undefined | null): string {
     .join('+')
 }
 
-export function isUsableCombo(combo: string | null): combo is string {
-  return !!combo
-}
-
 export function findConflicts(
   shortcuts: Record<string, string>,
   exceptId: string,
