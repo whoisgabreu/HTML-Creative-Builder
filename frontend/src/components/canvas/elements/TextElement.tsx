@@ -1,7 +1,7 @@
 import { useRef, useCallback, useLayoutEffect } from 'react'
 import type { TextElement as TextElementType } from '@/types'
 import { useEditorStore } from '@/store/useEditorStore'
-import { getTextStyle } from './elementStyles'
+import { getTextStyle, getPointerEvents, getElementCursor } from './elementStyles'
 import { useElementInteraction } from '../hooks/useElementInteraction'
 
 interface Props {
@@ -55,7 +55,7 @@ export function TextElement({ element, listening = true, stageScale, onEditText 
   }, [element, listening, onEditText, onDragDown, tool])
 
   const style = getTextStyle(element)
-  const cursor = element.locked ? 'default' : tool === 'move' ? 'move' : tool === 'text' ? 'text' : 'default'
+  const cursor = element.locked ? 'default' : getElementCursor(tool)
 
   return (
     <p
@@ -63,7 +63,7 @@ export function TextElement({ element, listening = true, stageScale, onEditText 
       style={{
         ...style,
         cursor,
-        pointerEvents: listening && !element.locked && tool !== 'hand' ? 'auto' : 'none',
+        pointerEvents: getPointerEvents(listening, element.locked, tool),
         userSelect: 'none',
       }}
       onPointerDown={handlePointerDown}

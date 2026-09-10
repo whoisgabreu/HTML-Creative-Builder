@@ -51,9 +51,13 @@ function extractVisibleColor(el: globalThis.Element): string | null {
 
 function sampleTopVisibleColor(clientX: number, clientY: number): string | null {
   const els = document.elementsFromPoint(clientX, clientY)
+  // Artboard ativo (content div [data-canvas-stage])
+  const stage = document.elementFromPoint(clientX, clientY)?.closest('[data-canvas-stage]')
+  if (!stage) return null
   for (const el of els) {
     if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue
-    if (!el.closest('[data-canvas-stage]')) continue
+    // Aceita o stage, seus descendentes (elementos) e ancestrais que o contêm (wrapper do board)
+    if (!(stage.contains(el) || el.contains(stage))) continue
     const color = extractVisibleColor(el)
     if (color) return color
   }

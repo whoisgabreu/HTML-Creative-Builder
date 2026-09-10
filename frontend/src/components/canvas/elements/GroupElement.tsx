@@ -1,6 +1,7 @@
 import { useCallback, type ReactNode } from 'react'
 import type { GroupElement as GroupElementType } from '@/types'
 import { useEditorStore } from '@/store/useEditorStore'
+import { getPointerEvents, getElementCursor } from './elementStyles'
 
 interface Props {
   element: GroupElementType
@@ -87,8 +88,8 @@ export function GroupElement({ element, children, listening = true, stageScale }
           border: isSelected ? '2px dashed #3b82f6' : '1px dashed #94a3b8',
           borderRadius: 4,
           background: 'transparent',
-          pointerEvents: listening && tool !== 'hand' ? 'auto' : 'none',
-          cursor: tool === 'move' ? 'move' : 'default',
+          pointerEvents: getPointerEvents(listening, element.locked, tool),
+          cursor: element.locked ? 'default' : getElementCursor(tool),
         }}
         onPointerDown={handlePointerDown}
       />

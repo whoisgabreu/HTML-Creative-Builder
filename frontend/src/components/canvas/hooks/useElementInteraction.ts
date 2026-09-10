@@ -54,14 +54,21 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
     if (disabled || element.locked) return
     if (e.button !== 0) return
     if (e.ctrlKey || e.metaKey) return
-    e.stopPropagation()
+
+    // O elemento só "captura" o clique em ferramentas que ele manipula.
+    // Em conta-gotas/régua/mão, deixa o evento borbulhar até o artboard.
+    const ownedTool = tool === 'select' || tool === 'move' || tool === 'path' || tool === 'text'
+    if (ownedTool) e.stopPropagation()
 
     const state = useEditorStore.getState()
 
-    // Clicar num elemento sempre ativa o artboard dele (evita highlight no artboard errado)
-    const targetFrame = element.frameId ?? null
-    if (state.activeFrameId !== targetFrame) {
-      state.setActiveFrame(targetFrame)
+    // Clicar num elemento ativa o artboard dele (evita highlight no artboard errado).
+    // Apenas nas ferramentas que o elemento captura — a mão não deve trocar o artboard ativo.
+    if (ownedTool) {
+      const targetFrame = element.frameId ?? null
+      if (state.activeFrameId !== targetFrame) {
+        state.setActiveFrame(targetFrame)
+      }
     }
 
     if (e.shiftKey) {
