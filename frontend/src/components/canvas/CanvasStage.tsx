@@ -1,17 +1,70 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
 import { useEditorStore } from '@/store/useEditorStore'
 import type { TextElement, GroupElement, ContainerElement, Element } from '@/types'
-import type { GuideLine } from '@/lib/utils'
 import { v4 as uuidv4 } from 'uuid'
 import { calculateAllGuides } from '@/lib/guideCalculator'
+import { parseGradient } from '@/lib/gradientUtils'
 import { RenderElement } from './elements/RenderElement'
 import { SelectionOverlay } from './elements/SelectionOverlay'
+
+function alphaOfColor(cssColor: string): number {
+  if (cssColor === 'transparent') return 0
+  const m = cssColor.match(/rgba?\(([^)]+)\)/)
+  if (m) {
+    const parts = m[1].split(',').map((p) => p.trim())
+    if (parts.length >= 4) return Math.min(1, Math.max(0, parseFloat(parts[3])))
+    return 1
+  }
+  if (cssColor.startsWith('#')) {
+    if (cssColor.length === 9) return parseInt(cssColor.slice(7, 9), 16) / 255
+    return 1
+  }
+  return 1
+}
+
+function extractVisibleColor(el: globalThis.Element): string | null {
+  const cs = getComputedStyle(el)
+  // Gradiente → primeira parada visível
+  const bgImage = cs.backgroundImage
+  if (bgImage && bgImage !== 'none' && bgImage.includes('gradient')) {
+    const grad = parseGradient(bgImage)
+    if (grad && grad.stops.length > 0 && grad.stops[0].color) return grad.stops[0].color
+  }
+  // Fundo sólido
+  const bg = cs.backgroundColor
+  if (bg && alphaOfColor(bg) > 0) return bg
+  // SVG fill/stroke
+  if (el instanceof SVGElement) {
+    const fill = cs.fill !== 'none' ? cs.fill : null
+    if (fill && fill !== 'currentColor' && !fill.startsWith('url(')) return fill
+    if (fill === 'currentColor') return cs.color
+    const stroke = cs.stroke !== 'none' ? cs.stroke : null
+    if (stroke && stroke !== 'currentColor' && !stroke.startsWith('url(')) return stroke
+    if (stroke === 'currentColor') return cs.color
+  }
+  // Cor de texto apenas quando definida inline (não herdada)
+  const color = cs.color
+  const inlineColor = (el as unknown as HTMLElement).style?.color
+  if (color && inlineColor && alphaOfColor(color) > 0) return color
+  return null
+}
+
+function sampleTopVisibleColor(clientX: number, clientY: number): string | null {
+  const els = document.elementsFromPoint(clientX, clientY)
+  for (const el of els) {
+    if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue
+    if (!el.closest('[data-canvas-stage]')) continue
+    const color = extractVisibleColor(el)
+    if (color) return color
+  }
+  return null
+}
 
 export function CanvasStage() {
   const {
     project, selectElement, selectedElementIds, updateElement,
     components, addComponentToCanvas, snapToGrid, gridSize, alignmentGuides,
-    canvasZoom, setCanvasZoom, canvasPanX, canvasPanY, setCanvasPan,
+    canvasZoom, canvasPanX, canvasPanY, setCanvasPan,
     tool, eyedropperColor, rulerStart, rulerEnd, guideConfig,
     activeFrameId,
   } = useEditorStore()
@@ -140,29 +193,10 @@ export function CanvasStage() {
     // Eyedropper: pick color
     if (tool === 'eyedropper') {
       e.preventDefault()
-      const coords = localCoords(e.clientX, e.clientY)
-      // Try native EyeDropper API first
-      if ('EyeDropper' in window) {
-        new (window as any).EyeDropper().open().then((result: any) => {
-          useEditorStore.getState().setEyedropperColor(result.sRGBHex)
-          navigator.clipboard?.writeText(result.sRGBHex).catch(() => {})
-        }).catch(() => {})
-      } else {
-        // Fallback: capture canvas content and sample pixel
-        if (stageEl) {
-          import('html2canvas').then(({ default: html2canvas }) => {
-            html2canvas(stageEl, { backgroundColor: null, scale: 1, logging: false, useCORS: true }).then((cvs) => {
-              const px = Math.round(coords.x)
-              const py = Math.round(coords.y)
-              const ctx = cvs.getContext('2d')
-              if (!ctx) return
-              const data = ctx.getImageData(Math.min(px, cvs.width - 1), Math.min(py, cvs.height - 1), 1, 1).data
-              const hex = '#' + [data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, '0')).join('')
-              useEditorStore.getState().setEyedropperColor(hex)
-              navigator.clipboard?.writeText(hex).catch(() => {})
-            }).catch((err) => console.error('html2canvas failed:', err))
-          }).catch((err) => console.error('html2canvas import failed:', err))
-        }
+      const color = sampleTopVisibleColor(e.clientX, e.clientY)
+      if (color) {
+        useEditorStore.getState().setEyedropperColor(color)
+        navigator.clipboard?.writeText(color).catch(() => {})
       }
       return
     }
@@ -171,12 +205,13 @@ export function CanvasStage() {
     if (tool === 'ruler') {
       e.preventDefault()
       const coords = localCoords(e.clientX, e.clientY)
+      const start = { x: coords.x, y: coords.y }
       const state = useEditorStore.getState()
-      state.setRuler({ x: coords.x, y: coords.y }, { x: coords.x, y: coords.y })
+      state.setRuler(start, start)
 
       const onMove = (ev: PointerEvent) => {
         const end = localCoords(ev.clientX, ev.clientY)
-        state.setRuler(state.rulerStart, { x: end.x, y: end.y })
+        state.setRuler(start, { x: end.x, y: end.y })
       }
 
       const onUp = () => {
