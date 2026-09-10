@@ -303,6 +303,17 @@ export function CanvasStage() {
           WebkitUserSelect: 'none',
         }}
       >
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: boardW + BOARD_PAD,
+            height: boardH + BOARD_PAD,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        >
         {[
           {
             frameId: null as string | null,
@@ -367,8 +378,6 @@ export function CanvasStage() {
                   top: 0,
                   width,
                   height,
-                  transform: `scale(${scale})`,
-                  transformOrigin: 'top left',
                   ...(snapToGrid ? {
                     backgroundImage: [
                       'linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
@@ -582,6 +591,7 @@ export function CanvasStage() {
             </div>
           )
         })}
+        </div>
 
         {/* Eyedropper color tooltip */}
         {tool === 'eyedropper' && eyedropperColor && (
