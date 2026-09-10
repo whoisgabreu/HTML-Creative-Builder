@@ -139,7 +139,7 @@ export function CanvasSettingsDialog({ open, onOpenChange }: {
               <Label htmlFor="grid-default" className="text-sm">Tamanho do grid</Label>
               <select
                 id="grid-default"
-                className="h-8 px-2 text-xs border rounded-md bg-white cursor-pointer"
+                className="h-8 px-2 text-xs border rounded-md bg-white dark:bg-muted cursor-pointer"
                 value={canvas.gridSize}
                 onChange={(e) => setCanvasDefaults({ gridSize: Number(e.target.value) })}
               >

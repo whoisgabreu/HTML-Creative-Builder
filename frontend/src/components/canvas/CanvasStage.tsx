@@ -280,7 +280,7 @@ export function CanvasStage() {
   return (
     <div
       ref={containerRef}
-      className="flex-1 flex items-center justify-center bg-[#e2e8f0] overflow-hidden select-none"
+      className="flex-1 flex items-center justify-center bg-[#e2e8f0] dark:bg-muted overflow-hidden select-none"
       style={{ cursor: tool === 'hand' ? 'grab' : tool === 'eyedropper' || tool === 'ruler' ? 'crosshair' : 'default' }}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -290,7 +290,7 @@ export function CanvasStage() {
           width: stageW,
           height: stageH,
           transform: `translate(${canvasPanX}px, ${canvasPanY}px)`,
-          background: '#ffffff',
+          background: 'var(--canvas-bg)',
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
           userSelect: 'none',
           WebkitUserSelect: 'none',

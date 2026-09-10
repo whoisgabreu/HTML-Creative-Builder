@@ -229,7 +229,7 @@ export function Admin() {
           </div>
 
           {loading ? (
-            <div className="rounded-lg border bg-white overflow-hidden">
+            <div className="rounded-lg border bg-white dark:bg-background overflow-hidden">
               <div className="p-4 space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="flex items-center gap-4">
@@ -243,7 +243,7 @@ export function Admin() {
           ) : filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum usuário encontrado.</p>
           ) : (
-            <div className="rounded-lg border bg-white overflow-hidden">
+            <div className="rounded-lg border bg-white dark:bg-background overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">

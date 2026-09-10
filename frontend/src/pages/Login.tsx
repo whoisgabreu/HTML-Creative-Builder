@@ -29,7 +29,7 @@ export function Login() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-sm bg-white rounded-xl border p-8 shadow-sm">
+      <div className="w-full max-w-sm bg-white dark:bg-card rounded-xl border p-8 shadow-sm">
         <h1 className="text-lg font-bold text-primary text-center">HTML Creative Builder</h1>
         <p className="text-sm text-muted-foreground text-center mt-1 mb-6">Entre na sua conta</p>
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -17,7 +17,7 @@ export function ToastContainer() {
         <div
           key={t.id}
           role="status"
-          className="flex items-start gap-2 rounded-lg border border-border bg-white shadow-lg px-3 py-2.5 text-sm animate-in fade-in slide-in-from-top-2"
+          className="flex items-start gap-2 rounded-lg border border-border bg-white dark:bg-card shadow-lg px-3 py-2.5 text-sm animate-in fade-in slide-in-from-top-2"
         >
           {icons[t.type]}
           <span className="flex-1 text-foreground break-words">{t.message}</span>

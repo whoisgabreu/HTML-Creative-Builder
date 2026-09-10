@@ -94,6 +94,8 @@
 
     --background: #ffffff;
 
+    --canvas-bg: #ffffff;
+
     --foreground: #252525;
 
     --card: #ffffff;
@@ -160,6 +162,8 @@
 .dark {
 
     --background: #252525;
+
+    --canvas-bg: #3a3a3a;
 
     --foreground: #fbfbfb;
 
