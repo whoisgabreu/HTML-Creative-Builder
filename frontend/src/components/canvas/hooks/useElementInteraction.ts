@@ -47,7 +47,7 @@ function getEdgesForElement(el: Element, overrideX?: number, overrideY?: number)
 export function useElementInteraction({ element, scale, disabled }: UseElementInteractionOptions) {
   const selectElement = useEditorStore((s) => s.selectElement)
   const toggleMultiSelect = useEditorStore((s) => s.toggleMultiSelect)
-  const moveElement = useEditorStore((s) => s.moveElement)
+  const moveElements = useEditorStore((s) => s.moveElements)
   const tool = useEditorStore((s) => s.tool)
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
@@ -63,11 +63,16 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
 
     if (tool !== 'select' && tool !== 'move') return
 
-    if (tool === 'select') {
+    const state = useEditorStore.getState()
+
+    if (tool === 'select' && !state.selectedElementIds.includes(element.id)) {
       selectElement(element.id)
     }
 
-    if (tool !== 'move') return
+    const currentSelected = useEditorStore.getState().selectedElementIds
+    const idsToMove = currentSelected.includes(element.id)
+      ? currentSelected
+      : [element.id]
 
     const startX = e.clientX
     const startY = e.clientY
@@ -89,7 +94,8 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
         newY = Math.round(newY / state.gridSize) * state.gridSize
       }
 
-      if (ev.ctrlKey || ev.metaKey) {
+      // Alinhamento (Ctrl+drag) apenas para elemento único
+      if ((ev.ctrlKey || ev.metaKey) && idsToMove.length === 1) {
         const allEls = state.project.elements
         const childIds = getAllChildIds(allEls)
         const topLevel = allEls.filter((el) => !childIds.has(el.id))
@@ -124,7 +130,7 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
         state.setAlignmentGuides([])
       }
 
-      moveElement(element.id, newX, newY)
+      moveElements(idsToMove, newX - elX, newY - elY)
     }
 
     const onUp = () => {
@@ -135,7 +141,7 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
 
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
-  }, [element, scale, disabled, selectElement, toggleMultiSelect, moveElement, tool])
+  }, [element, scale, disabled, selectElement, toggleMultiSelect, moveElements, tool])
 
   return { onPointerDown }
 }

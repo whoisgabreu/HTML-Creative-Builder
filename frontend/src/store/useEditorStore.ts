@@ -124,6 +124,7 @@ interface EditorState {  project: Project
   selectAll: () => void
 
   moveElement: (id: string, x: number, y: number) => void
+  moveElements: (ids: string[], dx: number, dy: number) => void
   resizeElement: (id: string, width: number, height: number) => void
   rotateElement: (id: string, rotation: number) => void
 
@@ -657,6 +658,34 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       if (!element) return state
       const dx = x - element.x
       const dy = y - element.y
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            idsToMove.has(el.id) ? { ...el, x: el.x + dx, y: el.y + dy } : el
+          ),
+        },
+      }
+    })
+  },
+
+  moveElements: (ids, dx, dy) => {
+    if (ids.length === 0 || (dx === 0 && dy === 0)) return
+    pushUndoSnapshot()
+    set((state) => {
+      const selected = new Set(ids)
+      const idsToMove = new Set<string>()
+      for (const id of ids) {
+        const el = state.project.elements.find((e) => e.id === id)
+        if (!el) continue
+        const isChildOfSelection = state.project.elements.some(
+          (p) => selected.has(p.id) && (p.type === 'container' || p.type === 'group' || p.type === 'pasta')
+            && (p.children ?? []).includes(id)
+        )
+        if (isChildOfSelection) continue
+        idsToMove.add(id)
+        for (const cid of getAllChildIds(state.project.elements, id)) idsToMove.add(cid)
+      }
       return {
         project: {
           ...state.project,
