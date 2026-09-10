@@ -24,6 +24,7 @@ import { generateHTML, projectForFrame } from '@/exporters/htmlExporter'
 import { apiFetchBlob } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { GuideLayoutPanel } from '@/components/panels/GuideLayoutPanel'
+import { Layers, SlidersHorizontal, Boxes, Type, Frame, Ruler } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -377,27 +378,27 @@ export function EditorLayout() {
       )}
 
       {/* Floating modals */}
-      <FloatingModal id="layers" title="Camadas" open={layersOpen} onClose={() => setLayersOpen(false)} onFocus={focusModal} defaultPosition={{ x: 20, y: 80 }} defaultSize={{ width: 300, height: 500 }}>
+      <FloatingModal id="layers" title="Camadas" icon={<Layers className="size-3.5" />} open={layersOpen} onClose={() => setLayersOpen(false)} onFocus={focusModal} defaultPosition={{ x: 20, y: 80 }} defaultSize={{ width: 300, height: 500 }}>
         <LayersPanel />
       </FloatingModal>
 
-      <FloatingModal id="properties" title="Propriedades" open={propertiesOpen} onClose={() => setPropertiesOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 80 }} defaultSize={{ width: 320, height: 520 }}>
+      <FloatingModal id="properties" title="Propriedades" icon={<SlidersHorizontal className="size-3.5" />} open={propertiesOpen} onClose={() => setPropertiesOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 80 }} defaultSize={{ width: 320, height: 520 }}>
         <PropertiesPanel />
       </FloatingModal>
 
-      <FloatingModal id="components" title="Componentes" open={componentsOpen} onClose={() => setComponentsOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 200 }} defaultSize={{ width: 300, height: 400 }}>
+      <FloatingModal id="components" title="Componentes" icon={<Boxes className="size-3.5" />} open={componentsOpen} onClose={() => setComponentsOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 200 }} defaultSize={{ width: 300, height: 400 }}>
         <ComponentLibrary />
       </FloatingModal>
 
-      <FloatingModal id="fonts" title="Fontes" open={fontsOpen} onClose={() => setFontsOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 300 }} defaultSize={{ width: 300, height: 350 }}>
+      <FloatingModal id="fonts" title="Fontes" icon={<Type className="size-3.5" />} open={fontsOpen} onClose={() => setFontsOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 300 }} defaultSize={{ width: 300, height: 350 }}>
         <FontUploader />
       </FloatingModal>
 
-      <FloatingModal id="canvas-settings" title="Tamanho do Canvas" open={canvasOpen} onClose={() => setCanvasOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 150 }} defaultSize={{ width: 300, height: 250 }}>
+      <FloatingModal id="canvas-settings" title="Tamanho do Canvas" icon={<Frame className="size-3.5" />} open={canvasOpen} onClose={() => setCanvasOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 360, y: 150 }} defaultSize={{ width: 300, height: 250 }}>
         <CanvasSizeSelector />
       </FloatingModal>
 
-      <FloatingModal id="guide-layout" title="Layout de Guias" open={guidesOpen} onClose={() => setGuidesOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 380, y: 100 }} defaultSize={{ width: 340, height: 520 }}>
+      <FloatingModal id="guide-layout" title="Layout de Guias" icon={<Ruler className="size-3.5" />} open={guidesOpen} onClose={() => setGuidesOpen(false)} onFocus={focusModal} defaultPosition={{ x: window.innerWidth - 380, y: 100 }} defaultSize={{ width: 340, height: 520 }}>
         <GuideLayoutPanel />
       </FloatingModal>
 

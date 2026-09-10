@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { ColorPicker } from '@/components/ui/color-picker'
-import { AccordionItem } from '@/components/ui/accordion'
+import { PanelSection } from '@/components/ui/accordion'
 import { Eye, EyeOff, Lock, Unlock, Plus, Trash2 } from 'lucide-react'
 import type { Element, FilterProps, BlendMode, TextElement, ButtonElement, ContainerElement, ImageElement, ShapeElement, ShadowDef, DropShadowDef } from '@/types'
 import { SHADOW_PRESETS } from '@/data/presets'
@@ -111,7 +111,7 @@ function FilterControl({
 }
 
 export function AdvancedProperties({ element }: { element: Element }) {
-  const { updateElement, removeElement, moveElement, resizeElement, applyShadowPreset } = useEditorStore()
+  const { updateElement, removeElement, applyShadowPreset } = useEditorStore()
 
   const filter = element.filter || {}
   const backdropFilter = element.backdropFilter || {}
@@ -184,44 +184,10 @@ export function AdvancedProperties({ element }: { element: Element }) {
   }
 
   return (
-    <div className="space-y-2">
-      {/* ─── Posição ─── */}
-      <AccordionItem title="Posição">
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <Label className="text-xs">X</Label>
-            <Input type="number" value={Math.round(element.x)} onChange={(e) => moveElement(element.id, Number(e.target.value), element.y)} />
-          </div>
-          <div>
-            <Label className="text-xs">Y</Label>
-            <Input type="number" value={Math.round(element.y)} onChange={(e) => moveElement(element.id, element.x, Number(e.target.value))} />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <Label className="text-xs">Largura</Label>
-            <Input type="number" value={Math.round(element.width)} onChange={(e) => resizeElement(element.id, Number(e.target.value), element.height)} />
-          </div>
-          <div>
-            <Label className="text-xs">Altura</Label>
-            <Input type="number" value={Math.round(element.height)} onChange={(e) => resizeElement(element.id, element.width, Number(e.target.value))} />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <Label className="text-xs">Rotação</Label>
-            <Input type="number" value={Math.round(element.rotation)} onChange={(e) => updateElement(element.id, { rotation: Number(e.target.value) })} />
-          </div>
-          <div>
-            <Label className="text-xs">Opacidade</Label>
-            <Input type="number" min={0} max={1} step={0.05} value={element.opacity} onChange={(e) => updateElement(element.id, { opacity: Number(e.target.value) })} />
-          </div>
-        </div>
-      </AccordionItem>
-
+    <div className="space-y-0">
       {/* ─── Tipografia ─── */}
       {hasFont && (
-        <AccordionItem title="Tipografia">
+        <PanelSection title="Tipografia">
           <div className="col-span-2">
             <Label className="text-xs">Fonte</Label>
             <FontFamilySelect
@@ -295,12 +261,12 @@ export function AdvancedProperties({ element }: { element: Element }) {
               <Input type="number" value={letterSpacing} onChange={(e) => updateElement(element.id, { letterSpacing: Number(e.target.value) })} />
             </div>
           </div>
-        </AccordionItem>
+        </PanelSection>
       )}
 
       {/* ─── Aparência ─── */}
       {(hasBorder || hasPadding) && (
-        <AccordionItem title="Aparência">
+        <PanelSection title="Aparência">
           {hasBorder && (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -343,11 +309,11 @@ export function AdvancedProperties({ element }: { element: Element }) {
               </div>
             </div>
           )}
-        </AccordionItem>
+        </PanelSection>
       )}
 
       {/* ─── Sombra ─── */}
-      <AccordionItem title={`Sombra${shadows.length > 0 ? ` (${shadows.length})` : ''}`} defaultOpen={false}>
+      <PanelSection title={`Sombra${shadows.length > 0 ? ` (${shadows.length})` : ''}`} defaultOpen={false}>
         <div className="grid grid-cols-2 gap-1 mb-2">
           {SHADOW_PRESETS.map((preset) => (
             <Button
@@ -467,10 +433,10 @@ export function AdvancedProperties({ element }: { element: Element }) {
             Adicionar Sombra
           </Button>
         </div>
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Drop Shadow (Filtro) ─── */}
-      <AccordionItem title={`Drop Shadow${(element.dropShadow ?? []).length > 0 ? ` (${(element.dropShadow ?? []).length})` : ''}`} defaultOpen={false}>
+      <PanelSection title={`Drop Shadow${(element.dropShadow ?? []).length > 0 ? ` (${(element.dropShadow ?? []).length})` : ''}`} defaultOpen={false}>
         <p className="text-[10px] text-muted-foreground mb-2">Sombra que segue o contorno do elemento (incluindo clip-paths).</p>
         <div className="space-y-3">
           {(element.dropShadow ?? []).map((ds, i) => (
@@ -555,34 +521,34 @@ export function AdvancedProperties({ element }: { element: Element }) {
             Adicionar Drop Shadow
           </Button>
         </div>
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Vidro (Glassmorphism) ─── */}
-      <AccordionItem title="Vidro">
+      <PanelSection title="Vidro" defaultOpen={false}>
         <p className="text-[10px] text-muted-foreground mb-2">O efeito só aparece com preenchimento semitransparente — ao ativar o Blur isso é feito automaticamente.</p>
         <FilterControl label="Blur" value={backdropFilter.blur ?? 0} min={0} max={50} step={1} onChange={(v) => updateBackdropFilter('blur', v)} />
         <FilterControl label="Brilho" value={backdropFilter.brightness ?? 100} min={0} max={200} step={5} onChange={(v) => updateBackdropFilter('brightness', v !== 100 ? v : undefined)} />
         <FilterControl label="Contraste" value={backdropFilter.contrast ?? 100} min={0} max={200} step={5} onChange={(v) => updateBackdropFilter('contrast', v !== 100 ? v : undefined)} />
         <FilterControl label="Escala de Cinza" value={backdropFilter.grayscale ?? 0} min={0} max={100} step={5} onChange={(v) => updateBackdropFilter('grayscale', v)} />
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Filtros ─── */}
-      <AccordionItem title="Filtros">
+      <PanelSection title="Filtros" defaultOpen={false}>
         <FilterControl label="Blur" value={filter.blur ?? 0} min={0} max={100} step={1} onChange={(v) => updateFilter('blur', v)} />
         <FilterControl label="Brilho" value={filter.brightness ?? 100} min={0} max={200} step={5} onChange={(v) => updateFilter('brightness', v !== 100 ? v : undefined)} />
         <FilterControl label="Contraste" value={filter.contrast ?? 100} min={0} max={200} step={5} onChange={(v) => updateFilter('contrast', v !== 100 ? v : undefined)} />
         <FilterControl label="Escala de Cinza" value={filter.grayscale ?? 0} min={0} max={100} step={5} onChange={(v) => updateFilter('grayscale', v)} />
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Transformar ─── */}
-      <AccordionItem title="Transformar">
+      <PanelSection title="Transformar" defaultOpen={false}>
         <Slider label="Escala" value={scale} onValueChange={(v: number) => updateElement(element.id, { scale: v })} min={0.1} max={3} step={0.1} />
         <Slider label="Distorcer X" value={skewX} onValueChange={(v: number) => updateElement(element.id, { skewX: v })} min={-45} max={45} step={1} />
         <Slider label="Distorcer Y" value={skewY} onValueChange={(v: number) => updateElement(element.id, { skewY: v })} min={-45} max={45} step={1} />
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Mesclagem ─── */}
-      <AccordionItem title="Mesclagem">
+      <PanelSection title="Mesclagem" defaultOpen={false}>
         <div>
           <Label className="text-xs">Modo de Mesclagem</Label>
           <Select value={blendMode} onValueChange={(v: string | null) => v && updateElement(element.id, { blendMode: v as BlendMode })}>
@@ -594,10 +560,10 @@ export function AdvancedProperties({ element }: { element: Element }) {
             </SelectContent>
           </Select>
         </div>
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Geral ─── */}
-      <AccordionItem title="Geral">
+      <PanelSection title="Geral" defaultOpen={false}>
         <div>
           <Label className="text-xs">Z-Index</Label>
           <Input type="number" value={element.zIndex} onChange={(e) => updateElement(element.id, { zIndex: Number(e.target.value) })} />
@@ -612,10 +578,10 @@ export function AdvancedProperties({ element }: { element: Element }) {
             {locked ? 'Bloqueado' : 'Liberado'}
           </Button>
         </div>
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── CSS Customizado ─── */}
-      <AccordionItem title="CSS Customizado">
+      <PanelSection title="CSS Customizado" defaultOpen={false}>
         <div>
           <Label className="text-xs">Propriedades CSS (uma por linha)</Label>
           <Textarea
@@ -629,14 +595,14 @@ export function AdvancedProperties({ element }: { element: Element }) {
             Para propriedades sem controle visual acima.
           </p>
         </div>
-      </AccordionItem>
+      </PanelSection>
 
       {/* ─── Ações ─── */}
-      <AccordionItem title="Ações">
+      <PanelSection title="Ações" defaultOpen={false}>
         <Button variant="destructive" size="sm" className="w-full text-xs" onClick={() => removeElement(element.id)}>
           Remover Elemento
         </Button>
-      </AccordionItem>
+      </PanelSection>
     </div>
   )
 }

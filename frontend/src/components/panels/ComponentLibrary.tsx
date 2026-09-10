@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { Component } from '@/types'
+import { Boxes } from 'lucide-react'
 
 export function ComponentLibrary() {
   const {
@@ -20,7 +21,6 @@ export function ComponentLibrary() {
     selectedElementIds,
     project,
   } = useEditorStore()
-  const [open, setOpen] = useState(true)
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   const [compName, setCompName] = useState('')
   const [compCategory, setCompCategory] = useState('general')
@@ -43,39 +43,40 @@ export function ComponentLibrary() {
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
-      >
-        Componentes
-        <svg
-          className={`h-4 w-4 transition-transform text-muted-foreground ${open ? 'rotate-180' : ''}`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      {open && (
-        <div className="px-3 pb-4 space-y-2">
-          {selectedElementIds.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full text-xs"
-              onClick={() => setSaveDialogOpen(true)}
-            >
-              Salvar Selecionados como Componente
-            </Button>
-          )}
-          <div className="grid grid-cols-2 gap-1">
+      <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Componentes</p>
+        {components.length > 0 && (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+            {components.length}
+          </span>
+        )}
+      </div>
+      <div className="space-y-2 p-3">
+        {selectedElementIds.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-xs"
+            onClick={() => setSaveDialogOpen(true)}
+          >
+            Salvar Selecionados como Componente
+          </Button>
+        )}
+        {components.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground">
+              <Boxes className="size-4" />
+            </span>
+            <p className="text-xs text-muted-foreground">
+              Selecione elementos e salve como componente.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
             {components.map((comp) => (
               <div
                 key={comp.id}
-                className="border rounded p-2 text-xs cursor-grab hover:bg-muted transition-colors"
+                className="cursor-grab rounded-lg border border-border/70 p-2 text-xs transition-colors hover:border-muted-foreground/40 hover:bg-muted/40"
                 draggable
                 onDragStart={(e) => handleDragStart(e, comp)}
                 onClick={() => {
@@ -84,18 +85,16 @@ export function ComponentLibrary() {
                   addComponentToCanvas(comp, cx, cy)
                 }}
               >
-                <div className="font-medium truncate">{comp.name}</div>
-                <div className="text-[10px] text-muted-foreground">{comp.category}</div>
+                <div className="flex items-center gap-1.5 font-medium truncate">
+                  <Boxes className="size-3 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{comp.name}</span>
+                </div>
+                <div className="mt-0.5 text-[10px] text-muted-foreground">{comp.category}</div>
               </div>
             ))}
           </div>
-          {components.length === 0 && (
-            <p className="text-[10px] text-muted-foreground">
-              Selecione elementos e salve como componente.
-            </p>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
         <DialogContent className="max-w-sm">

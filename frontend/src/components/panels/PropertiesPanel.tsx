@@ -36,6 +36,39 @@ import type {
 } from '@/types'
 import { getIconPaths, ICON_NAMES } from '@/lib/iconData'
 import { TEXT_PRESETS, BUTTON_PRESETS } from '@/data/presets'
+import { SegmentedControl } from '@/components/ui/segmented'
+import { PanelSection } from '@/components/ui/accordion'
+import { FieldGrid, NumberField } from '@/components/ui/field'
+import {
+  Eye, EyeOff, Lock, Unlock, MousePointerClick,
+  Type as TypeIcon, Image as ImageIcon, Square, Box, FolderOpen,
+  Group as GroupIcon, PenTool, Shapes,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  text: TypeIcon,
+  image: ImageIcon,
+  shape: Square,
+  container: Box,
+  pasta: FolderOpen,
+  button: MousePointerClick,
+  group: GroupIcon,
+  path: PenTool,
+  icon: Shapes,
+}
+
+const CONTENT_TITLES: Record<string, string> = {
+  text: 'Texto',
+  image: 'Imagem',
+  shape: 'Forma',
+  container: 'Container',
+  pasta: 'Pasta',
+  button: 'Botão',
+  group: 'Grupo',
+  path: 'Caminho',
+  icon: 'Ícone',
+}
 
 function VisualIcon({ element }: { element: IconElement }) {
   const { updateElement } = useEditorStore()
@@ -442,7 +475,7 @@ function VisualImage({ element }: { element: ImageElement }) {
 }
 
 function VisualShape({ element }: { element: ShapeElement }) {
-  const { updateElement, getElement } = useEditorStore()
+  const { updateElement } = useEditorStore()
   const bg = element.backgroundColor || '#000000'
   const isGrad = isGradient(bg)
   return (
@@ -462,25 +495,15 @@ function VisualShape({ element }: { element: ShapeElement }) {
         </Select>
       </div>
       <div>
-        <Label className="text-xs">Tipo de Preenchimento</Label>
-        <div className="flex gap-1">
-          <Button
-            variant={!isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bg) })}
-          >
-            Sólida
-          </Button>
-          <Button
-            variant={isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
-          >
-            Gradiente
-          </Button>
-        </div>
+        <Label className="text-xs">Preenchimento</Label>
+        <SegmentedControl
+          size="xs"
+          items={[{ value: 'solid', label: 'Sólida' }, { value: 'gradient', label: 'Gradiente' }]}
+          value={isGrad ? 'gradient' : 'solid'}
+          onChange={(v) => updateElement(element.id, {
+            backgroundColor: v === 'gradient' ? 'linear-gradient(135deg, #3b82f6, #8b5cf6)' : gradientFirstColor(bg),
+          })}
+        />
       </div>
       {isGrad ? (
         <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
@@ -506,26 +529,16 @@ function VisualContainer({ element }: { element: ContainerElement }) {
   const isGrad = isGradient(bg)
   return (
     <div className="space-y-2">
-      <div>
-        <Label className="text-xs">Tipo de Preenchimento</Label>
-        <div className="flex gap-1">
-          <Button
-            variant={!isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bg) })}
-          >
-            Sólida
-          </Button>
-          <Button
-            variant={isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
-          >
-            Gradiente
-          </Button>
-        </div>
+<div>
+        <Label className="text-xs">Preenchimento</Label>
+        <SegmentedControl
+          size="xs"
+          items={[{ value: 'solid', label: 'Sólida' }, { value: 'gradient', label: 'Gradiente' }]}
+          value={isGrad ? 'gradient' : 'solid'}
+          onChange={(v) => updateElement(element.id, {
+            backgroundColor: v === 'gradient' ? 'linear-gradient(135deg, #94a3b8, #64748b)' : '#94a3b8',
+          })}
+        />
       </div>
       {isGrad ? (
         <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
@@ -573,26 +586,16 @@ function VisualPasta({ element }: { element: PastaElement }) {
   const isGrad = isGradient(bg)
   return (
     <div className="space-y-2">
-      <div>
-        <Label className="text-xs">Tipo de Preenchimento</Label>
-        <div className="flex gap-1">
-          <Button
-            variant={!isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: '#94a3b8' })}
-          >
-            Sólida
-          </Button>
-          <Button
-            variant={isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #94a3b8, #64748b)' })}
-          >
-            Gradiente
-          </Button>
-        </div>
+<div>
+        <Label className="text-xs">Preenchimento</Label>
+        <SegmentedControl
+          size="xs"
+          items={[{ value: 'solid', label: 'Sólida' }, { value: 'gradient', label: 'Gradiente' }]}
+          value={isGrad ? 'gradient' : 'solid'}
+          onChange={(v) => updateElement(element.id, {
+            backgroundColor: v === 'gradient' ? 'linear-gradient(135deg, #3b82f6, #8b5cf6)' : gradientFirstColor(bg),
+          })}
+        />
       </div>
       {isGrad ? (
         <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
@@ -650,25 +653,15 @@ function VisualButton({ element }: { element: ButtonElement }) {
         <Input value={element.content} onChange={(e) => updateElement(element.id, { content: e.target.value })} />
       </div>
       <div>
-        <Label className="text-xs">Tipo de Preenchimento</Label>
-        <div className="flex gap-1">
-          <Button
-            variant={!isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: gradientFirstColor(bg) })}
-          >
-            Sólida
-          </Button>
-          <Button
-            variant={isGrad ? 'default' : 'outline'}
-            size="sm"
-            className="text-xs flex-1 h-7"
-            onClick={() => updateElement(element.id, { backgroundColor: 'linear-gradient(135deg, #3b82f6, #8b5cf6)' })}
-          >
-            Gradiente
-          </Button>
-        </div>
+        <Label className="text-xs">Preenchimento</Label>
+        <SegmentedControl
+          size="xs"
+          items={[{ value: 'solid', label: 'Sólida' }, { value: 'gradient', label: 'Gradiente' }]}
+          value={isGrad ? 'gradient' : 'solid'}
+          onChange={(v) => updateElement(element.id, {
+            backgroundColor: v === 'gradient' ? 'linear-gradient(135deg, #3b82f6, #8b5cf6)' : gradientFirstColor(bg),
+          })}
+        />
       </div>
       {isGrad ? (
         <GradientEditor value={bg} onChange={(v) => updateElement(element.id, { backgroundColor: v })} />
@@ -712,19 +705,21 @@ type Tab = 'visual' | 'codigo'
 export function PropertiesPanel() {
   const selectedElement = useEditorStore((s) => s.getSelectedElement())
   const updateElement = useEditorStore((s) => s.updateElement)
+  const moveElement = useEditorStore((s) => s.moveElement)
+  const resizeElement = useEditorStore((s) => s.resizeElement)
   const project = useEditorStore((s) => s.project)
   const [tab, setTab] = useState<Tab>('visual')
-  const [open, setOpen] = useState(true)
 
   if (!selectedElement) {
     return (
-      <div className="border-b">
-        <div className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-foreground">
-          Propriedades
-        </div>
-        <div className="px-3 pb-4">
-          <p className="text-xs text-muted-foreground">
-            Selecione um elemento para editar suas propriedades.
+      <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+        <span className="grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground">
+          <MousePointerClick className="size-5" />
+        </span>
+        <div>
+          <p className="text-sm font-medium text-foreground">Nenhum elemento selecionado</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Clique em um elemento no canvas para editar suas propriedades.
           </p>
         </div>
       </div>
@@ -733,112 +728,150 @@ export function PropertiesPanel() {
 
   const isGroup = selectedElement.type === 'group'
   const typeLabel = getElementTypeLabel(selectedElement.type)
+  const TypeIcon = TYPE_ICONS[selectedElement.type] ?? MousePointerClick
+  const contentTitle = CONTENT_TITLES[selectedElement.type] ?? 'Conteúdo'
 
-  const tabs: { key: Tab; label: string }[] = isGroup
-    ? [{ key: 'visual', label: 'Visual' }]
-    : [
-        { key: 'visual', label: 'Visual' },
-        { key: 'codigo', label: 'Código' },
-      ]
+  const handleToggleVisible = () =>
+    updateElement(selectedElement.id, { visible: !selectedElement.visible })
+  const handleToggleLocked = () =>
+    updateElement(selectedElement.id, { locked: !selectedElement.locked })
 
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
-      >
-        {typeLabel}
-        <svg className={`h-4 w-4 transition-transform text-muted-foreground ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      {open && (
-        <>
-          <div className="flex gap-1 px-3 pb-2 border-b">
-            {tabs.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                  tab === t.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="px-3 pb-4 pt-2 space-y-4">
-            {tab === 'visual' && (
-              <>
-                <div>
-                  <Label className="text-xs">Descrição</Label>
-                  <Textarea
-                    value={selectedElement.description ?? ''}
-                    onChange={(e) => updateElement(selectedElement.id, { description: e.target.value })}
-                    rows={2}
-                  />
-                </div>
-                {selectedElement.type === 'text' && <VisualText element={selectedElement as TextElement} />}
-                {selectedElement.type === 'image' && <VisualImage element={selectedElement as ImageElement} />}
-                {selectedElement.type === 'shape' && <VisualShape element={selectedElement as ShapeElement} />}
-                {selectedElement.type === 'container' && <VisualContainer element={selectedElement as ContainerElement} />}
-                {selectedElement.type === 'pasta' && <VisualPasta element={selectedElement as PastaElement} />}
-                {selectedElement.type === 'button' && <VisualButton element={selectedElement as ButtonElement} />}
-                {selectedElement.type === 'group' && <VisualGroup element={selectedElement as GroupElement} />}
-                {selectedElement.type === 'path' && <VisualPath element={selectedElement as PathElement} />}
-                {selectedElement.type === 'icon' && <VisualIcon element={selectedElement as IconElement} />}
-                {!isGroup && (
-                  <>
-                    <div className="border-t pt-3 space-y-2">
-                      <p className="text-xs font-medium text-foreground">Moldura</p>
-                      {selectedElement.clipSourceId ? (
-                        <div className="space-y-1">
-                          <p className="text-[10px] text-muted-foreground">
-                            Clip ativo de: {project.elements.find((el) => el.id === selectedElement.clipSourceId)?.name || 'desconhecido'}
-                          </p>
-                          <Button variant="outline" size="sm" className="w-full text-xs h-7" onClick={() => useEditorStore.getState().removeClip(selectedElement.id)}>
-                            Remover moldura
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="space-y-1">
-                          <select
-                            className="w-full h-7 rounded-md border border-input bg-transparent px-2 text-xs"
-                            value=""
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                useEditorStore.getState().applyClipSource(selectedElement.id, e.target.value)
-                              }
-                            }}
-                          >
-                            <option value="">Usar como moldura...</option>
-                            {project.elements
-                              .filter((el) => el.id !== selectedElement.id)
-                              .map((el) => (
-                                <option key={el.id} value={el.id}>
-                                  {el.name || el.type} (z{el.zIndex})
-                                </option>
-                              ))}
-                          </select>
-                          <Button variant="outline" size="sm" className="w-full text-xs h-7" onClick={() => useEditorStore.getState().createClipShape(selectedElement.id)}>
-                            Criar forma para moldura
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                    <div className="border-t pt-3" />
-                    <AdvancedProperties element={selectedElement as Element} />
-                  </>
+    <div className="flex flex-col">
+      {/* Barra contextual */}
+      <div className="flex items-center gap-2.5 border-b border-border/60 bg-muted/20 px-3 py-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-background text-foreground ring-1 ring-border/60">
+          <TypeIcon className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold text-foreground">{typeLabel}</p>
+          <p className="truncate text-[10px] text-muted-foreground">{selectedElement.name || 'Sem nome'}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleToggleVisible}
+            title={selectedElement.visible ? 'Ocultar' : 'Mostrar'}
+            aria-label={selectedElement.visible ? 'Ocultar elemento' : 'Mostrar elemento'}
+            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          >
+            {selectedElement.visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleLocked}
+            title={selectedElement.locked ? 'Liberar' : 'Bloquear'}
+            aria-label={selectedElement.locked ? 'Liberar elemento' : 'Bloquear elemento'}
+            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          >
+            {selectedElement.locked ? <Lock className="size-3.5" /> : <Unlock className="size-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Abas */}
+      <div className="border-b border-border/60 px-3 py-2">
+        <SegmentedControl
+          size="xs"
+          items={[
+            { value: 'visual', label: 'Visual' },
+            ...(!isGroup ? [{ value: 'codigo', label: 'Código' }] : []),
+          ]}
+          value={tab}
+          onChange={(v) => setTab(v as Tab)}
+        />
+      </div>
+
+      {tab === 'visual' ? (
+        <div className="pb-2">
+          <PanelSection title={contentTitle}>
+            {selectedElement.type === 'text' && <VisualText element={selectedElement as TextElement} />}
+            {selectedElement.type === 'image' && <VisualImage element={selectedElement as ImageElement} />}
+            {selectedElement.type === 'shape' && <VisualShape element={selectedElement as ShapeElement} />}
+            {selectedElement.type === 'container' && <VisualContainer element={selectedElement as ContainerElement} />}
+            {selectedElement.type === 'pasta' && <VisualPasta element={selectedElement as PastaElement} />}
+            {selectedElement.type === 'button' && <VisualButton element={selectedElement as ButtonElement} />}
+            {selectedElement.type === 'group' && <VisualGroup element={selectedElement as GroupElement} />}
+            {selectedElement.type === 'path' && <VisualPath element={selectedElement as PathElement} />}
+            {selectedElement.type === 'icon' && <VisualIcon element={selectedElement as IconElement} />}
+            {!isGroup && (
+              <div className="pt-1">
+                <Label className="text-[11px] font-medium text-muted-foreground">Descrição</Label>
+                <Textarea
+                  value={selectedElement.description ?? ''}
+                  onChange={(e) => updateElement(selectedElement.id, { description: e.target.value })}
+                  rows={2}
+                  placeholder="Opcional"
+                />
+              </div>
+            )}
+          </PanelSection>
+
+          {!isGroup && (
+            <>
+              <PanelSection title="Posição">
+                <FieldGrid>
+                  <NumberField label="X" value={selectedElement.x} onChange={(v) => moveElement(selectedElement.id, v, selectedElement.y)} />
+                  <NumberField label="Y" value={selectedElement.y} onChange={(v) => moveElement(selectedElement.id, selectedElement.x, v)} />
+                </FieldGrid>
+                <FieldGrid>
+                  <NumberField label="Largura" value={selectedElement.width} onChange={(v) => resizeElement(selectedElement.id, v, selectedElement.height)} />
+                  <NumberField label="Altura" value={selectedElement.height} onChange={(v) => resizeElement(selectedElement.id, selectedElement.width, v)} />
+                </FieldGrid>
+                <FieldGrid>
+                  <NumberField label="Rotação" value={selectedElement.rotation} onChange={(v) => updateElement(selectedElement.id, { rotation: v })} />
+                  <NumberField label="Opacidade" value={selectedElement.opacity} min={0} max={1} step={0.05} onChange={(v) => updateElement(selectedElement.id, { opacity: v })} />
+                </FieldGrid>
+              </PanelSection>
+
+              <PanelSection title="Moldura">
+                {selectedElement.clipSourceId ? (
+                  <div className="space-y-2">
+                    <p className="text-[11px] text-muted-foreground">
+                      Clip ativo de:{' '}
+                      <span className="font-medium text-foreground">
+                        {project.elements.find((el) => el.id === selectedElement.clipSourceId)?.name || 'desconhecido'}
+                      </span>
+                    </p>
+                    <Button variant="outline" size="sm" className="w-full text-xs h-7" onClick={() => useEditorStore.getState().removeClip(selectedElement.id)}>
+                      Remover moldura
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <select
+                      className="w-full h-8 rounded-md border border-input bg-transparent px-2 text-xs"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          useEditorStore.getState().applyClipSource(selectedElement.id, e.target.value)
+                        }
+                      }}
+                    >
+                      <option value="">Usar como moldura...</option>
+                      {project.elements
+                        .filter((el) => el.id !== selectedElement.id)
+                        .map((el) => (
+                          <option key={el.id} value={el.id}>
+                            {el.name || el.type} (z{el.zIndex})
+                          </option>
+                        ))}
+                    </select>
+                    <Button variant="outline" size="sm" className="w-full text-xs h-7" onClick={() => useEditorStore.getState().createClipShape(selectedElement.id)}>
+                      Criar forma para moldura
+                    </Button>
+                  </div>
                 )}
-              </>
-            )}
-            {tab === 'codigo' && !isGroup && (
-              <CodePanel element={selectedElement as Element} />
-            )}
-          </div>
-        </>
+              </PanelSection>
+            </>
+          )}
+
+          <AdvancedProperties element={selectedElement as Element} />
+        </div>
+      ) : (
+        <div className="px-3 py-3">
+          <CodePanel element={selectedElement as Element} />
+        </div>
       )}
     </div>
   )

@@ -1,14 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Rnd } from 'react-rnd'
 import { X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface FloatingModalProps {
   id: string
   title: string
+  icon?: ReactNode
   open: boolean
   onClose: () => void
   onFocus?: () => void
-  children: React.ReactNode
+  children: ReactNode
   defaultPosition?: { x: number; y: number }
   defaultSize?: { width: number; height: number }
   minWidth?: number
@@ -17,6 +19,7 @@ interface FloatingModalProps {
 
 export function FloatingModal({
   title,
+  icon,
   open,
   onClose,
   onFocus,
@@ -79,24 +82,27 @@ export function FloatingModal({
         role="dialog"
         aria-label={title}
         tabIndex={-1}
-        className="flex flex-col h-full bg-white dark:bg-background border border-border rounded-lg shadow-xl overflow-hidden focus:outline-none"
+        className="flex flex-col h-full rounded-xl border border-border bg-white dark:bg-background shadow-[0_8px_40px_-12px_rgba(0,0,0,0.25)] overflow-hidden focus:outline-none"
       >
         {/* Title bar — drag handle */}
-        <div className="modal-drag-handle flex items-center justify-between px-3 py-2 bg-muted/50 border-b cursor-move select-none shrink-0">
-          <span className="text-xs font-medium text-foreground truncate">{title}</span>
+        <div className="modal-drag-handle flex items-center gap-2 border-b border-border/60 bg-gradient-to-b from-muted/70 to-muted/30 px-3 py-2 cursor-move select-none shrink-0">
+          {icon && (
+            <span className="flex size-6 items-center justify-center rounded-md bg-background/80 text-muted-foreground ring-1 ring-border/60">
+              {icon}
+            </span>
+          )}
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{title}</span>
           <button
             type="button"
             aria-label={`Fechar ${title}`}
             onClick={onClose}
-            className="rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
         </div>
         {/* Content */}
-        <div className="flex-1 overflow-y-auto">
-          {children}
-        </div>
+        <div className={cn('flex-1 overflow-y-auto')}>{children}</div>
       </div>
     </Rnd>
   )

@@ -169,6 +169,14 @@ export function LayersPanel() {
 
   return (
     <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Camadas</p>
+        {sorted.length > 0 && (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+            {sorted.length}
+          </span>
+        )}
+      </div>
       <ScrollArea className="flex-1">
         {sorted.length === 0 ? (
           <p className="text-xs text-muted-foreground px-2 py-8 text-center">
