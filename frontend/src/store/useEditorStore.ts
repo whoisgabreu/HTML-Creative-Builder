@@ -124,7 +124,7 @@ interface EditorState {  project: Project
   selectAll: () => void
 
   moveElement: (id: string, x: number, y: number) => void
-  moveElements: (ids: string[], dx: number, dy: number) => void
+  moveElements: (ids: string[], anchorId: string, newX: number, newY: number) => void
   resizeElement: (id: string, width: number, height: number) => void
   rotateElement: (id: string, rotation: number) => void
 
@@ -669,12 +669,17 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
   },
 
-  moveElements: (ids, dx, dy) => {
-    if (ids.length === 0 || (dx === 0 && dy === 0)) return
+  moveElements: (ids, anchorId, newX, newY) => {
     pushUndoSnapshot()
     set((state) => {
+      const anchor = state.project.elements.find((e) => e.id === anchorId)
+      if (!anchor) return state
+      const dx = newX - anchor.x
+      const dy = newY - anchor.y
+      if (dx === 0 && dy === 0) return state
       const selected = new Set(ids)
       const idsToMove = new Set<string>()
+      idsToMove.add(anchorId)
       for (const id of ids) {
         const el = state.project.elements.find((e) => e.id === id)
         if (!el) continue

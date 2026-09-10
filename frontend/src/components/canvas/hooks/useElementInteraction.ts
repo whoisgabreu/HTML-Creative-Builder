@@ -130,7 +130,7 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
         state.setAlignmentGuides([])
       }
 
-      moveElements(idsToMove, newX - elX, newY - elY)
+      moveElements(idsToMove, element.id, newX, newY)
     }
 
     const onUp = () => {
