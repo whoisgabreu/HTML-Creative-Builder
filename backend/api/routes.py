@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Response
 from database import get_connection, init_db
 from models.project import ProjectCreate, ProjectUpdate, ProjectResponse
 from exporters.html_exporter import generate_html
@@ -149,6 +149,46 @@ async def update_project_cover(project_id: str, user: dict = Depends(get_current
     conn.commit()
     conn.close()
     return {"thumbnail": thumb}
+
+
+@router.post("/{project_id}/export-png")
+async def export_project_png(project_id: str, user: dict = Depends(get_current_user)):
+    from services.screenshot_service import get_screenshot_service
+
+    conn = get_connection()
+    existing = conn.execute(
+        "SELECT * FROM projects WHERE id = ? AND user_id = ?", (project_id, user["id"])
+    ).fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    current_data = json.loads(existing["data"])
+    html = generate_html(current_data)
+    canvas = current_data.get("canvas", {"width": 1080, "height": 1080})
+    w = int(canvas.get("width", 1080))
+    h = int(canvas.get("height", 1080))
+
+    ss = get_screenshot_service()
+    if not ss.ready:
+        try:
+            await ss.initialize()
+        except Exception:
+            pass
+    if not ss.ready:
+        conn.close()
+        raise HTTPException(status_code=503, detail="Screenshot service indisponível")
+
+    png_bytes, warnings = await ss.render(html, w, h)
+    conn.close()
+
+    if warnings:
+        print(f"PNG export warnings for project {project_id}: {warnings}")
+
+    if not png_bytes:
+        raise HTTPException(status_code=503, detail="Falha ao gerar PNG")
+
+    return Response(content=png_bytes, media_type="image/png")
 
 
 @router.delete("/{project_id}")

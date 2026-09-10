@@ -47,14 +47,25 @@ class ScreenshotService:
 
     @staticmethod
     async def _wait_for_resources(page):
-        """Aguarda fontes e decode de todas as imagens antes da captura."""
+        """Aguarda fontes e carregamento completo de todas as imagens antes da captura."""
         try:
             await page.evaluate(
                 """async () => {
+                    // Wait for fonts
                     if (document.fonts && document.fonts.ready) {
                         await document.fonts.ready;
                     }
-                    await Promise.all([...document.images].map(img => img.decode().catch(() => {})));
+                    // Wait for all images to finish loading (up to 10s per image)
+                    const imgs = [...document.images];
+                    await Promise.all(imgs.map(img => {
+                        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+                        return new Promise((resolve) => {
+                            const timeout = setTimeout(() => resolve(), 10000);
+                            img.onload = img.onerror = () => { clearTimeout(timeout); resolve(); };
+                        });
+                    }));
+                    // Then decode all loaded images
+                    await Promise.all(imgs.map(img => img.decode().catch(() => {})));
                 }"""
             )
         except Exception:
@@ -86,7 +97,7 @@ class ScreenshotService:
 
         try:
             html = self._inject_base(html)
-            await page.set_content(html, wait_until="networkidle")
+            await page.set_content(html, wait_until="domcontentloaded")
             await self._wait_for_resources(page)
             warnings = await self._collect_warnings(page)
             png_bytes = await page.screenshot(

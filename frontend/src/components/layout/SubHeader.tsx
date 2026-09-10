@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { generateHTML } from '@/exporters/htmlExporter'
-import { exportPNG } from '@/lib/pngExporter'
+import { apiFetchBlob } from '@/lib/api'
 import JSZip from 'jszip'
 import { v4 as uuidv4 } from 'uuid'
 import type { TextElement, ImageElement, ShapeElement, ContainerElement, ButtonElement, PathElement, IconElement, Element } from '@/types'
@@ -408,22 +408,19 @@ export function SubHeader() {
     e.target.value = ''
   }
 
-  const exportPNGDataUrl = async (): Promise<string> => {
-    const { project } = useEditorStore.getState()
-    return exportPNG(project)
-  }
-
   const handleExportPNG = async () => {
     try {
-      const dataUrl = await exportPNGDataUrl()
-      const link = document.createElement('a')
-      link.download = `${project.name.replace(/\s+/g, '_')}.png`
-      link.href = dataUrl
-      link.click()
+      const blob = await apiFetchBlob(`/api/projects/${project.id}/export-png`, { method: 'POST' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${project.name.replace(/\s+/g, '_')}.png`
+      a.click()
+      URL.revokeObjectURL(url)
       setPngDialogOpen(false)
     } catch (err) {
       console.error('PNG export failed:', err)
-      alert('Erro ao exportar PNG. Verifique o console para detalhes.')
+      alert('Erro ao exportar PNG.')
     }
   }
 
@@ -433,9 +430,8 @@ export function SubHeader() {
       const html = generateHTML(project)
       zip.file('index.html', html)
       try {
-        const dataUrl = await exportPNGDataUrl()
-        const base64 = dataUrl.split(',')[1]
-        zip.file('preview.png', base64, { base64: true })
+        const pngBlob = await apiFetchBlob(`/api/projects/${project.id}/export-png`, { method: 'POST' })
+        zip.file('preview.png', pngBlob)
       } catch {
         // PNG generation failed, skip preview
       }

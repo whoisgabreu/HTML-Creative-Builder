@@ -20,8 +20,7 @@ import { useSettingsStore } from '@/store/useSettingsStore'
 import { TOOL_META } from '@/lib/tools'
 import { normalizeCombo } from '@/lib/shortcutUtils'
 import { generateHTML } from '@/exporters/htmlExporter'
-import { exportPNG } from '@/lib/pngExporter'
-import { captureCanvas } from '@/lib/canvasScreenshot'
+import { apiFetchBlob } from '@/lib/api'
 import { GuideLayoutPanel } from '@/components/panels/GuideLayoutPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -209,37 +208,21 @@ export function EditorLayout() {
     setTemplateName('')
   }, [templateName, templateCategory, saveAsTemplate, loadTemplates])
 
-  const exportPNGDataUrl = useCallback(async (): Promise<string> => {
-    const { project: p } = useEditorStore.getState()
-    return exportPNG(p)
-  }, [])
-
   const handleExportPNG = useCallback(async () => {
     try {
-      const dataUrl = await exportPNGDataUrl()
-      const link = document.createElement('a')
-      link.download = `${project.name.replace(/\s+/g, '_')}.png`
-      link.href = dataUrl
-      link.click()
+      const blob = await apiFetchBlob(`/api/projects/${project.id}/export-png`, { method: 'POST' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${project.name.replace(/\s+/g, '_')}.png`
+      a.click()
+      URL.revokeObjectURL(url)
       setPngDialogOpen(false)
     } catch (err) {
       console.error('PNG export failed:', err)
-      alert('Erro ao exportar PNG. Verifique o console para detalhes.')
+      alert('Erro ao exportar PNG.')
     }
-  }, [exportPNGDataUrl, project.name])
-
-  const handlePrintCanvas = useCallback(async () => {
-    try {
-      const dataUrl = await captureCanvas(project)
-      const link = document.createElement('a')
-      link.download = `${project.name.replace(/\s+/g, '_')}_print.png`
-      link.href = dataUrl
-      link.click()
-    } catch (err) {
-      console.error('Print canvas failed:', err)
-      alert('Erro ao capturar canvas. Verifique o console para detalhes.')
-    }
-  }, [project])
+  }, [project.id, project.name])
 
   const handleExportZIP = useCallback(async () => {
     try {
@@ -247,9 +230,8 @@ export function EditorLayout() {
       const html = generateHTML(project)
       zip.file('index.html', html)
       try {
-        const dataUrl = await exportPNGDataUrl()
-        const base64 = dataUrl.split(',')[1]
-        zip.file('preview.png', base64, { base64: true })
+        const pngBlob = await apiFetchBlob(`/api/projects/${project.id}/export-png`, { method: 'POST' })
+        zip.file('preview.png', pngBlob)
       } catch { /* skip */ }
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
@@ -259,7 +241,7 @@ export function EditorLayout() {
       a.click()
       URL.revokeObjectURL(url)
     } catch { alert('Erro ao exportar ZIP.') }
-  }, [project, exportPNGDataUrl])
+  }, [project])
 
   const focusModal = useCallback(() => {}, [])
 
@@ -279,7 +261,6 @@ export function EditorLayout() {
         onPreview={() => { setPreviewDialogOpen(true); setPreviewFullscreen(false) }}
         onExportHTML={handleExport}
         onExportPNG={() => setPngDialogOpen(true)}
-        onPrintCanvas={handlePrintCanvas}
         onExportZIP={handleExportZIP}
         onExportJSON={handleExportJSON}
         onImportJSON={() => jsonInputRef.current?.click()}
