@@ -71,11 +71,6 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
       }
     }
 
-    if (e.shiftKey) {
-      toggleMultiSelect(element.id)
-      return
-    }
-
     // Ferramenta Path: apenas seleciona o elemento (edição de vértices acontece no PathEditor)
     if (tool === 'path') {
       if (!useEditorStore.getState().selectedElementIds.includes(element.id)) {
@@ -84,84 +79,96 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
       return
     }
 
-    if (tool !== 'select' && tool !== 'move') return
-
-    if ((tool === 'select' || tool === 'move') && !useEditorStore.getState().selectedElementIds.includes(element.id)) {
-      selectElement(element.id)
+    // Seleção: seleciona apenas (não move)
+    if (tool === 'select') {
+      if (e.shiftKey) {
+        toggleMultiSelect(element.id)
+        return
+      }
+      if (!useEditorStore.getState().selectedElementIds.includes(element.id)) {
+        selectElement(element.id)
+      }
+      return
     }
 
-    const currentSelected = useEditorStore.getState().selectedElementIds
-    const idsToMove = currentSelected.includes(element.id)
-      ? currentSelected
-      : [element.id]
+    // Mover: move apenas (não seleciona)
+    if (tool === 'move') {
+      if (e.shiftKey) return
 
-    const startX = e.clientX
-    const startY = e.clientY
-    const elX = element.x
-    const elY = element.y
+      const currentSelected = useEditorStore.getState().selectedElementIds
+      const idsToMove = currentSelected.includes(element.id)
+        ? currentSelected
+        : [element.id]
 
-    const onMove = (ev: PointerEvent) => {
-      const dx = (ev.clientX - startX) / scale
-      const dy = (ev.clientY - startY) / scale
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return
+      const startX = e.clientX
+      const startY = e.clientY
+      const elX = element.x
+      const elY = element.y
 
-      let newX = elX + dx
-      let newY = elY + dy
+      const onMove = (ev: PointerEvent) => {
+        const dx = (ev.clientX - startX) / scale
+        const dy = (ev.clientY - startY) / scale
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return
 
-      const state = useEditorStore.getState()
+        let newX = elX + dx
+        let newY = elY + dy
 
-      if (state.snapToGrid) {
-        newX = Math.round(newX / state.gridSize) * state.gridSize
-        newY = Math.round(newY / state.gridSize) * state.gridSize
-      }
+        const st = useEditorStore.getState()
 
-      // Alinhamento (Ctrl+drag) apenas para elemento único
-      if ((ev.ctrlKey || ev.metaKey) && idsToMove.length === 1) {
-        const allEls = state.project.elements
-        const childIds = getAllChildIds(allEls)
-        const topLevel = allEls.filter((el) => !childIds.has(el.id))
-
-        const currentEdges = getEdgesForElement(element, newX, newY)
-
-        const otherEdges: ElementEdges[] = []
-        for (const el of topLevel) {
-          if (el.id === element.id) continue
-          const edges = getEdgesForElement(el)
-          if (edges) otherEdges.push(edges)
+        if (st.snapToGrid) {
+          newX = Math.round(newX / st.gridSize) * st.gridSize
+          newY = Math.round(newY / st.gridSize) * st.gridSize
         }
 
-        // Canvas edges
-        const cw = state.project.canvas.width
-        const ch = state.project.canvas.height
-        otherEdges.push(
-          { id: '__canvas__', left: 0, right: cw, centerX: cw / 2, top: 0, bottom: ch, centerY: ch / 2 },
-        )
+        // Alinhamento (Ctrl+drag) apenas para elemento único
+        if ((ev.ctrlKey || ev.metaKey) && idsToMove.length === 1) {
+          const allEls = st.project.elements
+          const childIds = getAllChildIds(allEls)
+          const topLevel = allEls.filter((el) => !childIds.has(el.id))
 
-        if (currentEdges) {
-          const result = findAlignment(currentEdges, otherEdges)
-          if (result) {
-            newX = result.x
-            newY = result.y
-            state.setAlignmentGuides(result.guides)
-          } else {
-            state.setAlignmentGuides([])
+          const currentEdges = getEdgesForElement(element, newX, newY)
+
+          const otherEdges: ElementEdges[] = []
+          for (const el of topLevel) {
+            if (el.id === element.id) continue
+            const edges = getEdgesForElement(el)
+            if (edges) otherEdges.push(edges)
           }
+
+          // Canvas edges
+          const cw = st.project.canvas.width
+          const ch = st.project.canvas.height
+          otherEdges.push(
+            { id: '__canvas__', left: 0, right: cw, centerX: cw / 2, top: 0, bottom: ch, centerY: ch / 2 },
+          )
+
+          if (currentEdges) {
+            const result = findAlignment(currentEdges, otherEdges)
+            if (result) {
+              newX = result.x
+              newY = result.y
+              st.setAlignmentGuides(result.guides)
+            } else {
+              st.setAlignmentGuides([])
+            }
+          }
+        } else {
+          st.setAlignmentGuides([])
         }
-      } else {
-        state.setAlignmentGuides([])
+
+        moveElements(idsToMove, element.id, newX, newY)
       }
 
-      moveElements(idsToMove, element.id, newX, newY)
-    }
+      const onUp = () => {
+        useEditorStore.getState().setAlignmentGuides([])
+        document.removeEventListener('pointermove', onMove)
+        document.removeEventListener('pointerup', onUp)
+      }
 
-    const onUp = () => {
-      useEditorStore.getState().setAlignmentGuides([])
-      document.removeEventListener('pointermove', onMove)
-      document.removeEventListener('pointerup', onUp)
+      document.addEventListener('pointermove', onMove)
+      document.addEventListener('pointerup', onUp)
+      return
     }
-
-    document.addEventListener('pointermove', onMove)
-    document.addEventListener('pointerup', onUp)
   }, [element, scale, disabled, selectElement, toggleMultiSelect, moveElements, tool])
 
   return { onPointerDown }

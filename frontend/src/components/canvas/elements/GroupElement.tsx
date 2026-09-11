@@ -28,44 +28,50 @@ export function GroupElement({ element, children, listening = true, stageScale }
     const targetFrame = element.frameId ?? null
     if (st.activeFrameId !== targetFrame) st.setActiveFrame(targetFrame)
 
-    if (e.shiftKey) {
-      st.toggleMultiSelect(element.id)
+    // Seleção: seleciona apenas (não move)
+    if (tool === 'select') {
+      if (e.shiftKey) {
+        st.toggleMultiSelect(element.id)
+        return
+      }
+      if (!useEditorStore.getState().selectedElementIds.includes(element.id)) {
+        st.selectElement(element.id)
+      }
       return
     }
 
-    if (tool !== 'select' && tool !== 'move') return
+    // Mover: move apenas (não seleciona)
+    if (tool === 'move') {
+      if (e.shiftKey) return
 
-    if (!useEditorStore.getState().selectedElementIds.includes(element.id)) {
-      st.selectElement(element.id)
-    }
+      const startX = e.clientX
+      const startY = e.clientY
+      const elX = element.x
+      const elY = element.y
 
-    const startX = e.clientX
-    const startY = e.clientY
-    const elX = element.x
-    const elY = element.y
+      const onMove = (ev: PointerEvent) => {
+        const dx = (ev.clientX - startX) / stageScale
+        const dy = (ev.clientY - startY) / stageScale
+        let newX = elX + dx
+        let newY = elY + dy
 
-    const onMove = (ev: PointerEvent) => {
-      const dx = (ev.clientX - startX) / stageScale
-      const dy = (ev.clientY - startY) / stageScale
-      let newX = elX + dx
-      let newY = elY + dy
+        const cur = useEditorStore.getState()
+        if (cur.snapToGrid) {
+          newX = Math.round(newX / cur.gridSize) * cur.gridSize
+          newY = Math.round(newY / cur.gridSize) * cur.gridSize
+        }
 
-      const cur = useEditorStore.getState()
-      if (cur.snapToGrid) {
-        newX = Math.round(newX / cur.gridSize) * cur.gridSize
-        newY = Math.round(newY / cur.gridSize) * cur.gridSize
+        cur.moveElements([element.id], element.id, newX, newY)
       }
 
-      cur.moveElements([element.id], element.id, newX, newY)
-    }
+      const onUp = () => {
+        document.removeEventListener('pointermove', onMove)
+        document.removeEventListener('pointerup', onUp)
+      }
 
-    const onUp = () => {
-      document.removeEventListener('pointermove', onMove)
-      document.removeEventListener('pointerup', onUp)
+      document.addEventListener('pointermove', onMove)
+      document.addEventListener('pointerup', onUp)
     }
-
-    document.addEventListener('pointermove', onMove)
-    document.addEventListener('pointerup', onUp)
   }, [element, listening, stageScale, tool])
 
   if (storeChildren.length === 0) return null
