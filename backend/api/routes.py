@@ -110,8 +110,17 @@ async def update_project_cover(project_id: str, user: dict = Depends(get_current
         raise HTTPException(status_code=404, detail="Project not found")
 
     current_data = json.loads(existing["data"])
-    html = generate_html(current_data)
-    canvas = current_data.get("canvas", {"width": 1080, "height": 1080})
+    # Capa mostra apenas o criativo raiz (elementos sem frameId)
+    cover_data = {
+        "name": current_data.get("name", "Creative"),
+        "canvas": current_data.get("canvas", {"width": 1080, "height": 1080}),
+        "elements": [
+            el for el in current_data.get("elements", []) if not el.get("frameId")
+        ],
+        "palette": current_data.get("palette"),
+    }
+    html = generate_html(cover_data)
+    canvas = cover_data["canvas"]
     w = int(canvas.get("width", 1080))
     h = int(canvas.get("height", 1080))
 

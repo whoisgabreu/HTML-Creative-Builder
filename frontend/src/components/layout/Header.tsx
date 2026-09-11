@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/lib/toast'
 import { toggleTheme } from '@/lib/theme'
-import { Moon, Sun } from 'lucide-react'
+import { Camera, Moon, Sun } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -19,9 +19,10 @@ import {
 
 export function Header() {
   const navigate = useNavigate()
-  const { project, setProjectName, saveProject, isSaving, isDirty } = useEditorStore()
+  const { project, setProjectName, saveProject, saveCover, isSaving, isDirty, isPersisted } = useEditorStore()
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [savedFlash, setSavedFlash] = useState(false)
+  const [coverLoading, setCoverLoading] = useState(false)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
 
   const handleSave = async () => {
@@ -32,6 +33,20 @@ export function Header() {
       toast.success('Projeto salvo.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Falha ao salvar o projeto.')
+    }
+  }
+
+  const handleCover = async () => {
+    if (coverLoading) return
+    setCoverLoading(true)
+    try {
+      if (!isPersisted) await saveProject()
+      await saveCover()
+      toast.success('Capa atualizada.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao gerar a capa.')
+    } finally {
+      setCoverLoading(false)
     }
   }
 
@@ -62,6 +77,16 @@ export function Header() {
         />
         <Button size="sm" variant={isDirty ? 'default' : 'ghost'} className="text-[10px] h-6 px-2" onClick={handleSave} disabled={isSaving || !isDirty}>
           {savedFlash ? '✓' : isSaving ? '…' : 'Salvar'}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={handleCover}
+          disabled={coverLoading}
+          title="Atualizar capa do criativo"
+          aria-label="Atualizar capa do criativo"
+        >
+          {coverLoading ? <span className="text-[10px]">…</span> : <Camera className="size-3.5" />}
         </Button>
         <Button
           variant="ghost"

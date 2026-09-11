@@ -185,6 +185,7 @@ interface EditorState {  project: Project
   loadProjects: () => Promise<void>
   loadProject: (id: string) => Promise<void>
   saveProject: () => Promise<void>
+  saveCover: () => Promise<void>
   createProject: (canvas?: { width: number; height: number }) => Promise<string>
   deleteProject: (id: string) => Promise<void>
   loadTemplates: () => Promise<void>
@@ -1257,6 +1258,21 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       set({ isSaving: false })
       throw err
     }
+  },
+
+  saveCover: async () => {
+    const state = get()
+    if (!state.isPersisted) return
+    const data = await apiFetch<{ thumbnail: string }>(
+      `/api/projects/${state.project.id}/cover`,
+      { method: 'POST' },
+    )
+    set((s) => ({
+      project: { ...s.project, thumbnail: data.thumbnail },
+      projects: s.projects.map((p) =>
+        p.id === s.project.id ? { ...p, thumbnail: data.thumbnail } : p,
+      ),
+    }))
   },
 
   createProject: async (canvas) => {
