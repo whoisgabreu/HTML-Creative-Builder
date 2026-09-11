@@ -115,6 +115,8 @@ def handle_createCreative(state: CreativeState, args: dict) -> dict:
     height = args.get("height", 1080)
     palette_id = args.get("paletteId") or None
     state.elements = []
+    state.frames = []
+    state.current_frame = None
     state.next_ids = {}
     state.layer_counters = {}
     state.created_at = time.time()
@@ -128,6 +130,7 @@ def handle_createCreative(state: CreativeState, args: dict) -> dict:
         "canvas": dict(state.canvas),
         "paletteId": palette_id,
         "elementCount": 0,
+        **state.list_frames(),
     }
 
 
@@ -209,6 +212,7 @@ def handle_loadCreative(state: CreativeState, args: dict) -> dict:
 
     state.elements = list(elements)
     state.frames = list(project.get("frames") or [])
+    state.current_frame = None
     state.next_ids = {}
     state.layer_counters = {}
     state.rebuild_counters()
@@ -236,7 +240,82 @@ def handle_loadCreative(state: CreativeState, args: dict) -> dict:
         "paletteId": state.palette_id,
         "elementCount": state.element_count(),
         "elements": summary,
+        **state.list_frames(),
     }
+
+
+def handle_createFrame(state: CreativeState, args: dict) -> dict:
+    width = int(args.get("width") or 0) or None
+    height = int(args.get("height") or 0) or None
+    name = (args.get("name") or "").strip() or None
+    frame = state.add_frame(width=width, height=height, name=name)
+    return {
+        "frameId": frame["id"],
+        "name": frame["name"],
+        "width": frame["width"],
+        "height": frame["height"],
+        "activeFrameId": state.current_frame,
+        "elementCount": state.element_count(),
+    }
+
+
+def handle_listFrames(state: CreativeState, args: dict) -> dict:
+    return state.list_frames()
+
+
+def handle_setActiveFrame(state: CreativeState, args: dict) -> dict:
+    frame_id = args.get("frameId", "")
+    if not state.set_active_frame(frame_id):
+        return _err(f"Artboard '{frame_id}' não encontrado. Use listFrames para ver os disponíveis.")
+    return state.list_frames()
+
+
+def handle_removeFrame(state: CreativeState, args: dict) -> dict:
+    frame_id = args.get("frameId", "")
+    if frame_id in (None, "", "root"):
+        return _err("O artboard base (raiz) não pode ser removido.")
+    if not state.remove_frame(frame_id):
+        return _err(f"Artboard '{frame_id}' não encontrado.")
+    return {"removed": frame_id, "elementCount": state.element_count(), **state.list_frames()}
+
+
+def handle_duplicateFrame(state: CreativeState, args: dict) -> dict:
+    frame_id = args.get("frameId") or None
+    if frame_id in ("root", ""):
+        frame_id = None
+    new_frame = state.duplicate_frame(frame_id)
+    if new_frame is None:
+        return _err(f"Artboard '{args.get('frameId')}' não encontrado.")
+    return {
+        "frameId": new_frame["id"],
+        "name": new_frame["name"],
+        "width": new_frame["width"],
+        "height": new_frame["height"],
+        "activeFrameId": state.current_frame,
+        "elementCount": state.element_count(),
+    }
+
+
+def handle_resizeFrame(state: CreativeState, args: dict) -> dict:
+    frame_id = args.get("frameId") or None
+    if frame_id in ("root", ""):
+        frame_id = None
+    width = int(args["width"])
+    height = int(args["height"])
+    if frame_id is None:
+        state.canvas["width"] = max(16, width)
+        state.canvas["height"] = max(16, height)
+    elif not state.resize_frame(frame_id, width, height):
+        return _err(f"Artboard '{args.get('frameId')}' não encontrado.")
+    return state.list_frames()
+
+
+def handle_renameFrame(state: CreativeState, args: dict) -> dict:
+    frame_id = args["frameId"]
+    name = args["name"]
+    if not state.rename_frame(frame_id, name):
+        return _err(f"Artboard '{frame_id}' não encontrado.")
+    return {"frameId": frame_id, "name": name, **state.list_frames()}
 
 
 def handle_listCreatives(state: CreativeState, args: dict) -> dict:
@@ -924,7 +1003,13 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
     import base64
 
     project = state.to_project_json(state.name or "Creative Export")
-    html = generate_html(project)
+    frame_id = args.get("frame") or None
+    export_sub = state.frame_export_project(frame_id)
+    if export_sub is None:
+        return _err(f"Artboard '{frame_id}' não encontrado.")
+    html = generate_html(export_sub)
+    canvas_w = int(export_sub["canvas"]["width"])
+    canvas_h = int(export_sub["canvas"]["height"])
 
     png_b64 = ""
     png_bytes = None
@@ -938,8 +1023,6 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
             except Exception as e:
                 logger.warning(f"Screenshot init failed: {e}")
         if ss.ready:
-            canvas_w = state.canvas["width"]
-            canvas_h = state.canvas["height"]
             png_bytes, render_warnings = await ss.render(html, canvas_w, canvas_h)
             if png_bytes:
                 png_b64 = base64.b64encode(png_bytes).decode("utf-8")
@@ -965,6 +1048,7 @@ async def handle_exportCreative(state: CreativeState, args: dict) -> dict:
         "html": html,
         "png": f"data:image/png;base64,{png_b64}" if png_b64 else "",
         "elementCount": state.element_count(),
+        **state.list_frames(),
     }
     if render_warnings:
         result["renderWarnings"] = render_warnings
@@ -1133,4 +1217,11 @@ TOOL_HANDLERS = {
     "exportCreative": handle_exportCreative,
     "loadCreative": handle_loadCreative,
     "listCreatives": handle_listCreatives,
+    "createFrame": handle_createFrame,
+    "listFrames": handle_listFrames,
+    "setActiveFrame": handle_setActiveFrame,
+    "removeFrame": handle_removeFrame,
+    "duplicateFrame": handle_duplicateFrame,
+    "resizeFrame": handle_resizeFrame,
+    "renameFrame": handle_renameFrame,
 }

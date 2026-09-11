@@ -70,10 +70,164 @@ class CreativeState:
         self.project_id: str | None = None
         self.elements: list[dict[str, Any]] = []
         self.frames: list[dict[str, Any]] = []
+        self.current_frame: str | None = None  # None = artboard raiz
         self.next_ids: dict[str, int] = {}
         self.layer_counters: dict[str, int] = {}
         self.created_at: float = time.time()
         self.last_access: float = time.time()
+
+    # === Artboards (frames) ===
+
+    @staticmethod
+    def _frame_layout(frames: list[dict[str, Any]], root_w: int, root_h: int,
+                      gap: int = 80, max_row_width: int = 4800) -> list[dict[str, Any]]:
+        """Reposiciona os artboards em fluxo (lado a lado, com quebra de linha)."""
+        if not frames:
+            return frames
+        cursor_x = root_w + gap
+        cursor_y = 0
+        row_height = root_h
+        laid = []
+        for f in frames:
+            if cursor_x > 0 and cursor_x + f.get("width", 1080) > max_row_width:
+                cursor_x = 0
+                cursor_y += row_height + gap
+                row_height = 0
+            laid.append({**f, "x": cursor_x, "y": cursor_y})
+            cursor_x += f.get("width", 1080) + gap
+            row_height = max(row_height, f.get("height", 1080))
+        return laid
+
+    def active_frame_id(self) -> str | None:
+        return self.current_frame
+
+    def get_frame(self, frame_id: str) -> dict[str, Any] | None:
+        for f in self.frames:
+            if f.get("id") == frame_id:
+                return f
+        return None
+
+    def add_frame(self, width: int | None = None, height: int | None = None,
+                  name: str | None = None) -> dict[str, Any]:
+        import uuid
+        frame_id = str(uuid.uuid4())
+        w = int(width or self.canvas["width"])
+        h = int(height or self.canvas["height"])
+        frame = {
+            "id": frame_id,
+            "name": name or f"Painel {len(self.frames) + 1}",
+            "x": 0, "y": 0,
+            "width": w, "height": h,
+        }
+        self.frames = self._frame_layout(
+            [*self.frames, frame], self.canvas["width"], self.canvas["height"]
+        )
+        self.current_frame = frame_id
+        return frame
+
+    def set_active_frame(self, frame_id: str | None) -> bool:
+        if frame_id in (None, "", "root"):
+            self.current_frame = None
+            return True
+        if self.get_frame(frame_id) is None:
+            return False
+        self.current_frame = frame_id
+        return True
+
+    def remove_frame(self, frame_id: str) -> bool:
+        before = len(self.frames)
+        self.frames = [f for f in self.frames if f.get("id") != frame_id]
+        if len(self.frames) == before:
+            return False
+        self.frames = self._frame_layout(self.frames, self.canvas["width"], self.canvas["height"])
+        self.elements = [el for el in self.elements if el.get("frameId") != frame_id]
+        if self.current_frame == frame_id:
+            self.current_frame = None
+        return True
+
+    def duplicate_frame(self, frame_id: str) -> dict[str, Any] | None:
+        import copy
+        import uuid
+        source = self.get_frame(frame_id) if frame_id else None
+        if frame_id and source is None:
+            return None
+        if source is None:
+            source = {
+                "id": None,
+                "name": self.name or "Painel",
+                "width": self.canvas["width"],
+                "height": self.canvas["height"],
+            }
+        new_id = str(uuid.uuid4())
+        new_frame = {
+            "id": new_id,
+            "name": f"{source.get('name', 'Painel')} cópia",
+            "x": 0, "y": 0,
+            "width": source.get("width", self.canvas["width"]),
+            "height": source.get("height", self.canvas["height"]),
+        }
+        self.frames = self._frame_layout(
+            [*self.frames, new_frame], self.canvas["width"], self.canvas["height"]
+        )
+        src_id = source.get("id")  # None = raiz
+        src_elements = [el for el in self.elements if el.get("frameId") == src_id]
+        id_map: dict[str, str] = {}
+        for el in src_elements:
+            id_map[el["id"]] = self._next_id("el")
+        for el in src_elements:
+            copy_el = copy.deepcopy(el)
+            copy_el["id"] = id_map[el["id"]]
+            copy_el["frameId"] = new_id
+            self.elements.append(copy_el)
+        self.current_frame = new_id
+        return new_frame
+
+    def rename_frame(self, frame_id: str, name: str) -> bool:
+        frame = self.get_frame(frame_id)
+        if frame is None:
+            return False
+        frame["name"] = name
+        return True
+
+    def resize_frame(self, frame_id: str, width: int, height: int) -> bool:
+        frame = self.get_frame(frame_id)
+        if frame is None:
+            return False
+        frame["width"] = max(16, int(width))
+        frame["height"] = max(16, int(height))
+        self.frames = self._frame_layout(self.frames, self.canvas["width"], self.canvas["height"])
+        return True
+
+    def frame_elements(self, frame_id: str | None) -> list[dict[str, Any]]:
+        if frame_id in (None, "", "root"):
+            return [el for el in self.elements if not el.get("frameId")]
+        return [el for el in self.elements if el.get("frameId") == frame_id]
+
+    def list_frames(self) -> dict:
+        root_count = len(self.frame_elements(None))
+        frames = [{
+            "id": f.get("id"),
+            "name": f.get("name"),
+            "width": f.get("width"),
+            "height": f.get("height"),
+            "x": f.get("x"),
+            "y": f.get("y"),
+            "elementCount": len(self.frame_elements(f.get("id"))),
+            "isActive": self.current_frame == f.get("id"),
+        } for f in self.frames]
+        return {
+            "root": {
+                "id": "root",
+                "name": self.name or "Raiz",
+                "width": self.canvas["width"],
+                "height": self.canvas["height"],
+                "elementCount": root_count,
+                "isActive": self.current_frame is None,
+            },
+            "frames": frames,
+            "activeFrameId": self.current_frame,
+            "totalFrames": len(frames) + 1,
+        }
 
     def _next_id(self, type_key: str) -> str:
         prefix = ID_PREFIXES.get(type_key, "el")
@@ -102,9 +256,13 @@ class CreativeState:
         z = element.get("zIndex", 0)
         layer = z // 100
         eid = element.get("id", "")
+        frame_id = element.get("frameId")
         conflicts = []
         for el in self.elements:
             if el.get("id") == eid:
+                continue
+            # Elementos de artboards diferentes nunca se sobrepõem visualmente
+            if el.get("frameId") != frame_id:
                 continue
             if el.get("zIndex", 0) // 100 != layer:
                 continue
@@ -122,6 +280,10 @@ class CreativeState:
     def add_element(self, type_key: str, element: dict[str, Any]) -> dict:
         element["id"] = self._next_id(type_key)
         element["zIndex"] = self._next_z(type_key)
+        if self.current_frame is not None:
+            element["frameId"] = self.current_frame
+        else:
+            element.pop("frameId", None)
         self.elements.append(element)
         overlaps = self._check_layer_overlap(element)
         return {"id": element["id"], "overlaps": overlaps}
@@ -153,6 +315,10 @@ class CreativeState:
         if el is None:
             return None
         new_element["id"] = component_id
+        # Preserva o artboard do elemento se o novo não especificar frameId
+        if "frameId" not in new_element:
+            if "frameId" in el:
+                new_element["frameId"] = el["frameId"]
         for i, existing in enumerate(self.elements):
             if existing.get("id") == component_id:
                 self.elements[i] = new_element
@@ -225,16 +391,18 @@ class CreativeState:
         return len(self.elements)
 
     def find_background(self) -> dict[str, Any] | None:
-        """Retorna o elemento de fundo atual: shape/image full-canvas mais baixo.
+        """Retorna o elemento de fundo atual do ARTBOARD ATIVO: shape/image full-canvas mais baixo.
 
-        Um background cobre todo o canvas (x<=0, y<=0, w/h>=canvas) e é o
+        Um background cobre todo o canvas do artboard (x<=0, y<=0, w/h>=canvas) e é o
         elemento inferior da pilha. Usado pelo setBackground para substituir
         o fundo anterior em vez de empilhar outro."""
         w = self.canvas.get("width", 0)
         h = self.canvas.get("height", 0)
+        frame_id = self.current_frame
         candidates = [
             el for el in self.elements
-            if el.get("type") in ("shape", "image")
+            if el.get("frameId") == frame_id
+            and el.get("type") in ("shape", "image")
             and el.get("x", 0) <= 0
             and el.get("y", 0) <= 0
             and el.get("width", 0) >= w
@@ -247,8 +415,35 @@ class CreativeState:
     def touch(self):
         self.last_access = time.time()
 
+    def frame_export_project(self, frame_id: str | None) -> dict[str, Any] | None:
+        """Sub-projeto para exportar um artboard específico (HTML/PNG).
+
+        frame_id None/''/'root' exporta o artboard base; caso contrário exporta
+        o painel indicado (tamanho do painel + seus elementos)."""
+        if frame_id in (None, "", "root"):
+            frame_id = None
+            canvas = dict(self.canvas)
+            name = self.name or "Creative"
+        else:
+            frame = self.get_frame(frame_id)
+            if frame is None:
+                return None
+            canvas = {"width": frame["width"], "height": frame["height"]}
+            name = f"{self.name or 'Creative'} - {frame['name']}"
+        elements = sorted(self.frame_elements(frame_id), key=lambda e: e.get("zIndex", 1))
+        palette_data = PALETTES.get(self.palette_id) if self.palette_id else None
+        return {
+            "id": "creative_export",
+            "name": name,
+            "canvas": canvas,
+            "elements": elements,
+            "palette": palette_data,
+        }
+
     def to_project_json(self, name: str = "Creative Export") -> dict[str, Any]:
         sorted_elements = sorted(self.elements, key=lambda e: e.get("zIndex", 1))
+        # O clip da raiz envolve apenas elementos sem frameId (artboard base)
+        root_elements = [el for el in sorted_elements if not el.get("frameId")]
         clip_container = {
             "id": "clip",
             "type": "container",
@@ -260,14 +455,14 @@ class CreativeState:
             "backgroundColor": "transparent",
             "borderWidth": 0,
             "padding": 0,
-            "children": [el["id"] for el in sorted_elements],
+            "children": [el["id"] for el in root_elements],
         }
         palette_data = PALETTES.get(self.palette_id) if self.palette_id else None
         return {
             "id": "creative_export",
             "name": name,
             "canvas": dict(self.canvas),
-            "elements": [clip_container] + sorted_elements,
+            "elements": ([clip_container] if root_elements else []) + sorted_elements,
             "frames": list(self.frames),
             "palette": palette_data,
         }

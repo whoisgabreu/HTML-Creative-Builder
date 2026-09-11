@@ -814,6 +814,80 @@ TOOL_DEFINITIONS = [
         },
     },
     {
+        "name": "createFrame",
+        "description": "Cria um NOVO ARTBOARD (painel/variação) dentro do projeto. Diferente do addFrame (que desenha uma moldura decorativa), isto adiciona uma nova área de trabalho independente — cada artboard tem seu próprio tamanho e seus próprios elementos. O artboard criado passa a ser o ATIVO: as ferramentas add* seguintes colocam elementos nele. Use para criar variações do mesmo criativo (ex.: um post quadrado e um story) no mesmo projeto. O artboard base (raiz) continua acessível com setActiveFrame('root').",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "width": {"type": "number", "description": "Largura do artboard em px (padrão: largura do projeto)", "default": 0},
+                "height": {"type": "number", "description": "Altura do artboard em px (padrão: altura do projeto)", "default": 0},
+                "name": {"type": "string", "description": "Nome do artboard (ex.: 'Story', 'Variação B')", "default": ""},
+            },
+        },
+    },
+    {
+        "name": "listFrames",
+        "description": "Lista todos os artboards do projeto: o artboard base (raiz) e os painéis, com id, nome, tamanho, quantidade de elementos e qual está ativo.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "setActiveFrame",
+        "description": "Define qual artboard receberá os próximos elementos (add*). Use o frameId retornado por createFrame/listFrames, ou 'root' para voltar ao artboard base. Todas as ferramentas add*, macros e setBackground respeitam o artboard ativo.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "frameId": {"type": "string", "description": "ID do artboard, ou 'root' para o artboard base"},
+            },
+            "required": ["frameId"],
+        },
+    },
+    {
+        "name": "removeFrame",
+        "description": "Remove um artboard e TODOS os seus elementos. O artboard base (raiz) não pode ser removido.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "frameId": {"type": "string", "description": "ID do artboard a remover"},
+            },
+            "required": ["frameId"],
+        },
+    },
+    {
+        "name": "duplicateFrame",
+        "description": "Duplica um artboard (com todos os seus elementos) para criar uma variação. O novo artboard vira o ativo. Sem frameId, duplica o artboard base (raiz).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "frameId": {"type": "string", "description": "ID do artboard a duplicar (padrão: artboard base/raiz)", "default": ""},
+            },
+        },
+    },
+    {
+        "name": "resizeFrame",
+        "description": "Altera o tamanho de um artboard (não redimensiona os elementos). Sem frameId, altera o artboard base.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "frameId": {"type": "string", "description": "ID do artboard (padrão: artboard base/raiz)", "default": ""},
+                "width": {"type": "number", "description": "Nova largura em px"},
+                "height": {"type": "number", "description": "Nova altura em px"},
+            },
+            "required": ["width", "height"],
+        },
+    },
+    {
+        "name": "renameFrame",
+        "description": "Renomeia um artboard.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "frameId": {"type": "string", "description": "ID do artboard"},
+                "name": {"type": "string", "description": "Novo nome do artboard"},
+            },
+            "required": ["frameId", "name"],
+        },
+    },
+    {
         "name": "loadCreative",
         "description": "Carrega um criativo existente da biblioteca do usuário no estado da sessão para edição. Informe o projectId (exato) ou o name. Requer sessão autenticada com API key de usuário. Após carregar, use as ferramentas de edição e exportCreative atualiza o criativo original (mesmo id).",
         "inputSchema": {
@@ -826,10 +900,12 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "exportCreative",
-        "description": "Finaliza e exporta o criativo. Retorna JSON, HTML e PNG base64.",
+        "description": "Finaliza e exporta o criativo. Retorna JSON (projeto completo com todos os artboards), HTML e PNG base64. O param 'frame' escolhe qual artboard renderizar no HTML/PNG: o id de um painel ou 'root' (padrão) para o artboard base. Ao salvar na biblioteca, o projeto completo (todos os artboards) é persistido.",
         "inputSchema": {
             "type": "object",
-            "properties": {},
+            "properties": {
+                "frame": {"type": "string", "description": "Artboard a exportar: id do painel ou 'root' para o base (padrão)", "default": ""},
+            },
         },
     },
 ]
