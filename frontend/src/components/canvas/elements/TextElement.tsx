@@ -33,12 +33,18 @@ export function TextElement({ element, listening = true, stageScale, onEditText 
   }, [element.content, element.fontSize, element.fontFamily, element.fontWeight, element.lineHeight, element.letterSpacing, element.width, element.id, updateElement])
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    if (element.locked || !listening) return
+    if (!listening) return
     if (e.button !== 0) return
     if (e.ctrlKey || e.metaKey) return
 
     if (tool === 'text') {
-      onEditText?.(element)
+      if (!element.locked) onEditText?.(element)
+      return
+    }
+
+    // Bloqueado: selecionável na ferramenta Seleção, mas não edita
+    if (element.locked) {
+      onDragDown(e)
       return
     }
 

@@ -24,6 +24,7 @@ export type ShortcutActionId =
   | 'action.duplicate'
   | 'action.cut'
   | 'action.selectAll'
+  | 'action.toggleLock'
 
 export interface ToolMeta {
   id: ToolMode
@@ -58,6 +59,7 @@ export const ACTION_DEFS: ActionDef[] = [
   { id: 'action.cut', label: 'Recortar', shortcut: 'ctrl+x' },
   { id: 'action.duplicate', label: 'Duplicar', shortcut: 'ctrl+d' },
   { id: 'action.selectAll', label: 'Selecionar tudo', shortcut: 'ctrl+a' },
+  { id: 'action.toggleLock', label: 'Bloquear/Desbloquear', shortcut: 'ctrl+shift+l' },
   { id: 'action.delete', label: 'Apagar elemento', shortcut: 'delete' },
   { id: 'action.group', label: 'Agrupar', shortcut: 'ctrl+g' },
   { id: 'action.ungroup', label: 'Desagrupar', shortcut: 'ctrl+shift+g' },

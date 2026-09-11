@@ -2,7 +2,11 @@ import type { Element, TextElement, ImageElement, ShapeElement, ContainerElement
 import { isGradient } from '@/lib/gradientUtils'
 
 export function getPointerEvents(listening: boolean, locked: boolean, tool: ToolMode): React.CSSProperties['pointerEvents'] {
-  return listening && !locked && tool !== 'hand' && tool !== 'ruler' ? 'auto' : 'none'
+  if (!listening) return 'none'
+  if (tool === 'hand' || tool === 'ruler') return 'none'
+  // Elementos bloqueados continuam selecionáveis na ferramenta Seleção
+  if (tool === 'select') return 'auto'
+  return locked ? 'none' : 'auto'
 }
 
 export function getElementCursor(tool: ToolMode): string {

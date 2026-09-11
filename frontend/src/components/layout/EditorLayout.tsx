@@ -174,6 +174,7 @@ export function EditorLayout() {
       }
       if (shortcuts['action.duplicate'] === combo) { e.preventDefault(); state.duplicateSelection(); return }
       if (shortcuts['action.selectAll'] === combo) { e.preventDefault(); state.selectAll(); return }
+      if (shortcuts['action.toggleLock'] === combo) { e.preventDefault(); state.toggleLockSelected(); return }
       if (shortcuts['action.delete'] === combo) {
         if (state.selectedElementIds.length > 1) {
           e.preventDefault()

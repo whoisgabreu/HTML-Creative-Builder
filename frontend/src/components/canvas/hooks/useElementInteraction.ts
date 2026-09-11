@@ -51,9 +51,12 @@ export function useElementInteraction({ element, scale, disabled }: UseElementIn
   const tool = useEditorStore((s) => s.tool)
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
-    if (disabled || element.locked) return
+    if (disabled) return
     if (e.button !== 0) return
     if (e.ctrlKey || e.metaKey) return
+
+    // Elemento bloqueado: só é selecionável na ferramenta Seleção
+    if (element.locked && tool !== 'select') return
 
     // O elemento só "captura" o clique em ferramentas que ele manipula.
     // Na régua e na mão, deixa o evento borbulhar até o artboard.

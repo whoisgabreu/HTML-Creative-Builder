@@ -125,6 +125,7 @@ interface EditorState {  project: Project
   pasteClipboard: () => void
   duplicateSelection: () => void
   nudgeSelected: (dx: number, dy: number) => void
+  toggleLockSelected: () => void
   selectAll: () => void
 
   moveElement: (id: string, x: number, y: number) => void
@@ -640,6 +641,26 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ),
       },
     }))
+  },
+
+  toggleLockSelected: () => {
+    const { selectedElementIds } = get()
+    if (selectedElementIds.length === 0) return
+    pushUndoSnapshot()
+    set((state) => {
+      const anyUnlocked = state.project.elements.some(
+        (el) => selectedElementIds.includes(el.id) && !el.locked,
+      )
+      const nextLocked = anyUnlocked
+      return {
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((el) =>
+            selectedElementIds.includes(el.id) ? { ...el, locked: nextLocked } : el
+          ),
+        },
+      }
+    })
   },
 
   selectAll: () => {
